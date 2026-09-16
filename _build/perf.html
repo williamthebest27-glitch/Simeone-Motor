@@ -1,0 +1,83 @@
+<!-- ============================================================
+     PATCH PERFORMANCE
+     Sovrascrive le proprietà costose delle tre sezioni senza
+     modificarne il codice sorgente (che resta incollabile in
+     Elementor così com'è).
+     ============================================================ -->
+<style id="af-perf">
+  /* 1 — backdrop-filter solo sulle poche superfici grandi e uniche.
+         Sui componenti ripetuti (30 .afs-icobtn, 20 .afs-qbtn, 8 badge
+         card, 6 chip) ogni singolo elemento costava uno snapshot del
+         backdrop + un blur a ogni frame di scroll: 69 su 80 eliminati.
+         Restano quelli che fanno davvero il look: navbar, barre di
+         ricerca, pannello filtri, select, scrim del modale. */
+  .afs-icobtn, .afs-qbtn, .afw-card__badge, .afs-chip, .afs-badge{
+    -webkit-backdrop-filter:none !important;
+    backdrop-filter:none !important;
+  }
+  /* Sfondi un filo più pieni, per compensare il vetro tolto.
+     Nota: chip, icobtn e qbtn sono <button>, e lo shop ha un reset
+     .afs button{ background:none } con specificità 0,1,1: servono due
+     classi per vincerlo. I :not(:hover) / :not(.is-active) lasciano
+     intatti gli stati hover e attivo, che hanno la stessa specificità. */
+  .afs .afs-icobtn:not(:hover){ background:rgba(10,11,13,.74); }
+  .afs .afs-qbtn:not(.afs-qbtn--primary):not(:hover){ background:rgba(10,11,13,.86); }
+  .afs .afs-chip:not(:hover):not(.is-active){ background:rgba(255,255,255,.07); }
+  .afw-card__badge{ background:rgba(255,255,255,.08); }
+  .afs-badge--top{ background:rgba(30,32,36,.9); }
+
+  /* 2 — i glow ambientali sono GIÀ dei radial-gradient morbidi: il
+         blur(60-70px) sopra non aggiunge nulla di percepibile e costa
+         un pass di sfocatura a tutta pagina su elementi che si muovono
+         in loop infinito. */
+  .af-fog, .af-beam, .afw__glow-top, .afw__glow-side,
+  .afs__glow, .afs-cat__glow{ filter:none !important; }
+
+  /* 3 — drop-shadow su elementi ripetuti E in animazione: gli 8 cerchi
+         girano di 360° in loop e il drop-shadow sul wrapper obbligava a
+         ricalcolare l'ombra del contenuto a ogni frame. Senza filtro la
+         rotazione diventa una trasformazione pura sul compositor. */
+  .afw-wheelwrap, .afs-prod__vis{ filter:none !important; }
+
+  /* 4 — will-change permanente su ~90 elementi = 90 layer GPU sempre
+         promossi (memoria + lavoro di composizione). Lo teniamo solo
+         dove qualcosa si muove davvero di continuo. */
+  .afs-cat, .afs-cat__bg, .afs-prod, .afs-prod__vis,
+  .afw-card, .afw-wheelwrap{ will-change:auto !important; }
+
+  /* 5 — animazioni infinite in pausa quando la sezione è fuori schermo */
+  .af-offscreen, .af-offscreen *{ animation-play-state:paused !important; }
+</style>
+
+<script>
+(function(){
+  "use strict";
+  if(!window.IntersectionObserver) return;
+
+  /* Mette in pausa le animazioni CSS infinite (nebbia, fascio di luce,
+     marquee, cerchi che ruotano, glow) delle sezioni non a schermo. */
+  var io = new IntersectionObserver(function(entries){
+    for(var i = 0; i < entries.length; i++){
+      entries[i].target.classList.toggle("af-offscreen", !entries[i].isIntersecting);
+    }
+  }, { rootMargin:"120px 0px" });
+
+  ["af-hero", "servizi-cerchi", "afs-shop"].forEach(function(id){
+    var el = document.getElementById(id);
+    if(el) io.observe(el);
+  });
+
+  /* Il video della hero si ferma quando esce dallo schermo e riprende
+     al rientro. Se è già finito resta sul fotogramma finale, come da
+     progetto originale (nessun loop). */
+  var v = document.getElementById("af-video");
+  if(v){
+    var finito = false;
+    v.addEventListener("ended", function(){ finito = true; });
+    new IntersectionObserver(function(es){
+      if(!es[0].isIntersecting){ v.pause(); }
+      else if(!finito){ var p = v.play(); if(p && p.catch) p.catch(function(){}); }
+    }, { threshold:0 }).observe(v);
+  }
+})();
+</script>
