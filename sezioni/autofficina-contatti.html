@@ -1,0 +1,588 @@
+<!-- ============================================================
+     AUTOFFICINA PREMIUM — SEZIONE CONTATTI (Elementor HTML widget)
+     Form + recapiti + azioni rapide + footer.
+     Stile coerente con hero (.af-), cerchi (.afw) e shop (.afs):
+     stessi token, stessi font, stesso rosso.
+     Prefisso .afc → non collide con le altre sezioni.
+
+     Nessuna dipendenza esterna: niente GSAP, niente blur, niente
+     backdrop-filter. I reveal usano IntersectionObserver + CSS.
+
+     ⚠ SOSTITUIRE: cerca i commenti "⚠ SOSTITUIRE" per i dati reali
+     (indirizzo, telefono, email, orari, P.IVA).
+     ============================================================ -->
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+
+<style>
+  /* ==================== TOKENS ==================== */
+  .afc{
+    --afc-black:#050505;
+    --afc-panel:#0c0d10;
+    --afc-panel2:#111318;
+    --afc-white:#fff;
+    --afc-grey:#9aa0a8;
+    --afc-red:#e10600;
+    --afc-red-soft:#ff2d23;
+    --afc-border:rgba(255,255,255,.1);
+    --afc-border-soft:rgba(255,255,255,.06);
+    --afc-mono:'Share Tech Mono', ui-monospace, monospace;
+    --afc-ease:cubic-bezier(.22,1,.36,1);
+
+    position:relative;
+    overflow:hidden;
+    padding:clamp(80px,9vw,140px) 0 0;
+    background:var(--afc-black);
+    font-family:'Space Grotesk', system-ui, -apple-system, sans-serif;
+    color:var(--afc-white);
+  }
+  .afc *{ box-sizing:border-box; }
+  .afc a{ text-decoration:none; color:inherit; }
+  .afc :focus-visible{ outline:2px solid var(--afc-red-soft); outline-offset:3px; border-radius:6px; }
+
+  /* glow ambientali: solo gradienti, nessun filtro */
+  .afc__glow{ position:absolute; pointer-events:none; z-index:0; }
+  .afc__glow--top{
+    top:-18%; left:50%; width:min(1100px,120%); height:520px; transform:translateX(-50%);
+    background:radial-gradient(ellipse at center, rgba(225,6,0,.12), transparent 62%);
+  }
+  .afc__glow--side{
+    right:-14%; bottom:8%; width:640px; height:640px;
+    background:radial-gradient(circle at center, rgba(255,255,255,.04), transparent 60%);
+  }
+
+  .afc__inner{
+    position:relative; z-index:1;
+    max-width:1200px; margin:0 auto;
+    padding:0 clamp(20px,4vw,40px);
+  }
+
+  /* ==================== INTESTAZIONE ==================== */
+  .afc__eyebrow{
+    display:flex; align-items:center; gap:10px;
+    font-family:var(--afc-mono); font-size:11px; letter-spacing:.24em; text-transform:uppercase;
+    color:var(--afc-red-soft); margin:0 0 18px;
+  }
+  .afc__eyebrow::before{
+    content:""; width:28px; height:1px; background:var(--afc-red); flex:none;
+  }
+  .afc__title{
+    margin:0 0 18px;
+    font-size:clamp(34px,5.4vw,62px); font-weight:700; line-height:1.04; letter-spacing:-.025em;
+  }
+  .afc__title em{
+    font-style:normal;
+    background:linear-gradient(100deg,var(--afc-red-soft),#ff8a7d);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .afc__sub{
+    margin:0 0 clamp(44px,5vw,66px);
+    max-width:56ch; font-size:16px; line-height:1.65; color:var(--afc-grey);
+  }
+
+  /* ==================== GRIGLIA ==================== */
+  .afc__grid{
+    display:grid; grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);
+    gap:clamp(20px,2.6vw,34px); align-items:start;
+  }
+
+  /* ---------- colonna recapiti ---------- */
+  .afc-info{ display:flex; flex-direction:column; gap:12px; }
+  .afc-card{
+    display:flex; gap:16px; align-items:flex-start;
+    padding:22px;
+    border:1px solid var(--afc-border); border-radius:16px;
+    background:linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,.012));
+    transition:border-color .35s var(--afc-ease), transform .35s var(--afc-ease);
+  }
+  .afc-card:hover{ border-color:rgba(255,90,80,.35); transform:translateY(-2px); }
+  .afc-card__ico{
+    flex:none; width:42px; height:42px; border-radius:12px;
+    display:flex; align-items:center; justify-content:center;
+    background:rgba(225,6,0,.12); border:1px solid rgba(255,90,80,.25);
+    color:var(--afc-red-soft);
+  }
+  .afc-card__body{ flex:1; min-width:0; }
+  .afc-card__lbl{
+    display:block; margin-bottom:5px;
+    font-family:var(--afc-mono); font-size:10px; letter-spacing:.2em; text-transform:uppercase;
+    color:rgba(255,255,255,.45);
+  }
+  .afc-card__val{
+    display:block; font-size:15.5px; font-weight:500; line-height:1.55; color:#fff;
+  }
+  .afc-card__val small{ display:block; font-size:13.5px; font-weight:400; color:var(--afc-grey); margin-top:3px; }
+  a.afc-card__val:hover{ color:var(--afc-red-soft); }
+
+  /* orari */
+  .afc-hours{ display:grid; gap:5px; margin-top:2px; }
+  .afc-hours__row{
+    display:flex; justify-content:space-between; gap:14px;
+    font-size:14px; color:var(--afc-grey);
+  }
+  .afc-hours__row b{ color:#fff; font-weight:500; }
+  .afc-hours__row--off b{ color:rgba(255,255,255,.4); }
+
+  /* azioni rapide */
+  .afc-quick{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:4px; }
+  .afc-quick__btn{
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;
+    min-height:82px; padding:14px 8px; border-radius:14px;
+    border:1px solid var(--afc-border); background:rgba(255,255,255,.028);
+    font-family:var(--afc-mono); font-size:10.5px; letter-spacing:.16em; text-transform:uppercase;
+    color:rgba(255,255,255,.7);
+    transition:border-color .3s, color .3s, background .3s, transform .3s var(--afc-ease);
+  }
+  .afc-quick__btn:hover{
+    transform:translateY(-2px); color:#fff;
+    border-color:rgba(255,90,80,.45); background:rgba(225,6,0,.1);
+  }
+  .afc-quick__btn svg{ opacity:.85; }
+
+  /* ---------- form ---------- */
+  .afc-form{
+    padding:clamp(24px,3vw,38px);
+    border:1px solid var(--afc-border); border-radius:20px;
+    background:linear-gradient(180deg, var(--afc-panel2), var(--afc-panel));
+  }
+  .afc-form__head{
+    display:flex; align-items:baseline; justify-content:space-between; gap:16px;
+    margin-bottom:24px; padding-bottom:20px; border-bottom:1px solid var(--afc-border-soft);
+  }
+  .afc-form__title{ margin:0; font-size:21px; font-weight:600; letter-spacing:-.01em; }
+  .afc-form__note{
+    font-family:var(--afc-mono); font-size:10px; letter-spacing:.16em; text-transform:uppercase;
+    color:rgba(255,255,255,.4); white-space:nowrap;
+  }
+
+  .afc-row{ display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px; }
+  .afc-field{ display:flex; flex-direction:column; gap:7px; }
+  .afc-field--full{ grid-column:1 / -1; }
+  .afc-field label{
+    font-family:var(--afc-mono); font-size:10px; letter-spacing:.18em; text-transform:uppercase;
+    color:rgba(255,255,255,.5);
+  }
+  .afc-field label span{ color:var(--afc-red-soft); }
+
+  .afc-input{
+    width:100%; padding:13px 15px;
+    font-family:inherit; font-size:14.5px; color:#fff;
+    background:rgba(255,255,255,.035);
+    border:1px solid var(--afc-border); border-radius:11px;
+    transition:border-color .3s, background .3s;
+    -webkit-appearance:none; appearance:none;
+  }
+  .afc-input::placeholder{ color:rgba(255,255,255,.28); }
+  .afc-input:hover{ border-color:rgba(255,255,255,.18); }
+  .afc-input:focus{ outline:none; border-color:rgba(255,90,80,.55); background:rgba(255,255,255,.055); }
+  textarea.afc-input{ min-height:132px; resize:vertical; line-height:1.6; }
+  select.afc-input{
+    cursor:pointer;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' stroke='rgba(255,255,255,.55)' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat:no-repeat; background-position:right 15px center;
+    padding-right:40px;
+  }
+  select.afc-input option{ background:var(--afc-panel); color:#fff; }
+  .afc-input:user-invalid{ border-color:rgba(225,6,0,.6); }
+
+  /* honeypot antispam: fuori schermo, non display:none (i bot lo saltano) */
+  .afc-hp{ position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden; }
+
+  .afc-consent{
+    display:flex; gap:11px; align-items:flex-start;
+    margin:4px 0 22px; font-size:13px; line-height:1.55; color:var(--afc-grey);
+  }
+  .afc-consent input{
+    flex:none; width:18px; height:18px; margin-top:1px;
+    accent-color:var(--afc-red); cursor:pointer;
+  }
+  .afc-consent b{ color:rgba(255,255,255,.85); font-weight:500; }
+  .afc-consent a{ color:rgba(255,255,255,.85); font-weight:500; border-bottom:1px solid rgba(255,255,255,.25); }
+  .afc-consent a:hover{ color:var(--afc-red-soft); border-color:rgba(255,90,80,.5); }
+
+  .afc-submit{
+    width:100%; min-height:56px; padding:16px 30px;
+    display:inline-flex; align-items:center; justify-content:center; gap:11px;
+    font-family:inherit; font-size:13px; font-weight:600; letter-spacing:.12em; text-transform:uppercase;
+    color:#fff; cursor:pointer;
+    border:1px solid rgba(255,80,70,.5); border-radius:12px;
+    background:linear-gradient(135deg,var(--afc-red-soft),var(--afc-red));
+    box-shadow:0 16px 38px -18px rgba(225,6,0,.85);
+    transition:transform .3s var(--afc-ease), box-shadow .3s var(--afc-ease);
+  }
+  .afc-submit:hover{ transform:translateY(-2px); box-shadow:0 22px 46px -18px rgba(225,6,0,.95); }
+  .afc-submit:active{ transform:translateY(0); }
+  .afc-submit svg{ transition:transform .4s var(--afc-ease); }
+  .afc-submit:hover svg{ transform:translateX(4px); }
+
+  .afc-status{
+    margin:16px 0 0; font-size:13.5px; line-height:1.6; color:var(--afc-grey);
+  }
+  .afc-status:empty{ display:none; }
+  .afc-status b{ color:#fff; font-weight:500; }
+  .afc-status--ok{ color:#7ee2a8; }
+  .afc-status--ko{ color:#ff8a7d; }
+
+  /* ==================== FOOTER ==================== */
+  .afc-foot{
+    position:relative; z-index:1;
+    margin-top:clamp(64px,7vw,110px);
+    border-top:1px solid var(--afc-border-soft);
+  }
+  .afc-foot__inner{
+    max-width:1200px; margin:0 auto;
+    padding:28px clamp(20px,4vw,40px) 34px;
+    display:flex; align-items:center; justify-content:space-between; gap:20px; flex-wrap:wrap;
+  }
+  .afc-foot__logo{
+    display:inline-flex; align-items:center; gap:10px;
+    font-size:16px; font-weight:500; letter-spacing:.02em; color:rgba(255,255,255,.85);
+  }
+  .afc-foot__logo b{ font-weight:700; color:#fff; }
+  .afc-foot__meta{
+    font-family:var(--afc-mono); font-size:10.5px; letter-spacing:.14em; text-transform:uppercase;
+    color:rgba(255,255,255,.35); display:flex; gap:18px; flex-wrap:wrap;
+  }
+
+  /* ==================== REVEAL ====================
+     Lo stato nascosto si applica SOLO se lo script è partito e ha
+     aggiunto .afc--js: se JS non gira, la sezione resta visibile
+     invece di sparire. */
+  .afc.afc--js [data-afc-rise]{
+    opacity:0; transform:translateY(22px);
+    transition:opacity .7s var(--afc-ease), transform .7s var(--afc-ease);
+  }
+  .afc.afc--js [data-afc-rise].is-in{ opacity:1; transform:none; }
+
+  /* ==================== RESPONSIVE ==================== */
+  @media (max-width:980px){
+    .afc__grid{ grid-template-columns:1fr; gap:18px; }
+  }
+  @media (max-width:640px){
+    .afc{ padding-top:64px; }
+    .afc-row{ grid-template-columns:1fr; }
+    .afc-card{ padding:18px; }
+    .afc-quick{ grid-template-columns:1fr; }
+    .afc-quick__btn{ flex-direction:row; justify-content:flex-start; gap:12px; min-height:56px; padding:0 18px; }
+    .afc-form__head{ flex-direction:column; gap:6px; }
+    .afc-foot__inner{ flex-direction:column; align-items:flex-start; gap:14px; }
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    .afc *, .afc *::before, .afc *::after{
+      transition-duration:.01ms !important; animation-duration:.01ms !important;
+    }
+    .afc [data-afc-rise]{ opacity:1; transform:none; }
+  }
+</style>
+
+
+<section class="afc" id="contatti" aria-labelledby="afc-title">
+  <i class="afc__glow afc__glow--top" aria-hidden="true"></i>
+  <i class="afc__glow afc__glow--side" aria-hidden="true"></i>
+
+  <div class="afc__inner">
+
+    <p class="afc__eyebrow" data-afc-rise>Contatti</p>
+
+    <h2 class="afc__title" id="afc-title" data-afc-rise>
+      Dicci cosa cerchi,<br>ti rispondiamo <em>in giornata.</em>
+    </h2>
+
+    <p class="afc__sub" data-afc-rise>
+      Non trovi un codice, ti serve la misura giusta o vuoi un preventivo con
+      montaggio incluso? Scrivici modello e anno dell&rsquo;auto: ti diciamo cosa
+      monta, quanto costa e in quanto tempo arriva.
+    </p>
+
+    <div class="afc__grid">
+
+      <!-- ============ RECAPITI ============ -->
+      <aside class="afc-info">
+
+        <!-- ⚠ SOSTITUIRE: indirizzo reale dell'officina (anche nei due link Google Maps) -->
+        <div class="afc-card" data-afc-rise>
+          <span class="afc-card__ico" aria-hidden="true">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+              <path d="M12 21s-7-5.5-7-11a7 7 0 1 1 14 0c0 5.5-7 11-7 11Z" stroke-linejoin="round"/>
+              <circle cx="12" cy="10" r="2.6"/>
+            </svg>
+          </span>
+          <div class="afc-card__body">
+            <span class="afc-card__lbl">Officina</span>
+            <a class="afc-card__val"
+               href="https://www.google.com/maps/search/?api=1&amp;query=46.0037,8.9511"
+               target="_blank" rel="noopener">
+              Via Esempio 12
+              <small>6900 Lugano (TI) &mdash; Svizzera</small>
+            </a>
+          </div>
+        </div>
+
+        <!-- ⚠ SOSTITUIRE: numero reale, qui e nel link tel: -->
+        <div class="afc-card" data-afc-rise>
+          <span class="afc-card__ico" aria-hidden="true">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+              <path d="M5.5 3.5h3l1.6 4-2 1.4a12 12 0 0 0 5 5l1.4-2 4 1.6v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 3.5 5.7a2 2 0 0 1 2-2.2Z" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <div class="afc-card__body">
+            <span class="afc-card__lbl">Telefono</span>
+            <a class="afc-card__val" href="tel:+41910000000">
+              +41 91 000 00 00
+              <small>Lun&ndash;Ven, orari di officina</small>
+            </a>
+          </div>
+        </div>
+
+        <!-- ⚠ SOSTITUIRE: email reale, qui e nella costante DESTINATARIO in fondo -->
+        <div class="afc-card" data-afc-rise>
+          <span class="afc-card__ico" aria-hidden="true">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+              <rect x="3" y="5" width="18" height="14" rx="2.5"/>
+              <path d="m3.8 6.5 8.2 6 8.2-6" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <div class="afc-card__body">
+            <span class="afc-card__lbl">Email</span>
+            <a class="afc-card__val" href="mailto:info@simeonemotor.ch">
+              info@simeonemotor.ch
+              <small>Preventivi e disponibilit&agrave; ricambi</small>
+            </a>
+          </div>
+        </div>
+
+        <!-- ⚠ SOSTITUIRE: orari reali -->
+        <div class="afc-card" data-afc-rise>
+          <span class="afc-card__ico" aria-hidden="true">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+              <circle cx="12" cy="12" r="8.5"/>
+              <path d="M12 7.2V12l3.2 2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <div class="afc-card__body">
+            <span class="afc-card__lbl">Orari</span>
+            <div class="afc-hours">
+              <span class="afc-hours__row">Luned&igrave; &mdash; Venerd&igrave; <b>08:00 &mdash; 18:30</b></span>
+              <span class="afc-hours__row">Sabato <b>08:30 &mdash; 12:30</b></span>
+              <span class="afc-hours__row afc-hours__row--off">Domenica <b>Chiuso</b></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="afc-quick" data-afc-rise>
+          <a class="afc-quick__btn" href="tel:+41910000000">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+              <path d="M5.5 3.5h3l1.6 4-2 1.4a12 12 0 0 0 5 5l1.4-2 4 1.6v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 3.5 5.7a2 2 0 0 1 2-2.2Z" stroke-linejoin="round"/>
+            </svg>
+            Chiama
+          </a>
+          <!-- ⚠ SOSTITUIRE: numero WhatsApp internazionale, senza + e senza spazi -->
+          <a class="afc-quick__btn" href="https://wa.me/41910000000" target="_blank" rel="noopener">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+              <path d="M20.5 11.6a8.4 8.4 0 0 1-12.3 7.4L3.5 20.5l1.6-4.6A8.4 8.4 0 1 1 20.5 11.6Z" stroke-linejoin="round"/>
+              <path d="M9.2 8.4c.5 2.6 2.4 4.6 5 5.2l1-1.4 2 .9v1.6c-3.4.5-7.3-3-7.7-6.7l1.4-.3Z" stroke-linejoin="round"/>
+            </svg>
+            WhatsApp
+          </a>
+          <a class="afc-quick__btn"
+             href="https://www.google.com/maps/dir/?api=1&amp;destination=46.0037,8.9511"
+             target="_blank" rel="noopener">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+              <path d="m3.5 11.5 17-7.5-7.5 17-2-7.5-7.5-2Z" stroke-linejoin="round"/>
+            </svg>
+            Indicazioni
+          </a>
+        </div>
+      </aside>
+
+      <!-- ============ FORM ============ -->
+      <form class="afc-form" id="afc-form" data-afc-rise novalidate>
+        <div class="afc-form__head">
+          <h3 class="afc-form__title">Richiedi un preventivo</h3>
+          <span class="afc-form__note">Risposta entro 24 h</span>
+        </div>
+
+        <div class="afc-row">
+          <div class="afc-field">
+            <label for="afc-nome">Nome e cognome <span>*</span></label>
+            <input class="afc-input" id="afc-nome" name="nome" type="text"
+                   autocomplete="name" placeholder="Mario Rossi" required>
+          </div>
+          <div class="afc-field">
+            <label for="afc-email">Email <span>*</span></label>
+            <input class="afc-input" id="afc-email" name="email" type="email"
+                   autocomplete="email" placeholder="mario@esempio.ch" required>
+          </div>
+        </div>
+
+        <div class="afc-row">
+          <div class="afc-field">
+            <label for="afc-tel">Telefono</label>
+            <input class="afc-input" id="afc-tel" name="telefono" type="tel"
+                   autocomplete="tel" placeholder="+41 79 000 00 00">
+          </div>
+          <div class="afc-field">
+            <label for="afc-auto">Veicolo</label>
+            <input class="afc-input" id="afc-auto" name="veicolo" type="text"
+                   placeholder="Es. Golf 7 GTI 2017">
+          </div>
+        </div>
+
+        <div class="afc-row">
+          <div class="afc-field afc-field--full">
+            <label for="afc-reparto">Di cosa hai bisogno</label>
+            <select class="afc-input" id="afc-reparto" name="reparto">
+              <option value="Cerchi in lega">Cerchi in lega</option>
+              <option value="Marmitte sportive">Marmitte sportive</option>
+              <option value="Chip tuning">Chip tuning</option>
+              <option value="Pneumatici">Pneumatici</option>
+              <option value="Impianto frenante">Impianto frenante</option>
+              <option value="Assetto e sospensioni">Assetto e sospensioni</option>
+              <option value="Altro">Altro &mdash; non lo so</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="afc-row">
+          <div class="afc-field afc-field--full">
+            <label for="afc-msg">Messaggio <span>*</span></label>
+            <textarea class="afc-input" id="afc-msg" name="messaggio" required
+                      placeholder="Modello, anno, misura se la conosci — e cosa ti serve."></textarea>
+          </div>
+        </div>
+
+        <div class="afc-hp" aria-hidden="true">
+          <label for="afc-azienda">Non compilare questo campo</label>
+          <input id="afc-azienda" name="azienda" type="text" tabindex="-1" autocomplete="off">
+        </div>
+
+        <label class="afc-consent">
+          <input type="checkbox" id="afc-privacy" name="privacy" required>
+          <!-- ⚠ SOSTITUIRE: quando esiste la pagina privacy, avvolgi
+               "informativa privacy" in <a href="/privacy"> ... </a>.
+               Per ora è testo semplice: meglio di un link che non porta
+               da nessuna parte. -->
+          <span>Ho letto l&rsquo;<b>informativa privacy</b> e acconsento al trattamento dei dati per essere ricontattato.</span>
+        </label>
+
+        <button class="afc-submit" type="submit">
+          Invia la richiesta
+          <svg width="17" height="14" viewBox="0 0 17 14" fill="none" aria-hidden="true">
+            <path d="M1 7h14M10 1.5 15.5 7 10 12.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+
+        <p class="afc-status" id="afc-status" role="status" aria-live="polite"></p>
+      </form>
+
+    </div>
+  </div>
+
+  <!-- ============ FOOTER ============ -->
+  <footer class="afc-foot">
+    <div class="afc-foot__inner">
+      <a class="afc-foot__logo" href="#af-hero">
+        <svg width="24" height="24" viewBox="0 0 26 26" fill="none" aria-hidden="true">
+          <circle cx="13" cy="13" r="11.5" stroke="rgba(255,255,255,.85)" stroke-width="1.6"/>
+          <circle cx="13" cy="13" r="4" fill="#e10600"/>
+          <path d="M13 1.5V7M13 19v5.5M1.5 13H7M19 13h5.5" stroke="rgba(255,255,255,.55)" stroke-width="1.4"/>
+        </svg>
+        SIMEONE<b>Motor</b>
+      </a>
+      <!-- ⚠ SOSTITUIRE: ragione sociale e numero IVA reali -->
+      <div class="afc-foot__meta">
+        <span>&copy; <span id="afc-anno">2026</span> Simeone Motor</span>
+        <span>IVA CHE-000.000.000</span>
+        <span>Lugano &middot; Svizzera</span>
+      </div>
+    </div>
+  </footer>
+</section>
+
+
+<script>
+(function(){
+  "use strict";
+  var root = document.getElementById("contatti");
+  if(!root) return;
+
+  /* ---------- anno corrente nel footer ---------- */
+  var anno = document.getElementById("afc-anno");
+  if(anno) anno.textContent = new Date().getFullYear();
+
+  /* ---------- reveal all'ingresso (nessuna libreria) ---------- */
+  var daRivelare = root.querySelectorAll("[data-afc-rise]");
+  var i;
+  if(window.IntersectionObserver){
+    root.classList.add("afc--js");          /* da qui in poi partono nascosti */
+    var io = new IntersectionObserver(function(entries){
+      for(var k = 0; k < entries.length; k++){
+        if(!entries[k].isIntersecting) continue;
+        var el = entries[k].target;
+        el.style.transitionDelay = Math.min(k * 70, 280) + "ms";
+        el.classList.add("is-in");
+        io.unobserve(el);
+      }
+    }, { rootMargin:"0px 0px -10% 0px", threshold:0 });
+    for(i = 0; i < daRivelare.length; i++) io.observe(daRivelare[i]);
+  }
+
+  /* ---------- invio ----------
+     ⚠ ELEMENTOR / WORDPRESS: su WordPress sostituisci questo form con il
+     widget Form di Elementor (o WPForms) e cancella questo blocco <script>.
+     Qui, senza backend, la richiesta viene composta e aperta nel client di
+     posta dell'utente: funziona ovunque e non manda dati a terzi.
+     ⚠ SOSTITUIRE: l'indirizzo qui sotto con quello reale. */
+  var DESTINATARIO = "info@simeonemotor.ch";
+
+  var form  = document.getElementById("afc-form");
+  var stato = document.getElementById("afc-status");
+
+  function messaggio(testo, tipo){
+    stato.className = "afc-status" + (tipo ? " afc-status--" + tipo : "");
+    stato.innerHTML = testo;
+  }
+
+  form.addEventListener("submit", function(ev){
+    ev.preventDefault();
+
+    /* honeypot: se è pieno è un bot — fingiamo che sia filato tutto liscio */
+    if(form.azienda.value){ messaggio("Richiesta inviata.", "ok"); return; }
+
+    if(!form.checkValidity()){
+      var primo = form.querySelector(":invalid");
+      if(primo) primo.focus();
+      messaggio("Controlla i campi obbligatori: nome, email, messaggio e consenso privacy.", "ko");
+      return;
+    }
+
+    var d = {
+      nome:      form.nome.value.trim(),
+      email:     form.email.value.trim(),
+      telefono:  form.telefono.value.trim(),
+      veicolo:   form.veicolo.value.trim(),
+      reparto:   form.reparto.value,
+      messaggio: form.messaggio.value.trim()
+    };
+
+    var corpo =
+      "Nome: "     + d.nome + "\n" +
+      "Email: "    + d.email + "\n" +
+      "Telefono: " + (d.telefono || "—") + "\n" +
+      "Veicolo: "  + (d.veicolo  || "—") + "\n" +
+      "Reparto: "  + d.reparto + "\n\n" +
+      d.messaggio  + "\n";
+
+    window.location.href = "mailto:" + DESTINATARIO +
+      "?subject=" + encodeURIComponent("Richiesta preventivo — " + d.reparto + " — " + d.nome) +
+      "&body="    + encodeURIComponent(corpo);
+
+    messaggio("Si sta aprendo il tuo programma di posta con la richiesta gi&agrave; compilata: " +
+              "controlla e premi invia.<br>Non si apre nulla? Scrivi direttamente a <b>" +
+              DESTINATARIO + "</b>.", "ok");
+  });
+})();
+</script>

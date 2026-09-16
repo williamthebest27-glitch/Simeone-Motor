@@ -1,8 +1,8 @@
 /* ============================================================
    BUILD — sito SIMEONE Motor
-   Assembla index.html dalle tre sezioni Elementor originali
-   (che restano intatte nella cartella del progetto) e applica
-   le correzioni di link, asset e performance.
+   Assembla index.html dalle sezioni Elementor originali (in
+   sezioni/, che restano incollabili in un widget HTML così come
+   sono) e applica le correzioni di link, asset e performance.
 
    Uso:  node _build/build.js
    ============================================================ */
@@ -10,7 +10,7 @@ const fs = require('fs');
 const path = require('path');
 
 const OUT  = path.resolve(__dirname, '..');            // sito-simeone/
-const SRC  = path.join(OUT, 'sezioni');                 // sezioni Elementor originali
+const SRC  = path.join(OUT, 'sezioni');                // sezioni Elementor originali
 const read = f => fs.readFileSync(path.join(SRC, f), 'utf8');
 
 let n = 0;
@@ -30,22 +30,22 @@ hero = sub(hero,
 hero = sub(hero, 'src="definitivo.png"', 'src="img/hero-endframe.jpg"',
   'endframe → frame estratto dal video');
 
-// navbar e CTA: le ancore originali non avevano destinazione
+// navbar e CTA: le ancore originali puntavano a sezioni inesistenti.
+// #contatti ora esiste davvero, quindi quella voce resta com'è.
 hero = sub(hero, '<li><a href="#servizi">Servizi</a></li>',
   '<li><a href="#servizi-cerchi">Cerchi</a></li>', 'nav Cerchi');
 hero = sub(hero, '<li><a href="#chi-siamo">Chi siamo</a></li>',
   '<li><a href="#afs-categorie">Reparti</a></li>', 'nav Reparti');
 hero = sub(hero, '<li><a href="#recensioni">Recensioni</a></li>',
   '<li><a href="#afs-catalog">Catalogo</a></li>', 'nav Catalogo');
-hero = sub(hero, '<li><a href="#contatti">Contatti</a></li>', '', 'nav Contatti rimosso');
 hero = sub(hero,
-  '    <a href="#servizi">Servizi</a>\n    <a href="#chi-siamo">Chi siamo</a>\n    <a href="#recensioni">Recensioni</a>\n    <a href="#contatti">Contatti</a>',
+  '    <a href="#servizi">Servizi</a>\n    <a href="#chi-siamo">Chi siamo</a>\n    <a href="#recensioni">Recensioni</a>',
   '    <a href="#servizi-cerchi">Cerchi</a>\n    <a href="#afs-categorie">Reparti</a>\n    <a href="#afs-catalog">Catalogo</a>',
   'menu mobile');
 hero = sub(hero, '<a href="#contatti" class="af-btn af-btn--primary">\n        Contattaci',
-  '<a href="#afs-catalog" class="af-btn af-btn--primary">\n        Vai al catalogo', 'CTA primaria');
+  '<a href="#afs-catalog" class="af-btn af-btn--primary">\n        Vai al catalogo', 'CTA primaria → catalogo');
 hero = sub(hero, '<a href="#servizi" class="af-btn af-btn--ghost">\n        Scopri i servizi',
-  '<a href="#servizi-cerchi" class="af-btn af-btn--ghost">\n        Scopri i cerchi', 'CTA secondaria');
+  '<a href="#contatti" class="af-btn af-btn--ghost">\n        Contattaci', 'CTA secondaria → contatti');
 
 // PERF — canvas particelle: shadowBlur costa un blur CPU per ogni
 // particella a ogni frame; 42 particelle × 60fps, sempre.
@@ -91,6 +91,10 @@ console.log('\n— SHOP');
 const shop = read('autofficina-shop.html');
 console.log('  ok  nessuna modifica al sorgente');
 
+console.log('\n— CONTATTI');
+const contatti = read('autofficina-contatti.html');
+console.log('  ok  nessuna modifica al sorgente');
+
 const perf = fs.readFileSync(path.join(__dirname, 'perf.html'), 'utf8');
 
 const head = `<!doctype html>
@@ -126,6 +130,8 @@ const head = `<!doctype html>
 `;
 
 const out = path.join(OUT, 'index.html');
-fs.writeFileSync(out, head + hero + '\n' + cerchi + '\n' + shop + '\n' + perf + '\n</body>\n</html>\n', 'utf8');
+fs.writeFileSync(out,
+  head + hero + '\n' + cerchi + '\n' + shop + '\n' + contatti + '\n' + perf + '\n</body>\n</html>\n',
+  'utf8');
 console.log('\n✓ ' + n + ' sostituzioni applicate');
 console.log('✓ scritto ' + out + '  (' + Math.round(fs.statSync(out).size / 1024) + ' KB)\n');
