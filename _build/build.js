@@ -191,4 +191,96 @@ if(fs.existsSync(WP)){
 } else {
   console.log('· progetto WordPress non presente accanto a questo: salto le sezioni per wp');
 }
+
+/* ------------------------------------------------------------------
+   3. Pacchetto da incollare a mano in Elementor, su un WordPress
+      qualunque. Stesse regole, ma gli asset puntano al sito pubblico
+      così le sezioni funzionano già al primo incolla; l'intestazione
+      di ogni file dice come rimpiazzarli con la Libreria Media.
+   ------------------------------------------------------------------ */
+const CONSEGNA = path.resolve(OUT, '..', 'sezioni-elementor');
+const PUBBLICO = 'https://simeone-motor.vercel.app';
+
+loquace = false;
+const perElementor = preparaSezioni({
+  video:    PUBBLICO + '/video/hero.mp4',
+  endframe: PUBBLICO + '/img/hero-endframe.jpg'
+});
+
+function intestazione(numero, titolo, righe){
+  const bordo = '     ' + '='.repeat(58);
+  return [
+    '<!-- ' + '='.repeat(60),
+    '     SIMEONE MOTOR — ' + numero + ' · ' + titolo.toUpperCase(),
+    bordo,
+    '     Incolla TUTTO il contenuto di questo file in UN SOLO widget',
+    '     HTML di Elementor. Non spezzarlo su più widget.',
+    '',
+    ...righe.map(r => '     ' + r),
+    '',
+    '     Ordine dei widget nella pagina: 01 → 02 → 03 → 04 → 05',
+    '     ' + '='.repeat(58) + ' -->',
+    ''
+  ].join('\n');
+}
+
+const avvisoAsset = [
+  '⚠ DUE URL PUNTANO AL SITO DI ANTEPRIMA (simeone-motor.vercel.app):',
+  '  il video della hero e il suo fotogramma finale.',
+  '  Funzionano subito, ma NON lasciarli così in produzione: carica',
+  '  hero.mp4 e hero-endframe.jpg nella Libreria Media di WordPress e',
+  '  sostituisci i due indirizzi. Cerca "simeone-motor.vercel.app".'
+];
+
+const consegna = {
+  '01-hero.html': intestazione('01', 'Hero', avvisoAsset.concat([
+    '',
+    'La prima riga spegne lo smooth scroll JS che la sezione 03 carica',
+    'di suo: senza, lo scroll di tutta la pagina diventa pesante.',
+    'Deve restare in cima e deve stare PRIMA della sezione 03.'
+  ])) +
+    '<script>window.__afLenisOff = true;</script>\n\n' + perElementor.hero,
+
+  '02-cerchi.html': intestazione('02', 'Cerchi in lega', [
+    'Otto modelli disegnati in SVG: nessuna immagine da caricare.',
+    'I pulsanti DETTAGLI e la lente puntano al catalogo della sezione 03.',
+    'Quando avrai le schede prodotto WooCommerce, sostituisci quei link',
+    'con gli URL veri: cerca href="#afs-catalog".'
+  ]) + perElementor.cerchi,
+
+  '03-shop.html': intestazione('03', 'Catalogo', [
+    'Vetrina con ricerca, reparti, filtri e anteprima rapida.',
+    'I prodotti qui dentro sono di esempio, scritti nel JavaScript in',
+    'fondo al file: servono a far vedere il layout. Quando il catalogo',
+    'sarà su WooCommerce, questa sezione va sostituita dalla griglia',
+    'prodotti vera (widget Prodotti di Elementor o shortcode',
+    '[products]), tenendo hero, ricerca e reparti.'
+  ]) + perElementor.shop,
+
+  '04-contatti.html': intestazione('04', 'Contatti e footer', [
+    '⚠ DATI SEGNAPOSTO: indirizzo, telefono, email, orari e partita IVA',
+    '  vanno sostituiti. Cerca "SOSTITUIRE" nel file.',
+    '',
+    'Il modulo apre il programma di posta dell\'utente. Su WordPress',
+    'conviene sostituirlo con il widget Modulo di Elementor o WPForms:',
+    'togli il <form> e lo <script> in fondo, e tieni il resto.'
+  ]) + perElementor.contatti,
+
+  '05-performance.html': intestazione('05', 'Correzioni di performance', [
+    'Ultimo widget della pagina, dopo tutti gli altri.',
+    '',
+    'Non cambia l\'aspetto: toglie il peso inutile che le tre sezioni si',
+    'portavano dietro (69 backdrop-filter su componenti ripetuti, blur',
+    'su glow che sono già sfumati, ~50 layer GPU sempre attivi) e mette',
+    'in pausa animazioni e video quando escono dallo schermo.',
+    '',
+    'Se dividi le sezioni su più pagine, incollalo in fondo a ognuna.'
+  ]) + perf
+};
+
+fs.mkdirSync(CONSEGNA, { recursive: true });
+for(const [file, contenuto] of Object.entries(consegna)){
+  fs.writeFileSync(path.join(CONSEGNA, file), contenuto, 'utf8');
+}
+console.log('✓ pacchetto Elementor → ' + CONSEGNA + '  (' + Object.keys(consegna).length + ' file)');
 console.log('');
