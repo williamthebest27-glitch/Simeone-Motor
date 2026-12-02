@@ -63,13 +63,13 @@ export function RequestDetail() {
 
   const mailto = useMemo(() => {
     if (!req) return '';
-    const subject = `Richiesta ${req.number} — SIMEONE Motor`;
+    const subject = `Richiesta ${req.number} — Imperial Performance`;
     const body = [
       `Buongiorno ${req.customer_name},`, '',
       `grazie per la richiesta ${req.number}.`, '',
       'Prodotti richiesti:',
       ...items.map((it) => `- ${it.quantity} × ${it.product_name}${it.variant_label ? ` (${it.variant_label})` : ''}${it.sku ? ` [${it.sku}]` : ''}`),
-      '', '', 'Cordiali saluti', 'SIMEONE Motor'
+      '', '', 'Cordiali saluti', 'Imperial Performance'
     ].join('\n');
     return `mailto:${encodeURIComponent(req.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   }, [req, items]);
@@ -319,9 +319,9 @@ function ReplyDialog({ open, onClose, req, items, onSent }: { open: boolean; onC
 
   useEffect(() => {
     if (!open) return;
-    setSubject(`Richiesta ${req.number} — SIMEONE Motor`);
+    setSubject(`Richiesta ${req.number} — Imperial Performance`);
     setMessage([`Buongiorno ${req.customer_name},`, '', `grazie per la richiesta ${req.number}.`, '',
-      ...items.map((it) => `- ${it.quantity} × ${it.product_name}${it.variant_label ? ` (${it.variant_label})` : ''}`), '', '', 'Cordiali saluti', 'SIMEONE Motor'].join('\n'));
+      ...items.map((it) => `- ${it.quantity} × ${it.product_name}${it.variant_label ? ` (${it.variant_label})` : ''}`), '', '', 'Cordiali saluti', 'Imperial Performance'].join('\n'));
     setMarkQuote(true);
   }, [open, req, items]);
 

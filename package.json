@@ -2,7 +2,7 @@
   "name": "simeone-motor",
   "private": true,
   "version": "1.0.0",
-  "description": "Sito SIMEONE Motor: catalogo pubblico con richieste d'acquisto e pannello /admin",
+  "description": "Sito Imperial Performance: catalogo pubblico con richieste d'acquisto e pannello /admin",
   "type": "module",
   "engines": {
     "node": "24.x"

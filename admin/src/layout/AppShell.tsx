@@ -54,7 +54,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <circle cx="13" cy="13" r="11.5" stroke="rgba(255,255,255,.85)" strokeWidth="1.6" />
               <circle cx="13" cy="13" r="4" fill="#e10600" />
             </svg>
-            <span>SIMEONE <b>Motor</b></span>
+            <span>IMPERIAL <b>Performance</b></span>
           </Link>
           <button className="icon-btn side__close" onClick={() => setNavOpen(false)} aria-label="Chiudi menu"><X size={18} /></button>
         </div>

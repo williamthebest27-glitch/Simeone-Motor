@@ -130,7 +130,7 @@ async function notify(requestId, number, b, origin) {
       to: b.email,
       subject: `Abbiamo ricevuto la tua richiesta ${number}`,
       text: [`Ciao ${b.nome},`, '', `abbiamo ricevuto la tua richiesta ${number}. Ti risponderemo al più presto con disponibilità e preventivo.`, '',
-        'Riepilogo:', ...righe, '', 'SIMEONE Motor'].join('\n'),
+        'Riepilogo:', ...righe, '', 'Imperial Performance'].join('\n'),
       html: emailLayout(`Richiesta ${number} ricevuta`, [
         `Ciao ${b.nome},`,
         'abbiamo ricevuto la tua richiesta. Ti risponderemo al più presto con disponibilità e preventivo: non è stato effettuato alcun ordine né pagamento.'

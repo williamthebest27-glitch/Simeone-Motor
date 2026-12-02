@@ -59,10 +59,10 @@ async function maybeSendLink(email, name, link, invited) {
   if (!cfg.clienti) return false;
   await sendEmail({
     to: email,
-    subject: invited ? 'Accesso al pannello SIMEONE Motor' : 'Reimposta la password del pannello SIMEONE Motor',
-    text: `${name ? `Ciao ${name},\n\n` : ''}${invited ? 'sei stato invitato al pannello di gestione di SIMEONE Motor.' : 'è stata richiesta una nuova password per il pannello.'}\nImposta la password da qui (link valido per un'ora):\n${link}`,
+    subject: invited ? 'Accesso al pannello Imperial Performance' : 'Reimposta la password del pannello Imperial Performance',
+    text: `${name ? `Ciao ${name},\n\n` : ''}${invited ? 'sei stato invitato al pannello di gestione di Imperial Performance.' : 'è stata richiesta una nuova password per il pannello.'}\nImposta la password da qui (link valido per un'ora):\n${link}`,
     html: emailLayout(invited ? 'Accesso al pannello' : 'Nuova password', [
-      invited ? 'Sei stato invitato al pannello di gestione di SIMEONE Motor.' : 'È stata richiesta una nuova password per il pannello.',
+      invited ? 'Sei stato invitato al pannello di gestione di Imperial Performance.' : 'È stata richiesta una nuova password per il pannello.',
       `Imposta la password da questo link (valido per un'ora):\n${link}`
     ])
   });

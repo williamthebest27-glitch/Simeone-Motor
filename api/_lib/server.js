@@ -132,7 +132,7 @@ export async function requireAdmin(req, opts = {}) {
 /* ---------- configurazione email (Resend) ---------- */
 export function emailConfig() {
   const key = env('RESEND_API_KEY');
-  const from = env('EMAIL_FROM', 'SIMEONE Motor <onboarding@resend.dev>');
+  const from = env('EMAIL_FROM', 'Imperial Performance <onboarding@resend.dev>');
   const notify = env('EMAIL_NOTIFICHE').split(',').map(s => s.trim()).filter(Boolean);
   // Senza dominio verificato Resend consegna solo all'indirizzo del proprio
   // account: le email ai clienti si attivano quando il dominio è pronto.
@@ -176,7 +176,7 @@ export function emailLayout(title, paragraphs, table) {
     `<tr><td style="padding:6px 12px 6px 0;color:#6b7280;vertical-align:top">${esc(a)}</td><td style="padding:6px 0;color:#111827">${esc(b)}</td></tr>`).join('');
   return `<!doctype html><html lang="it"><body style="margin:0;background:#f4f4f5;font-family:Arial,Helvetica,sans-serif">
 <div style="max-width:600px;margin:0 auto;padding:24px">
-  <div style="background:#050505;color:#fff;padding:18px 24px;border-radius:12px 12px 0 0;font-weight:bold;letter-spacing:.08em">SIMEONE <span style="color:#e10600">MOTOR</span></div>
+  <div style="background:#050505;color:#fff;padding:18px 24px;border-radius:12px 12px 0 0;font-weight:bold;letter-spacing:.08em">IMPERIAL <span style="color:#e10600">PERFORMANCE</span></div>
   <div style="background:#fff;padding:24px;border-radius:0 0 12px 12px;color:#111827;font-size:15px;line-height:1.55">
     <h1 style="font-size:19px;margin:0 0 14px">${esc(title)}</h1>
     ${paragraphs.map(p => `<p style="margin:0 0 12px;white-space:pre-line">${esc(p)}</p>`).join('')}

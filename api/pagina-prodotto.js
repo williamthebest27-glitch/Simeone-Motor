@@ -39,7 +39,7 @@ function shell({ title, description, canonical, image, body, jsonLd, noindex = f
 ${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${esc(canonical)}">`}
 <meta name="theme-color" content="#050505">
 <meta property="og:type" content="product">
-<meta property="og:site_name" content="SIMEONE Motor">
+<meta property="og:site_name" content="Imperial Performance">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
 ${canonical ? `<meta property="og:url" content="${esc(canonical)}">` : ''}
@@ -56,7 +56,7 @@ ${(jsonLd || []).map(j => `<script type="application/ld+json">${JSON.stringify(j
 <a class="sm-skip" href="#contenuto">Vai al contenuto</a>
 <header class="sm-top">
   <div class="sm-top__in">
-    <a class="sm-logo" href="/" aria-label="SIMEONE Motor — Home">${LOGO}<span>SIMEONE <b>Motor</b></span></a>
+    <a class="sm-logo" href="/" aria-label="Imperial Performance — Home">${LOGO}<span>IMPERIAL <b>Performance</b></span></a>
     <nav class="sm-top__nav" aria-label="Navigazione">
       <a href="/#afs-catalog">Catalogo</a>
       <a href="/#contatti">Contatti</a>
@@ -72,7 +72,7 @@ ${body}
 </main>
 <footer class="sm-foot">
   <div class="sm-foot__in">
-    <span>© ${new Date().getFullYear()} SIMEONE Motor</span>
+    <span>© ${new Date().getFullYear()} Imperial Performance</span>
     <span>Catalogo consultabile: nessun acquisto online. Invia una richiesta e ti rispondiamo con disponibilità e preventivo.</span>
   </div>
 </footer>
@@ -84,7 +84,7 @@ ${body}
 
 function notFound(origin) {
   return shell({
-    title: 'Prodotto non trovato | SIMEONE Motor',
+    title: 'Prodotto non trovato | Imperial Performance',
     description: 'Il prodotto cercato non è disponibile.',
     canonical: '',
     image: '',
@@ -111,8 +111,8 @@ function page(p, category, origin) {
     ? (p.price.from !== p.price.to ? `<small>da</small> ${esc(formatPrice(p.price.from, p.price.currency))}` : esc(formatPrice(p.price.from, p.price.currency)))
     : 'Prezzo su richiesta';
   const title = p.seoTitle || `${p.name} | ${category.name}`;
-  const fullTitle = /simeone/i.test(title) ? title : `${title} | SIMEONE Motor`;
-  const description = p.seoDescription || p.short || `${p.name} — ${category.name}. Richiedi disponibilità e preventivo a SIMEONE Motor.`;
+  const fullTitle = /imperial performance/i.test(title) ? title : `${title} | Imperial Performance`;
+  const description = p.seoDescription || p.short || `${p.name} — ${category.name}. Richiedi disponibilità e preventivo a Imperial Performance.`;
 
   const specRows = [
     ...(p.brand ? [['Marca', p.brand]] : []),

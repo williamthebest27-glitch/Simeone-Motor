@@ -1,5 +1,5 @@
 /* ============================================================
-   SIMEONE Motor — lista richiesta e modulo di invio
+   Imperial Performance — lista richiesta e modulo di invio
 
    Nessun carrello e nessun pagamento: il cliente raccoglie uno o
    più prodotti in una "richiesta" (salvata nel browser), compila

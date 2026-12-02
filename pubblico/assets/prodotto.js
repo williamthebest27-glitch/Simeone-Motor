@@ -1,5 +1,5 @@
 /* ============================================================
-   SIMEONE Motor — pagina prodotto: galleria, filtro misure,
+   Imperial Performance — pagina prodotto: galleria, filtro misure,
    scelta della variante e aggiunta alla richiesta.
    ============================================================ */
 (function () {

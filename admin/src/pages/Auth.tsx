@@ -13,7 +13,7 @@ function Logo() {
         <circle cx="13" cy="13" r="11.5" stroke="rgba(255,255,255,.85)" strokeWidth="1.6" />
         <circle cx="13" cy="13" r="4" fill="#e10600" />
       </svg>
-      <span>SIMEONE <b>Motor</b></span>
+      <span>IMPERIAL <b>Performance</b></span>
     </div>
   );
 }

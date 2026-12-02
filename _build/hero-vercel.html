@@ -189,11 +189,15 @@
   .smh.af-offscreen .smh-scroll__mouse::after, .smh.af-offscreen .smh-scroll svg{ animation-play-state:paused; }
 
   /* ---------- responsive ---------- */
-  @media (max-width:1280px){
-    .smh-nav{ gap:clamp(16px,2.2vw,30px); }
+  .smh-logo span{ white-space:nowrap; }
+  @media (max-width:1440px){
+    /* "IMPERIAL Performance" è lungo: la pillola si centra nello spazio libero */
+    .smh-top{ grid-template-columns:auto 1fr auto; }
+    .smh-nav{ justify-self:center; gap:clamp(16px,2.2vw,34px); padding:0 clamp(22px,2.4vw,40px); }
     .smh-btn--sm{ padding:0 20px; }
   }
-  @media (max-width:1099px){
+  /* sotto i 1240 px la barra completa non ci sta più: menu a tendina */
+  @media (max-width:1240px){
     .smh-top{ grid-template-columns:1fr auto; }
     .smh-nav, .smh-actions .smh-btn--sm{ display:none; }
     .smh-burger{
@@ -205,6 +209,8 @@
     .smh-burger span{ display:block; width:20px; height:2px; background:#fff; border-radius:2px; transition:transform .35s var(--smh-ease); }
     .smh-burger[aria-expanded="true"] span:first-child{ transform:translateY(4px) rotate(45deg); }
     .smh-burger[aria-expanded="true"] span:last-child{ transform:translateY(-4px) rotate(-45deg); }
+  }
+  @media (max-width:1099px){
     .smh-content{ margin:0; padding-top:clamp(56px,10vh,110px); padding-bottom:30px; max-width:760px; }
     .smh-bg__img{ width:128vw; right:-20vw; }
     .smh-bg__fade{ background:linear-gradient(180deg, rgba(5,5,5,.9) 0%, rgba(5,5,5,.7) 38%, rgba(5,5,5,.05) 62%, rgba(5,5,5,0) 80%, var(--smh-ink) 100%); }
@@ -247,17 +253,17 @@
     <span class="smh-bg__glow"></span>
     <span class="smh-bg__fade"></span>
   </div>
-  <span class="smh-mark" aria-hidden="true">SM</span>
+  <span class="smh-mark" aria-hidden="true">IP</span>
 
   <header class="smh-top">
-    <a class="smh-logo" href="#af-hero" aria-label="SIMEONE Motor — inizio pagina">
+    <a class="smh-logo" href="#af-hero" aria-label="Imperial Performance — inizio pagina">
       <svg width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden="true">
         <circle cx="17" cy="17" r="15" stroke="#fff" stroke-width="2"/>
         <path d="M8.5 22.5a9.5 9.5 0 0 1 17 0" stroke="rgba(255,255,255,.55)" stroke-width="1.6" stroke-linecap="round"/>
         <path d="M17 17 22.6 10.6" stroke="#ff2d23" stroke-width="2.4" stroke-linecap="round"/>
         <circle cx="17" cy="17" r="2.6" fill="#ff2d23"/>
       </svg>
-      <span>SIMEONE <b>Motor</b></span>
+      <span>IMPERIAL <b>Performance</b></span>
     </a>
 
     <nav class="smh-nav" aria-label="Navigazione principale">
@@ -362,7 +368,7 @@
   document.addEventListener("keydown", function(e){
     if(e.key === "Escape" && menu.classList.contains("is-open")){ setMenu(false); burger.focus(); }
   });
-  window.addEventListener("resize", function(){ if(window.innerWidth > 1099 && menu.classList.contains("is-open")) setMenu(false); });
+  window.addEventListener("resize", function(){ if(window.innerWidth > 1240 && menu.classList.contains("is-open")) setMenu(false); });
 
   /* lente e "Cerca Veicoli": portano alla barra di ricerca del catalogo e la attivano */
   hero.querySelectorAll("[data-smh-search]").forEach(function(el){

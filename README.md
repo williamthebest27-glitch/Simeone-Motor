@@ -1,4 +1,6 @@
-# SIMEONE Motor
+# Imperial Performance
+
+_(già SIMEONE Motor: i nomi tecnici — progetto Vercel `simeone-motor`, repository, progetto Supabase — restano invariati)_
 
 Sito vetrina con **catalogo a richiesta d'acquisto** e **pannello amministrativo**.
 Nessun carrello e nessun pagamento online: il cliente sceglie i prodotti, invia una

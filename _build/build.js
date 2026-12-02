@@ -245,7 +245,15 @@ function catalogoLive(sez){
     fs.readFileSync(path.join(__dirname, 'catalogo-live.html'), 'utf8'),
     'script del catalogo: dati da /api/catalogo');
 
-  return { ...sez, cerchi, shop };
+  // nuovo marchio: Imperial Performance (prima Simeone Motor)
+  if(loquace) console.log('\n— MARCHIO (solo Vercel)');
+  let contatti = sez.contatti;
+  contatti = sub(contatti, '        SIMEONE<b>Motor</b>\n      </a>', '        IMPERIAL<b>Performance</b>\n      </a>',
+    'piè di pagina: logo Imperial Performance');
+  contatti = sub(contatti, '<span id="afc-anno">2026</span> Simeone Motor</span>', '<span id="afc-anno">2026</span> Imperial Performance</span>',
+    'piè di pagina: ragione sociale');
+
+  return { ...sez, cerchi, shop, contatti };
 }
 
 /* ------------------------------------------------------------------
@@ -263,11 +271,12 @@ const head = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SIMEONE Motor — Ricambi e performance auto</title>
+<title>Imperial Performance — Ricambi e performance auto</title>
 <meta name="description" content="Cerchi in lega, scarichi sportivi, chip tuning, freni e assetti. Catalogo completo di ricambi e accessori auto: prezzi trasparenti, montaggio incluso, consegna in 48 ore.">
 <meta name="theme-color" content="#050505">
 <meta property="og:type" content="website">
-<meta property="og:title" content="SIMEONE Motor — Ricambi e performance auto">
+<meta property="og:title" content="Imperial Performance — Ricambi e performance auto">
+<meta property="og:site_name" content="Imperial Performance">
 <meta property="og:description" content="Catalogo completo di ricambi auto: cerchi, terminali di scarico, impianti frenanti, sospensioni, componenti motore e accessori.">
 <meta property="og:image" content="https://simeone-motor.vercel.app/img/hero-porsche-og.jpg">
 <meta property="og:image:width" content="1200">
