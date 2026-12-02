@@ -109,19 +109,32 @@ const FINITURE = {
   'BRONZE GEBÜRSTET, INOX LIPPE, FACE 2': 'Bronzo spazzolato, canale inox, Face 2',
   'SIGNATURE EDITION, TITANIUM GEB.': 'Signature Edition, titanio spazzolato',
   'GLANZ-GUNMETAL': 'Gunmetal lucido',
-  'MATT GUNMETAL': 'Gunmetal opaco'
+  'MATT GUNMETAL': 'Gunmetal opaco',
+  'MATT-GUNMETAL': 'Gunmetal opaco',
+  'SATIN MATT-GUNMETAL': 'Gunmetal opaco satinato',
+  'GUNMETAL FRONTPOLIERT': 'Gunmetal, frontale lucidato',
+  'GLANZ-SCHWARZ FRONTPOLIERT': 'Nero lucido, frontale lucidato',
+  'GLANZ-SCHWARZ RANDPOLIERT': 'Nero lucido, bordo lucidato',
+  'MATT-SCHWARZ RANDPOLIERT': 'Nero opaco, bordo lucidato',
+  'SATIN MATT-SCHWARZ RANDPOLIERT': 'Nero opaco satinato, bordo lucidato',
+  'MATT-SCHWARZ BRONZE-RANDPOLIERT': 'Nero opaco, bordo lucidato bronzo',
+  'GLANZ-ANTHRAZIT': 'Antracite lucido',
+  'ANTHRAZIT FRONTPOLIERT': 'Antracite, frontale lucidato',
+  'MATT-ANTHRAZIT FRONTPOLIERT': 'Antracite opaco, frontale lucidato'
 };
 const PAROLE = [
   [/GLANZ-?/g, 'lucido '], [/MATT-?/g, 'opaco '], [/SATIN/g, 'satinato'], [/SCHWARZ/g, 'nero'],
   [/SILBER/g, 'argento'], [/BRONZE/g, 'bronzo'], [/ANTHRAZIT(GRAU)?/g, 'antracite'], [/GRAU/g, 'grigio'],
-  [/GEBÜRSTET|GEB\./g, 'spazzolato'], [/FRONTPOLIERT|POLIERT/g, 'lucidato'], [/WEISS/g, 'bianco']
+  [/GEBÜRSTET|GEB\./g, 'spazzolato'], [/RANDPOLIERT/g, 'bordo lucidato'], [/FRONTPOLIERT/g, 'frontale lucidato'],
+  [/POLIERT/g, 'lucidato'], [/GUNMETAL/g, 'gunmetal'], [/WEISS/g, 'bianco']
 ];
 
 const avvisi = [];
 const avvisa = (sku, msg) => avvisi.push(`${sku}: ${msg}`);
 
 function traduciFinitura(raw, sku) {
-  const k = raw.toUpperCase().replace(/\s+/g, ' ').trim();
+  // abbreviazioni del gestionale del fornitore (es. "FRONTPOL.")
+  const k = raw.toUpperCase().replace(/\s+/g, ' ').replace(/(^|\s)FRONTPOL\.?$/, '$1FRONTPOLIERT').trim();
   if (!k) return '';
   if (FINITURE[k]) return FINITURE[k];
   let t = k;
@@ -156,7 +169,7 @@ function leggiRiga(r) {
   const m = desc.match(SIZE_RE);
   if (!m) { avvisa(sku, `descrizione non leggibile, riga saltata: "${r.BEZEICHNUNG}"`); return null; }
 
-  const brand = r.FREIFELD29 || titleCase(r.GRUPPE || desc.split(' ')[0]);
+  const brand = r.FREIFELD29 ? r.FREIFELD29.trim() : titleCase(r.GRUPPE || desc.split(' ')[0]);
   let prefix = desc.slice(0, m.index).trim();
   prefix = prefix.replace(new RegExp('^' + brand.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*', 'i'), '');
   prefix = prefix.replace(/\((NEW|NEU)\)/ig, '').replace(/\s+/g, ' ').trim();
@@ -169,7 +182,10 @@ function leggiRiga(r) {
 
   const note = [];
   if (/\(FLOW FORGED\)/i.test(rest)) { note.push('Flow Forged'); rest = rest.replace(/\(FLOW FORGED\)/ig, ''); }
-  if (/occasion/i.test(rest)) { note.push('Occasione'); rest = rest.replace(/occasion!*/ig, ''); }
+  // "Occasion!!!!" o "OCC." = pezzo d'occasione
+  const OCC = /occasion!*|(^|\s)occ\.?(?=\s|$)/ig;
+  if (OCC.test(rest)) { note.push('Occasione'); rest = rest.replace(OCC, ' '); }
+  rest = rest.replace(/\s*!+(?=\s|$)/g, ' ');
   // descrizione troncata a 80 caratteri dal gestionale del fornitore
   rest = rest.replace(/\s\([A-Z]?$/i, '').replace(/\s+/g, ' ').trim();
 
@@ -198,7 +214,7 @@ function leggiRiga(r) {
   const colore = r.FREIFELD28 ? (COLORI[r.FREIFELD28.toUpperCase()] || r.FREIFELD28) : null;
 
   return {
-    sku, brand: titleCase(brand), model, badge, spec, note,
+    sku, brand, model, badge, spec, note,
     finRaw, finitura: traduciFinitura(finRaw, sku),
     colore, image: (r.FREIFELD22 || '').replace(/^http:\/\//i, 'https://'),
     price: vk1, cost: vk5, supplierRef: r.LFDNR || null
@@ -228,9 +244,26 @@ for (const v of righe) {
   if (v.image && !g.images.includes(v.image)) g.images.push(v.image);
 }
 
+// Stesso modello e stessa finitura con foto diverse (es. 457.png / wp457.png) o
+// senza foto: è lo stesso prodotto. Si tiene la chiave del primo gruppo, così
+// i reimport dei listini già caricati non cambiano.
+const finituraPrincipale = g => {
+  const c = new Map();
+  for (const v of g.varianti) c.set(v.finitura, (c.get(v.finitura) || 0) + 1);
+  return [...c.entries()].sort((a, b) => b[1] - a[1])[0][0];
+};
+const uniti = new Map();
+for (const g of gruppi.values()) {
+  const k = `${slugify(g.brand)}|${slugify(g.model)}|${finituraPrincipale(g)}`;
+  const prev = uniti.get(k);
+  if (!prev) { uniti.set(k, g); continue; }
+  prev.varianti.push(...g.varianti);
+  for (const u of g.images) if (!prev.images.includes(u)) prev.images.push(u);
+}
+
 const prodotti = [];
 const slugUsati = new Set();
-for (const g of gruppi.values()) {
+for (const g of uniti.values()) {
   const conta = new Map();
   for (const v of g.varianti) conta.set(v.finitura, (conta.get(v.finitura) || 0) + 1);
   const ordinate = [...conta.entries()].sort((a, b) => b[1] - a[1]);
