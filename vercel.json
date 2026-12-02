@@ -11,8 +11,7 @@
     { "source": "/prodotti/:slug", "destination": "/api/pagina-prodotto?slug=:slug" },
     { "source": "/sitemap.xml", "destination": "/api/sitemap" },
     { "source": "/robots.txt", "destination": "/api/sitemap?robots=1" },
-    { "source": "/admin", "destination": "/admin/index.html" },
-    { "source": "/admin/:path*", "destination": "/admin/index.html" }
+    { "source": "/admin/:path*", "destination": "/admin" }
   ],
   "headers": [
     {
