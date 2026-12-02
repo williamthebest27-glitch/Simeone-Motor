@@ -272,7 +272,7 @@ const head = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Imperial Performance — Ricambi e performance auto</title>
-<meta name="description" content="Cerchi in lega, scarichi sportivi, chip tuning, freni e assetti. Catalogo completo di ricambi e accessori auto: prezzi trasparenti, montaggio incluso, consegna in 48 ore.">
+<meta name="description" content="Cerchi in lega, scarichi sportivi, chip tuning, freni e assetti. Catalogo di ricambi e accessori auto: scegli il prodotto e richiedi disponibilità e preventivo.">
 <meta name="theme-color" content="#050505">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Imperial Performance — Ricambi e performance auto">
@@ -286,6 +286,7 @@ const head = `<!doctype html>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="/assets/richiesta.css">
 <script src="/assets/richiesta.js" defer></script>
 <script>
@@ -304,9 +305,12 @@ const head = `<!doctype html>
 <body>
 `;
 
+// preloader da 3 secondi con l'auto vettoriale (subito dopo <body>, così compare per primo)
+const preloader = fs.readFileSync(path.join(__dirname, 'preloader.html'), 'utf8');
+
 const out = path.join(OUT, 'index.html');
 fs.writeFileSync(out,
-  head + statiche.hero + '\n' + statiche.cerchi + '\n' + statiche.shop + '\n' +
+  head + preloader + '\n' + statiche.hero + '\n' + statiche.cerchi + '\n' + statiche.shop + '\n' +
   statiche.contatti + '\n' + perf + '\n</body>\n</html>\n',
   'utf8');
 console.log('\n✓ ' + n + ' sostituzioni applicate');
