@@ -136,6 +136,14 @@ function cut(s, start, end, to, label){
    Le sezioni per Elementor/WordPress restano quelle di sempre.
    ------------------------------------------------------------------ */
 function catalogoLive(sez){
+  // hero del sito Vercel (mockup Porsche GT3): sostituisce la hero video
+  // delle sezioni Elementor, che restano invariate per WordPress
+  if(loquace) console.log('\n— HERO (solo Vercel)');
+  const heroVercel = fs.readFileSync(path.join(__dirname, 'hero-vercel.html'), 'utf8');
+  if(!heroVercel.includes('id="af-hero"')){ console.error('✗ NON TROVATO [hero Vercel: id af-hero]'); process.exit(1); }
+  sez = { ...sez, hero: heroVercel };
+  if(loquace){ console.log('  ok  hero: sfondo Porsche, nav a pillola, CTA e punti di forza'); n++; }
+
   if(loquace) console.log('\n— CERCHI LIVE (solo Vercel)');
   let cerchi = sez.cerchi;
   cerchi = sub(cerchi,
@@ -261,7 +269,10 @@ const head = `<!doctype html>
 <meta property="og:type" content="website">
 <meta property="og:title" content="SIMEONE Motor — Ricambi e performance auto">
 <meta property="og:description" content="Catalogo completo di ricambi auto: cerchi, terminali di scarico, impianti frenanti, sospensioni, componenti motore e accessori.">
-<meta property="og:image" content="img/hero-endframe.jpg">
+<meta property="og:image" content="https://simeone-motor.vercel.app/img/hero-porsche-og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<link rel="preload" as="image" href="img/hero-porsche.webp" imagesrcset="img/hero-porsche-m.webp 1000w, img/hero-porsche.webp 1774w" imagesizes="(max-width:700px) 122vw, (max-width:1099px) 128vw, 86vw" fetchpriority="high">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Ccircle cx='13' cy='13' r='11.5' fill='%23050505' stroke='%23ffffff' stroke-width='1.6'/%3E%3Ccircle cx='13' cy='13' r='4' fill='%23e10600'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
