@@ -1,0 +1,36 @@
+{
+  "name": "simeone-motor",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Sito SIMEONE Motor: catalogo pubblico con richieste d'acquisto e pannello /admin",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node scripts/build-dist.mjs",
+    "build:pagina": "node _build/build.js",
+    "dev": "node --env-file=.env.local scripts/dev-server.mjs",
+    "dev:admin": "vite --config admin/vite.config.ts",
+    "typecheck": "tsc -p admin/tsconfig.json --noEmit",
+    "import:felgen": "node --env-file=.env.local scripts/import-felgen.mjs",
+    "admin:crea": "node --env-file=.env.local scripts/crea-admin.mjs",
+    "test": "node --env-file=.env.local --test --test-concurrency=1 tests/pannello.test.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "lucide-react": "^1.86.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7",
+    "sharp": "^0.35.6",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  }
+}

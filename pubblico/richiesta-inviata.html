@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Richiesta inviata | SIMEONE Motor</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#050505">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Ccircle cx='13' cy='13' r='11.5' fill='%23050505' stroke='%23ffffff' stroke-width='1.6'/%3E%3Ccircle cx='13' cy='13' r='4' fill='%23e10600'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/sito.css">
+</head>
+<body class="sm-body">
+<header class="sm-top">
+  <div class="sm-top__in">
+    <a class="sm-logo" href="/" aria-label="SIMEONE Motor — Home"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true"><circle cx="13" cy="13" r="11.5" stroke="rgba(255,255,255,.85)" stroke-width="1.6"/><circle cx="13" cy="13" r="4" fill="#e10600"/></svg><span>SIMEONE <b>Motor</b></span></a>
+    <nav class="sm-top__nav" aria-label="Navigazione">
+      <a href="/#afs-catalog">Catalogo</a>
+      <a href="/#contatti">Contatti</a>
+    </nav>
+  </div>
+</header>
+<main class="sm-main">
+  <section class="sm-empty" aria-labelledby="ok-t">
+    <p class="sm-eyebrow">Richiesta inviata</p>
+    <h1 id="ok-t">Grazie, abbiamo ricevuto la tua richiesta.</h1>
+    <p id="ok-num-wrap" hidden>Numero di riferimento</p>
+    <div class="sm-num" id="ok-num" hidden></div>
+    <ol class="sm-steps">
+      <li>Verifichiamo disponibilità e compatibilità con la tua auto.</li>
+      <li>Ti contattiamo via email o telefono con il preventivo.</li>
+      <li>Se ti va bene, concordiamo insieme ordine e consegna.</li>
+    </ol>
+    <p>Non è stato effettuato alcun ordine né pagamento.</p>
+    <div class="sm-actions">
+      <a class="sm-btn sm-btn--primary" href="/#afs-catalog">Torna al catalogo</a>
+      <a class="sm-btn" href="/#contatti">Contattaci</a>
+    </div>
+  </section>
+</main>
+<footer class="sm-foot"><div class="sm-foot__in"><span>© SIMEONE Motor</span></div></footer>
+<script>
+  (function () {
+    var n = new URLSearchParams(location.search).get("n") || "";
+    if (/^R-\d{4}-\d{5,}$/.test(n)) {
+      document.getElementById("ok-num").textContent = n;
+      document.getElementById("ok-num").hidden = false;
+      document.getElementById("ok-num-wrap").hidden = false;
+    }
+  })();
+</script>
+</body>
+</html>

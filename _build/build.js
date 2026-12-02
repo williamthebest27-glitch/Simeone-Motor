@@ -116,12 +116,137 @@ function preparaSezioni(asset){
 }
 
 /* ------------------------------------------------------------------
+   Taglio verificato: sostituisce tutto ciò che sta tra due marcatori
+   (inizio incluso, fine esclusa; fine null = fino in fondo).
+   ------------------------------------------------------------------ */
+function cut(s, start, end, to, label){
+  const a = s.indexOf(start);
+  const b = end === null ? s.length : s.indexOf(end, a + start.length);
+  if(a < 0 || b < 0){ console.error('✗ NON TROVATO [' + label + ']'); process.exit(1); }
+  if(loquace){ console.log('  ok  ' + label); n++; }
+  return s.slice(0, a) + to + s.slice(b);
+}
+
+/* ------------------------------------------------------------------
+   Catalogo collegato al pannello /admin — SOLO sito Vercel.
+   I prodotti dimostrativi lasciano il posto a quelli pubblicati nel
+   database (/api/catalogo); via carrello, preferiti, confronto,
+   recensioni e promesse di spedizione: ogni prodotto si aggiunge a
+   una richiesta d'acquisto (pubblico/assets/richiesta.js).
+   Le sezioni per Elementor/WordPress restano quelle di sempre.
+   ------------------------------------------------------------------ */
+function catalogoLive(sez){
+  if(loquace) console.log('\n— CERCHI LIVE (solo Vercel)');
+  let cerchi = sez.cerchi;
+  cerchi = sub(cerchi,
+    '        Otto linee esclusive, dal monoblocco forgiato al flow-formed.\n' +
+    '        Progettate al decimo di grammo, finite a mano.',
+    '        Una selezione dei cerchi a catalogo: apri la scheda per\n' +
+    '        misure, forature e prezzi, poi chiedi il preventivo.',
+    'cerchi: sottotitolo senza "otto linee esclusive"');
+  cerchi = sub(cerchi,
+    '<b><i id="afw-count">00</i>/08</b>\n      <span>Modelli in gamma</span>',
+    '<b><i id="afw-count">00</i>/<span id="afw-total">–</span></b>\n      <span>Modelli in vetrina</span>',
+    'cerchi: contatore sui modelli reali');
+  cerchi = sub(cerchi,
+    '<p class="afw__ctanote">Oltre <b>2.400</b> combinazioni · consegna in <b>48h</b> · montaggio incluso</p>',
+    '<p class="afw__ctanote">Misure, forature e prezzi nel catalogo · <b>richiedi il preventivo</b> · montaggio incluso</p>',
+    'cerchi: niente "2.400 combinazioni" e "48h"');
+  cerchi = sub(cerchi,
+    "    'Cerchi forgiati 20\" nero opaco…',\n" +
+    "    'Monza R 19\" — 5×112…',\n" +
+    "    'Pneumatici 245/40 R19…',\n" +
+    "    'Zonda SE 21\" bronzo…',\n" +
+    "    'Kit ruote complete inverno…'",
+    "    'Cerchi 20\" nero lucido…',\n" +
+    "    'Cerchi 5×112 — 19\"…',\n" +
+    "    'Cerchi bronzo 21\"…'",
+    'cerchi: ricerche suggerite senza modelli inventati');
+  // via nomi, misure, badge e prezzi dei cerchi dimostrativi anche dal sorgente
+  // (nascosti a schermo, ma li leggerebbero i motori di ricerca)
+  for(const [re, to, label] of [
+    [/<h3 class="afw-card__name">[\s\S]*?<\/h3>/g, '<h3 class="afw-card__name"></h3>', 'nomi'],
+    [/<p class="afw-card__meta">[\s\S]*?<\/p>/g, '<p class="afw-card__meta"></p>', 'misure'],
+    [/<span class="afw-card__price">[\s\S]*?<\/span>/g, '<span class="afw-card__price"></span>', 'prezzi'],
+    [/<span class="afw-card__badge">[\s\S]*?<\/span>/g, '<span class="afw-card__badge"></span>', 'badge']
+  ]){
+    const found = (cerchi.match(re) || []).length;
+    if(found !== 8){ console.error('✗ NON TROVATO [cerchi: ' + label + ' demo — attesi 8, trovati ' + found + ']'); process.exit(1); }
+    cerchi = cerchi.replace(re, to);
+    if(loquace){ console.log('  ok  cerchi: ' + label + ' dimostrativi tolti dal sorgente'); n++; }
+  }
+  cerchi = cerchi + '\n' + fs.readFileSync(path.join(__dirname, 'cerchi-live.html'), 'utf8');
+  if(loquace){ console.log('  ok  cerchi: card con i modelli reali da /api/catalogo'); n++; }
+
+  if(loquace) console.log('\n— CATALOGO LIVE (solo Vercel)');
+  let shop = sez.shop;
+
+  shop = sub(shop,
+    '        Prezzi trasparenti, montaggio incluso, consegna in 48 ore.',
+    '        Prezzi trasparenti e montaggio incluso: scegli il prodotto e inviaci una richiesta.',
+    'hero: niente promessa di consegna in 48 ore');
+
+  shop = sub(shop,
+    '        <div class="afs-stat"><b data-count="12400" data-suffix="+">0</b><span>Prodotti a stock</span></div>\n' +
+    '        <div class="afs-stat"><b data-count="48" data-suffix="h">0</b><span>Consegna express</span></div>\n' +
+    '        <div class="afs-stat"><b><i data-count="49" data-decimals="1">0</i>/5</b><span>2.400 recensioni</span></div>\n',
+    '        <div class="afs-stat"><b data-live="prodotti">–</b><span>Prodotti a catalogo</span></div>\n' +
+    '        <div class="afs-stat"><b data-live="misure">–</b><span>Misure e varianti</span></div>\n',
+    'hero: numeri reali dal catalogo al posto di stock, 48h e recensioni');
+
+  shop = sub(shop,
+    'Forgiati, flow-formed e fusi. Otto linee esclusive dal 17" al 23", con montaggio e bilanciatura inclusi.',
+    'Cerchi in lega dal 17" al 23" nelle forature più diffuse, con montaggio e bilanciatura inclusi.',
+    'reparto cerchi: descrizione coerente col catalogo');
+
+  shop = sub(shop,
+    'Filtra per reparto, marca, materiale e prestazioni. Ogni prodotto mostra compatibilità e disponibilità in tempo reale.',
+    'Filtra per reparto, marca e misura. Scegli il prodotto e invia una richiesta: ti rispondiamo con disponibilità e preventivo, senza pagamenti online.',
+    'catalogo: sottotitolo');
+
+  shop = cut(shop, '          <!-- La tua auto -->', '        </aside>',
+    '          <div id="afs-dyn-filters"></div>\n', 'filtri generati dal database');
+
+  shop = sub(shop, '<option value="rating">Più votati</option>', '<option value="name">Nome A–Z</option>',
+    'ordinamento: niente "più votati"');
+
+  shop = cut(shop, '        <div class="afs-modal__foot">', '  <!-- TOASTS -->',
+    '        <div class="afs-modal__foot">\n' +
+    '          <div class="afs-modal__price" id="afs-modal-price"></div>\n' +
+    '          <div class="afs-modal__req">\n' +
+    '            <label id="afs-modal-variant-wrap">Misura<select id="afs-modal-variant"></select></label>\n' +
+    '            <label>Quantità<input id="afs-modal-qty" type="number" min="1" max="99" value="1" inputmode="numeric"></label>\n' +
+    '          </div>\n' +
+    '          <div class="afs-modal__actions">\n' +
+    '            <button class="afs-btn" type="button" id="afs-modal-add">\n' +
+    '              Aggiungi alla richiesta\n' +
+    '              <svg width="17" height="14" viewBox="0 0 17 14" fill="none" aria-hidden="true"><path d="M1 7h14M10 1.5 15.5 7 10 12.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>\n' +
+    '            </button>\n' +
+    '            <a class="afs-modal__more" id="afs-modal-more" href="#">Scheda completa</a>\n' +
+    '          </div>\n' +
+    '          <p class="afs-modal__note">Nessun pagamento online: ricevi disponibilità e preventivo.</p>\n' +
+    '        </div>\n' +
+    '      </div>\n' +
+    '    </div>\n' +
+    '  </div>\n\n',
+    'anteprima: scelta misura e "aggiungi alla richiesta" al posto del carrello');
+
+  shop = cut(shop,
+    '<script>\n(function(){\n  "use strict";\n  var root = document.getElementById("afs-shop");',
+    null,
+    fs.readFileSync(path.join(__dirname, 'catalogo-live.html'), 'utf8'),
+    'script del catalogo: dati da /api/catalogo');
+
+  return { ...sez, cerchi, shop };
+}
+
+/* ------------------------------------------------------------------
    1. Sito statico
    ------------------------------------------------------------------ */
-const statiche = preparaSezioni({
+const statiche = catalogoLive(preparaSezioni({
   video:    'video/hero.mp4',
   endframe: 'img/hero-endframe.jpg'
-});
+}));
 
 const perf = fs.readFileSync(path.join(__dirname, 'perf.html'), 'utf8');
 
@@ -141,6 +266,8 @@ const head = `<!doctype html>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="stylesheet" href="/assets/richiesta.css">
+<script src="/assets/richiesta.js" defer></script>
 <script>
   /* PERF — niente smooth scroll JS: lo snippet dello shop avviava Lenis
      con lerp 0.1, cioè la pagina insegue la rotella muovendosi del 10%

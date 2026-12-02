@@ -1,3 +1,10 @@
+# Mai caricare su Vercel file con chiavi o dati locali
+.env*
+.vercel
+node_modules
+dist
+supabase
+tests
 _build
 sezioni
 README.md

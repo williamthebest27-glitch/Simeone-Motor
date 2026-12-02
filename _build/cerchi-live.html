@@ -1,0 +1,85 @@
+<!-- ============================================================
+     CERCHI LIVE — solo per il sito su Vercel (index.html).
+     Le 8 card della sezione "Cerchi" mostrano modelli reali del
+     catalogo (un modello per card, foto, misure, prezzo "da" e
+     link alla scheda) al posto dei cerchi dimostrativi.
+     Finché i dati non arrivano le card restano nascoste: nessun
+     prodotto finto compare mai a schermo.
+     ============================================================ -->
+<style>
+  #servizi-cerchi .afw-card:not(.is-live){ visibility:hidden; }
+  #servizi-cerchi .afw-card.is-live{ cursor:pointer; }
+  #servizi-cerchi .afw-wheelwrap.is-photo{ transform:none !important; display:grid; place-items:center; }
+  #servizi-cerchi .afw-wheelwrap.is-photo img{ width:100%; height:100%; object-fit:contain; display:block; }
+  #servizi-cerchi .afw-card__price small{ font-size:12px; font-weight:600; color:#fff; }
+  #servizi-cerchi.is-empty .afw__gridwrap, #servizi-cerchi.is-empty .afw__counter{ display:none; }
+</style>
+<script>
+(function(){
+  "use strict";
+  var section = document.getElementById("servizi-cerchi");
+  if(!section) return;
+  var esc = function(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(m){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]; }); };
+  var nf = new Intl.NumberFormat("de-CH", { maximumFractionDigits:2 });
+
+  // un'unica richiesta del catalogo, condivisa con la sezione shop
+  var req = window.__smCatalog || (window.__smCatalog = fetch("/api/catalogo", { headers:{ accept:"application/json" } })
+    .then(function(r){ if(!r.ok) throw new Error("HTTP " + r.status); return r.json(); }));
+
+  function model(p){
+    var n = p.name;
+    if(p.brand && n.toLowerCase().indexOf(p.brand.toLowerCase()) === 0) n = n.slice(p.brand.length).trim();
+    return n.split(" – ")[0].trim();
+  }
+
+  req.then(function(data){
+    var wheels = data.products.filter(function(p){ return (p.category === "cerchi" || p.parentCategory === "cerchi") && p.image; });
+    var seen = {}, pick = [];
+    wheels.slice().sort(function(a, b){ return b.variants.length - a.variants.length; }).forEach(function(p){
+      var m = (p.brand + " " + model(p)).toLowerCase();
+      if(!seen[m]){ seen[m] = true; pick.push(p); }
+    });
+    var cards = section.querySelectorAll(".afw-card");
+    if(!pick.length){ section.classList.add("is-empty"); return; }
+
+    var total = document.getElementById("afw-total");
+    if(total) total.textContent = String(Object.keys(seen).length).padStart(2, "0");
+
+    Array.prototype.forEach.call(cards, function(card, i){
+      var p = pick[i];
+      if(!p){ card.style.display = "none"; return; }
+      var url = "/prodotti/" + encodeURIComponent(p.slug);
+      var dia = p.variants.map(function(v){ return parseFloat(v.attributes.diametro); }).filter(function(n){ return !isNaN(n); });
+      var pcd = [];
+      p.variants.forEach(function(v){ var f = v.attributes.foratura ? String(v.attributes.foratura).replace(/x/i, "×") : null; if(f && pcd.indexOf(f) === -1) pcd.push(f); });
+      var meta = [];
+      if(dia.length){ var mn = Math.min.apply(null, dia), mx = Math.max.apply(null, dia); meta.push(mn === mx ? mn + '"' : mn + '"–' + mx + '"'); }
+      if(pcd.length) meta.push(pcd.slice(0, 2).join(" · ") + (pcd.length > 2 ? " +" + (pcd.length - 2) : ""));
+
+      var badge = card.querySelector(".afw-card__badge");
+      if(badge) badge.textContent = p.badge === "sale" ? "Offerta" : p.badge === "clearance" ? "Liquidazione" : p.variants.length + (p.variants.length === 1 ? " misura" : " misure");
+      var wrap = card.querySelector(".afw-wheelwrap");
+      if(wrap){
+        wrap.classList.add("is-photo");
+        wrap.innerHTML = '<img src="' + esc(p.image.url) + '" alt="' + esc(p.image.alt || p.name) + '" loading="lazy" decoding="async">';
+      }
+      var colore = p.attributes.colore || "";
+      card.querySelector(".afw-card__name").innerHTML = esc(model(p).toUpperCase()) + (colore ? " <b>" + esc(String(colore).toUpperCase()) + "</b>" : "");
+      card.querySelector(".afw-card__meta").textContent = meta.join(" · ");
+      card.querySelector(".afw-card__price").innerHTML = p.price.visible
+        ? (p.price.from !== p.price.to ? "da" : "") + "<b>" + esc(p.price.currency) + " " + nf.format(p.price.from) + "</b>"
+        : "<small>Prezzo su richiesta</small>";
+      var link = card.querySelector(".afw-card__link");
+      link.setAttribute("href", url);
+      link.setAttribute("aria-label", "Dettagli " + p.name);
+      card.setAttribute("aria-label", p.name);
+      card.addEventListener("click", function(e){ if(!e.target.closest("a")) location.href = url; });
+      card.addEventListener("keydown", function(e){ if(e.key === "Enter" && e.target === card) location.href = url; });
+      card.classList.add("is-live");
+    });
+    if(window.ScrollTrigger) window.ScrollTrigger.refresh();
+  }).catch(function(){
+    section.classList.add("is-empty");
+  });
+})();
+</script>

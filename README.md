@@ -1,56 +1,111 @@
 # SIMEONE Motor
 
-Sito vetrina + catalogo per autofficina / ricambi auto.
-Statico: nessun build step richiesto in produzione, Vercel serve i file così come sono.
+Sito vetrina con **catalogo a richiesta d'acquisto** e **pannello amministrativo**.
+Nessun carrello e nessun pagamento online: il cliente sceglie i prodotti, invia una
+richiesta e l'officina risponde con disponibilità e preventivo.
 
 **Online:** https://simeone-motor.vercel.app
+
+## Architettura
+
+| Parte | Tecnologia | Dove |
+|---|---|---|
+| Home (hero, cerchi, catalogo, contatti) | HTML statico generato da `_build/build.js` | `index.html` |
+| Catalogo e cerchi in home | JS che legge `/api/catalogo` | `_build/catalogo-live.html`, `_build/cerchi-live.html` |
+| Pagine prodotto `/prodotti/<slug>` | generate lato server (SEO, schema.org) | `api/pagina-prodotto.js` |
+| Lista richiesta + modulo | JS condiviso da tutte le pagine | `pubblico/assets/richiesta.js` |
+| Pannello `/admin` | React + TypeScript (Vite) | `admin/` |
+| API | funzioni Vercel (Node) | `api/` |
+| Database, login, immagini | Supabase (Postgres + Auth + Storage, RLS) | `supabase/migrations/` |
+
+Le modifiche fatte dal pannello compaiono sul sito **entro un minuto**, senza deploy
+(cache CDN di 60 secondi su catalogo e pagine prodotto).
+
+### Sicurezza
+- RLS su tutte le tabelle; il ruolo anonimo non ha accesso diretto a nulla.
+- Il sito pubblico legge solo tramite `/api` (service role, colonne esplicite): bozze,
+  prezzi d'acquisto e note interne non escono mai.
+- Gli admin sono gli utenti attivi in `admin_users` (ruoli **titolare** e **staff**);
+  registrazioni libere disattivate, accesso solo su invito.
+- Modulo richieste: campo esca, tempo minimo, limite 5 invii/ora per IP (salvato come
+  hash), Cloudflare Turnstile opzionale.
+- Nessuna chiave nel codice: tutto in variabili d'ambiente.
+
+## Variabili d'ambiente
+
+| Nome | Obbligatoria | A cosa serve |
+|---|---|---|
+| `SUPABASE_URL` | sì | URL del progetto Supabase |
+| `SUPABASE_ANON_KEY` | sì | chiave pubblica (usata dal pannello, protetta dalle RLS) |
+| `SUPABASE_SERVICE_ROLE_KEY` | sì | **segreta**, solo lato server |
+| `IP_HASH_SALT` | sì | sale segreto per l'hash degli IP (anti-spam) |
+| `SITE_URL` | consigliata | URL pubblico, per link canonici e sitemap |
+| `RESEND_API_KEY` | per le email | chiave di [Resend](https://resend.com) |
+| `EMAIL_NOTIFICHE` | per le email | indirizzo/i dell'officina che ricevono le nuove richieste |
+| `EMAIL_FROM` | con dominio | es. `SIMEONE Motor <richieste@tuodominio.ch>` |
+| `EMAIL_CLIENTI_ATTIVE` | con dominio | `true` = conferma al cliente e risposte dal pannello |
+| `EMAIL_RISPOSTE` | facoltativa | indirizzo a cui rispondono i clienti |
+| `TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY` | facoltative | anti-spam Cloudflare sul modulo |
+
+Senza dominio verificato Resend consegna solo all'indirizzo del proprio account: in quel
+caso arrivano gli avvisi all'officina, mentre conferme e risposte ai clienti restano
+spente e dal pannello si risponde con "Apri nel programma di posta".
+
+## Sviluppo locale
+
+Serve Docker Desktop acceso.
+
+```
+npm install
+supabase start -x edge-runtime,logflare,vector,realtime,supavisor   # porte 583xx
+npm run build        # pannello + sito in dist/
+npm run dev          # http://localhost:3000  (admin: /admin)
+npm test             # test end-to-end (solo contro Supabase locale)
+```
+
+`.env.local` contiene le chiavi locali (vedi tabella sopra). Pannello con ricarica
+istantanea: `npm run dev` in una finestra e `npm run dev:admin` in un'altra
+(http://localhost:5173/admin/).
+
+## Operazioni
+
+```
+# importa/aggiorna un listino cerchi wheel-master (stesso formato di 008/009/010)
+npm run import:felgen -- "../cataloghi Simeone/009_FelgenWPWheels(3).csv"
+
+# primo titolare del pannello (stampa il link per impostare la password)
+npm run admin:crea -- email@dominio.ch "Nome Cognome" --sito https://simeone-motor.vercel.app
+
+# rigenera index.html dopo aver toccato sezioni/ o _build/
+npm run build:pagina
+```
+
+Per lanciare import e creazione utente contro il database online, usare
+`node --env-file=.env.production.local scripts/…` (file locale, mai versionato).
+
+Reimportare lo stesso listino è sicuro: i prodotti già presenti non cambiano testi né
+stato, si aggiornano solo prezzi e dati tecnici delle varianti.
 
 ## Struttura
 
 ```
-index.html          pagina generata (hero + cerchi + catalogo)
-video/hero.mp4      video della hero (H.264, 715 KB)
-img/                fotogramma finale del video, usato come sfondo a fine clip
-sezioni/            le tre sezioni originali per widget HTML di Elementor
-_build/build.js     script che assembla index.html dalle sezioni
-_build/perf.html    patch di performance applicata in coda alla pagina
+admin/              pannello React + TypeScript
+api/                funzioni server (catalogo, richieste, pagine prodotto, sitemap, admin)
+pubblico/           file statici: assets condivisi, pagina di conferma
+scripts/            build, server di sviluppo, import listini, creazione admin
+supabase/           config locale e migrazioni SQL (tabelle, RLS, storage)
+tests/              test end-to-end
+_build/             genera index.html dalle sezioni (+ catalogo live, solo Vercel)
+sezioni/            sezioni originali per Elementor (invariate)
+index.html          GENERATO: non modificarlo a mano
 ```
 
-`sezioni/` contiene i file 1:1 incollabili in un widget HTML di Elementor.
-`index.html` è **generato**: non modificarlo a mano, si rigenera con
-
-```
-node _build/build.js
-```
-
-Lo script parte dalle sezioni, sistema i riferimenti (video, fotogramma finale,
-ancore della navbar e delle card) e accoda `_build/perf.html`. Ogni sostituzione
-è verificata: se un file sorgente cambia e una sostituzione non trova più il suo
-testo, la build si ferma con l'errore invece di produrre una pagina incompleta.
-
-## Performance
-
-La pagina montava tre snippet nati per essere usati da soli. Insieme, i costi si
-sommavano. La patch in `_build/perf.html` interviene su:
-
-- **smooth scroll JS (Lenis)** — disattivato: era avviato con `lerp: 0.1`, cioè la
-  pagina inseguiva la rotella muovendosi del 10% per frame. Ora scroll nativo.
-- **backdrop-filter** — da 80 elementi a 11: resta solo sulle superfici grandi e
-  uniche (navbar, barre di ricerca, pannello filtri, scrim del modale), tolto dai
-  componenti ripetuti (30 bottoni icona, 20 quick-action, badge, chip).
-- **filter: blur()** — tolto dai glow ambientali, che sono già dei radial-gradient
-  morbidi, e dai drop-shadow su elementi ripetuti e in rotazione continua.
-- **will-change** — da ~90 layer GPU sempre promossi a 38.
-- **canvas particelle** — niente `shadowBlur` (era un blur CPU per particella a
-  ogni frame) e loop fermo quando la hero è fuori schermo.
-- **animazioni infinite e video** — in pausa quando la sezione non è a schermo.
+`_build/build.js` produce anche il pacchetto per Elementor/WordPress: quello resta
+identico a prima, le modifiche del catalogo live valgono solo per il sito su Vercel.
 
 ## Deploy
 
-Progetto Vercel `simeone-motor`. Deploy manuale:
-
-```
-vercel deploy --prod
-```
-
-`_build/`, `sezioni/` e questo README non vengono caricati (vedi `.vercelignore`).
+Progetto Vercel `simeone-motor` (build: `npm run build`, output `dist/`, regione `fra1`).
+Il repository è collegato a Vercel: **un push su `main` pubblica in produzione**.
+Database: progetto Supabase "Simeone Motor" (`kyyeggjnbfdtxqxyfvzu`, Francoforte);
+le migrazioni si applicano con `supabase db push --linked`.
