@@ -248,8 +248,12 @@ function catalogoLive(sez){
   // nuovo marchio: Imperial Performance (prima Simeone Motor)
   if(loquace) console.log('\n— MARCHIO (solo Vercel)');
   let contatti = sez.contatti;
-  contatti = sub(contatti, '        SIMEONE<b>Motor</b>\n      </a>', '        IMPERIAL<b>Performance</b>\n      </a>',
-    'piè di pagina: logo Imperial Performance');
+  contatti = cut(contatti, '<a class="afc-foot__logo" href="#af-hero">', '\n      <!-- ⚠ SOSTITUIRE: ragione sociale',
+    '<a class="afc-foot__logo" href="#af-hero" aria-label="Imperial Performance — inizio pagina">\n' +
+    '        <img src="img/logo-imperial-200.webp" srcset="img/logo-imperial-200.webp 200w, img/logo-imperial-320.webp 320w" sizes="120px"' +
+    ' width="200" height="155" alt="Imperial Performance" loading="lazy" decoding="async" style="height:84px;width:auto;display:block">\n' +
+    '      </a>',
+    'piè di pagina: logo ufficiale Imperial Performance');
   contatti = sub(contatti, '<span id="afc-anno">2026</span> Simeone Motor</span>', '<span id="afc-anno">2026</span> Imperial Performance</span>',
     'piè di pagina: ragione sociale');
 
@@ -282,7 +286,8 @@ const head = `<!doctype html>
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <link rel="preload" as="image" href="img/hero-porsche.webp" imagesrcset="img/hero-porsche-m.webp 1000w, img/hero-porsche.webp 1774w" imagesizes="(max-width:700px) 122vw, (max-width:1099px) 128vw, 86vw" fetchpriority="high">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Ccircle cx='13' cy='13' r='11.5' fill='%23050505' stroke='%23ffffff' stroke-width='1.6'/%3E%3Ccircle cx='13' cy='13' r='4' fill='%23e10600'/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" sizes="64x64" href="/img/favicon-64.png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net">

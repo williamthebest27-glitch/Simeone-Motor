@@ -28,6 +28,8 @@ img{ max-width:100%; display:block; }
 .sm-top__in{ max-width:var(--sm-maxw); margin:0 auto; padding:14px 24px; display:flex; align-items:center; gap:28px; }
 .sm-logo{ display:inline-flex; align-items:center; gap:10px; text-decoration:none; font-weight:600; letter-spacing:.08em; text-transform:uppercase; font-size:15px; }
 .sm-logo b{ color:var(--sm-red2); font-weight:600; }
+.sm-logo img{ display:block; height:56px; width:auto; margin:-6px 0; }
+@media (max-width:640px){ .sm-logo img{ height:46px; } }
 .sm-top__nav{ display:flex; gap:22px; margin-left:auto; }
 .sm-top__nav a{ text-decoration:none; color:var(--sm-mute); font-size:14.5px; transition:color .2s; }
 .sm-top__nav a:hover{ color:#fff; }

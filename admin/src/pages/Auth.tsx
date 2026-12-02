@@ -9,11 +9,7 @@ import { Field, PageLoader, Spinner } from '../ui/kit';
 function Logo() {
   return (
     <div className="auth__logo">
-      <svg width="30" height="30" viewBox="0 0 26 26" fill="none" aria-hidden="true">
-        <circle cx="13" cy="13" r="11.5" stroke="rgba(255,255,255,.85)" strokeWidth="1.6" />
-        <circle cx="13" cy="13" r="4" fill="#e10600" />
-      </svg>
-      <span>IMPERIAL <b>Performance</b></span>
+      <img src="/img/logo-imperial-320.webp" width={320} height={248} alt="Imperial Performance" />
     </div>
   );
 }

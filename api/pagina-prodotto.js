@@ -25,8 +25,6 @@ export const GET = handle(async (req) => {
 });
 
 /* ---------- impaginazione ---------- */
-const LOGO = `<svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true"><circle cx="13" cy="13" r="11.5" stroke="rgba(255,255,255,.85)" stroke-width="1.6"/><circle cx="13" cy="13" r="4" fill="#e10600"/></svg>`;
-const FAVICON = `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Ccircle cx='13' cy='13' r='11.5' fill='%23050505' stroke='%23ffffff' stroke-width='1.6'/%3E%3Ccircle cx='13' cy='13' r='4' fill='%23e10600'/%3E%3C/svg%3E`;
 
 function shell({ title, description, canonical, image, body, jsonLd, noindex = false }) {
   return `<!doctype html>
@@ -44,7 +42,8 @@ ${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" hr
 <meta property="og:description" content="${esc(description)}">
 ${canonical ? `<meta property="og:url" content="${esc(canonical)}">` : ''}
 ${image ? `<meta property="og:image" content="${esc(image)}">` : ''}
-<link rel="icon" href="${FAVICON}">
+<link rel="icon" type="image/png" sizes="64x64" href="/img/favicon-64.png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
@@ -56,7 +55,7 @@ ${(jsonLd || []).map(j => `<script type="application/ld+json">${JSON.stringify(j
 <a class="sm-skip" href="#contenuto">Vai al contenuto</a>
 <header class="sm-top">
   <div class="sm-top__in">
-    <a class="sm-logo" href="/" aria-label="Imperial Performance — Home">${LOGO}<span>IMPERIAL <b>Performance</b></span></a>
+    <a class="sm-logo" href="/" aria-label="Imperial Performance — Home"><img src="/img/logo-imperial-200.webp" srcset="/img/logo-imperial-200.webp 200w, /img/logo-imperial-320.webp 320w" sizes="80px" width="200" height="155" alt="Imperial Performance"></a>
     <nav class="sm-top__nav" aria-label="Navigazione">
       <a href="/#afs-catalog">Catalogo</a>
       <a href="/#contatti">Contatti</a>

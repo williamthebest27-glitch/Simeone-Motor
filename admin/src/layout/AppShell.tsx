@@ -50,11 +50,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <aside className="side" aria-label="Navigazione pannello">
         <div className="side__brand">
           <Link to="/" className="side__logo">
-            <svg width="24" height="24" viewBox="0 0 26 26" fill="none" aria-hidden="true">
-              <circle cx="13" cy="13" r="11.5" stroke="rgba(255,255,255,.85)" strokeWidth="1.6" />
-              <circle cx="13" cy="13" r="4" fill="#e10600" />
-            </svg>
-            <span>IMPERIAL <b>Performance</b></span>
+            <img src="/img/logo-imperial-200.webp" srcSet="/img/logo-imperial-200.webp 200w, /img/logo-imperial-320.webp 320w" sizes="64px" width={200} height={155} alt="Imperial Performance" />
           </Link>
           <button className="icon-btn side__close" onClick={() => setNavOpen(false)} aria-label="Chiudi menu"><X size={18} /></button>
         </div>

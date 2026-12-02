@@ -14,7 +14,8 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <link rel="preload" as="image" href="img/hero-porsche.webp" imagesrcset="img/hero-porsche-m.webp 1000w, img/hero-porsche.webp 1774w" imagesizes="(max-width:700px) 122vw, (max-width:1099px) 128vw, 86vw" fetchpriority="high">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Ccircle cx='13' cy='13' r='11.5' fill='%23050505' stroke='%23ffffff' stroke-width='1.6'/%3E%3Ccircle cx='13' cy='13' r='4' fill='%23e10600'/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" sizes="64x64" href="/img/favicon-64.png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
@@ -290,8 +291,8 @@
     padding:20px var(--smh-pad) 0;
     animation:smh-drop .9s var(--smh-ease) both;
   }
-  .smh-logo{ display:inline-flex; align-items:center; gap:12px; justify-self:start; font-weight:700; font-size:clamp(17px,1.35vw,22px); letter-spacing:.01em; }
-  .smh-logo b{ color:var(--smh-red2); font-weight:600; }
+  .smh-logo{ display:inline-flex; align-items:center; justify-self:start; line-height:0; margin:-6px 0; }
+  .smh-logo img{ display:block; height:clamp(62px,5vw,80px); width:auto; filter:drop-shadow(0 6px 18px rgba(0,0,0,.55)); }
   .smh-nav{
     display:flex; align-items:center; gap:clamp(20px,3.2vw,58px);
     height:64px; padding:0 clamp(26px,3vw,50px); border-radius:999px;
@@ -415,7 +416,6 @@
   .smh.af-offscreen .smh-scroll__mouse::after, .smh.af-offscreen .smh-scroll svg{ animation-play-state:paused; }
 
   /* ---------- responsive ---------- */
-  .smh-logo span{ white-space:nowrap; }
   @media (max-width:1440px){
     /* "IMPERIAL Performance" è lungo: la pillola si centra nello spazio libero */
     .smh-top{ grid-template-columns:auto 1fr auto; }
@@ -448,7 +448,7 @@
   }
   @media (max-width:700px){
     .smh-top{ padding-top:16px; }
-    .smh-logo svg{ width:30px; height:30px; }
+    .smh-logo img{ height:54px; }
     .smh-icon{ width:42px; height:42px; }
     .smh-content{ padding-top:44px; padding-bottom:28px; }
     .smh-eyebrow{ letter-spacing:.3em; gap:12px; }
@@ -483,13 +483,7 @@
 
   <header class="smh-top">
     <a class="smh-logo" href="#af-hero" aria-label="Imperial Performance — inizio pagina">
-      <svg width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden="true">
-        <circle cx="17" cy="17" r="15" stroke="#fff" stroke-width="2"/>
-        <path d="M8.5 22.5a9.5 9.5 0 0 1 17 0" stroke="rgba(255,255,255,.55)" stroke-width="1.6" stroke-linecap="round"/>
-        <path d="M17 17 22.6 10.6" stroke="#ff2d23" stroke-width="2.4" stroke-linecap="round"/>
-        <circle cx="17" cy="17" r="2.6" fill="#ff2d23"/>
-      </svg>
-      <span>IMPERIAL <b>Performance</b></span>
+      <img src="img/logo-imperial-200.webp" srcset="img/logo-imperial-200.webp 200w, img/logo-imperial-320.webp 320w" sizes="96px" width="200" height="155" alt="Imperial Performance" decoding="async">
     </a>
 
     <nav class="smh-nav" aria-label="Navigazione principale">
@@ -4179,13 +4173,8 @@ if(!window.__afLenisReady && !window.__afLenisOff
   <!-- ============ FOOTER ============ -->
   <footer class="afc-foot">
     <div class="afc-foot__inner">
-      <a class="afc-foot__logo" href="#af-hero">
-        <svg width="24" height="24" viewBox="0 0 26 26" fill="none" aria-hidden="true">
-          <circle cx="13" cy="13" r="11.5" stroke="rgba(255,255,255,.85)" stroke-width="1.6"/>
-          <circle cx="13" cy="13" r="4" fill="#e10600"/>
-          <path d="M13 1.5V7M13 19v5.5M1.5 13H7M19 13h5.5" stroke="rgba(255,255,255,.55)" stroke-width="1.4"/>
-        </svg>
-        IMPERIAL<b>Performance</b>
+      <a class="afc-foot__logo" href="#af-hero" aria-label="Imperial Performance — inizio pagina">
+        <img src="img/logo-imperial-200.webp" srcset="img/logo-imperial-200.webp 200w, img/logo-imperial-320.webp 320w" sizes="120px" width="200" height="155" alt="Imperial Performance" loading="lazy" decoding="async" style="height:84px;width:auto;display:block">
       </a>
       <!-- ⚠ SOSTITUIRE: ragione sociale e numero IVA reali -->
       <div class="afc-foot__meta">
