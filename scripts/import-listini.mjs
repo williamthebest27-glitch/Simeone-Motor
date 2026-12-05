@@ -10,6 +10,7 @@
      npm run import:listini -- wheeltrade "<produkty_csv_*.csv>" …  [--dry-run]
      npm run import:listini -- twg   "<TWG-report-*.csv>"          [--dry-run]
      npm run import:listini -- mts-listino "<pricelist.xlsx(.html)>" [--dry-run]
+     npm run import:listini -- felgeo "<felgeostocks.csv>"         [--dry-run]
      npm run import:listini -- traduzioni-cerchi                   [--dry-run]
 
    Regole comuni:
@@ -41,13 +42,13 @@ const args = process.argv.slice(2);
 const tipo = args[0];
 const files = args.slice(1).filter(a => !a.startsWith('--'));
 const DRY = args.includes('--dry-run');
-const TIPI = ['wf', 'brock', 'mam', 'mts', 'wheeltrade', 'twg', 'mts-listino', 'traduzioni-cerchi'];
+const TIPI = ['wf', 'brock', 'mam', 'mts', 'wheeltrade', 'twg', 'mts-listino', 'felgeo', 'traduzioni-cerchi'];
 if (!TIPI.includes(tipo) || (tipo !== 'traduzioni-cerchi' && !files.length)) {
   console.error(`Uso: npm run import:listini -- <${TIPI.join('|')}> "<file>" … [--dry-run]`);
   process.exit(1);
 }
 const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY } = process.env;
-if ((!DRY || tipo === 'traduzioni-cerchi' || tipo === 'mts-listino') && (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY)) {
+if ((!DRY || tipo === 'traduzioni-cerchi' || tipo === 'mts-listino' || tipo === 'felgeo') && (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY)) {
   console.error('Mancano SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY (file .env.local).');
   process.exit(1);
 }
@@ -1730,6 +1731,550 @@ function leggiTWG(file) {
 }
 
 /* ============================================================
+   FELGEO (felgeo.pl) — listino con giacenze, 13 marche.
+   Prezzo pubblico = consigliato EUR IVA esclusa, prezzo d'acquisto = B2B EUR.
+   I cerchi già in catalogo (stesso EAN o codice) non vengono reimportati.
+   ============================================================ */
+/** colori di base delle finiture Felgeo: [it, de, fr, en, colore] (i nomi commerciali restano invariati) */
+const FG_BASE = {
+  black: ['Nero', 'Schwarz', 'Noir', 'Black', 'Nero'],
+  gloss_black: ['Nero lucido', 'Schwarz glänzend', 'Noir brillant', 'Gloss black', 'Nero'],
+  matt_black: ['Nero opaco', 'Schwarz matt', 'Noir mat', 'Matt black', 'Nero'],
+  satin_black: ['Nero satinato', 'Schwarz satiniert', 'Noir satiné', 'Satin black', 'Nero'],
+  deep_matt_black: ['Nero opaco intenso', 'Tiefschwarz matt', 'Noir mat profond', 'Deep matt black', 'Nero'],
+  half_matt_black: ['Nero semiopaco', 'Schwarz halbmatt', 'Noir semi-mat', 'Half matt black', 'Nero'],
+  candy_gloss_black: ['Nero lucido candy', 'Candy-Schwarz glänzend', 'Noir brillant candy', 'Candy gloss black', 'Nero'],
+  clear_matt_black: ['Nero opaco trasparente', 'Schwarz klar matt', 'Noir mat vernis transparent', 'Clear matt black', 'Nero'],
+  satin_black_matt: ['Nero satinato opaco', 'Satin Black matt', 'Noir satiné mat', 'Satin black matt', 'Nero'],
+  black_bronze_matt: ['Nero e bronzo opaco', 'Schwarz-Bronze matt', 'Noir et bronze mat', 'Matt black bronze', 'Nero'],
+  black_orange_matt: ['Nero e arancione opaco', 'Schwarz-Orange matt', 'Noir et orange mat', 'Matt black orange', 'Nero'],
+  jet_black: ['Nero Jetblack', 'Jetblack', 'Noir Jetblack', 'Jet black', 'Nero'],
+  jet_black_matt: ['Nero Jetblack opaco', 'Jetblack matt', 'Noir Jetblack mat', 'Matt jet black', 'Nero'],
+  titan_black: ['Nero titanio', 'Titanschwarz', 'Noir titane', 'Titan black', 'Nero'],
+  black_edition: [...stessoArr('Black Edition'), 'Nero'],
+  black_diamond: [...stessoArr('Black Diamond'), 'Nero'],
+  black_secret_diamond: [...stessoArr('Black Secret Diamond'), 'Nero'],
+  galaxy_black: [...stessoArr('Galaxy Black'), 'Nero'],
+  diamond_hyper_black: [...stessoArr('Diamond Hyper Black'), 'Nero'],
+  clear_hyper_black: [...stessoArr('Clear Hyper Black'), 'Nero'],
+  neros: [...stessoArr('NeroS'), 'Nero'],
+  high_gloss: [...stessoArr('High Gloss'), null],
+  diamond_gloss: [...stessoArr('Diamond Glossy'), null],
+  silver: ['Argento', 'Silber', 'Argent', 'Silver', 'Argento'],
+  matt_silver: ['Argento opaco', 'Silber matt', 'Argent mat', 'Matt silver', 'Argento'],
+  crystal_silver: ['Argento cristallo', 'Kristallsilber', 'Argent cristal', 'Crystal silver', 'Argento'],
+  crystal_silver_matt: ['Argento cristallo opaco', 'Kristallsilber matt', 'Argent cristal mat', 'Matt crystal silver', 'Argento'],
+  brilliant_silver: ['Argento brillante', 'Brillantsilber', 'Argent brillant', 'Brilliant silver', 'Argento'],
+  sterling_silver: ['Argento sterling', 'Sterlingsilber', 'Argent sterling', 'Sterling silver', 'Argento'],
+  chrome_silver: ['Argento cromato', 'Chromsilber', 'Argent chromé', 'Chrome silver', 'Argento'],
+  platinum_silver: ['Argento platino', 'Platinsilber', 'Argent platine', 'Platinum silver', 'Argento'],
+  quartz_silver: ['Argento quarzo', 'Quarzsilber', 'Argent quartz', 'Quartz silver', 'Argento'],
+  pigment_silver: ['Argento pigmentato', 'Pigmentsilber', 'Argent pigmenté', 'Pigment silver', 'Argento'],
+  white_silver: ['Argento bianco', 'Weisssilber', 'Argent blanc', 'White silver', 'Argento'],
+  brushed_silver: ['Argento spazzolato', 'Silber gebürstet', 'Argent brossé', 'Brushed silver', 'Argento'],
+  silver_black: ['Argento e nero', 'Silber-Schwarz', 'Argent et noir', 'Silver and black', 'Argento'],
+  platinum: ['Platino', 'Platin', 'Platine', 'Platinum', 'Argento'],
+  kristallsilber_black: [...stessoArr('Kristallsilber Black'), 'Argento'],
+  hyper_silver: [...stessoArr('Hyper Silver'), 'Argento'],
+  diamond_hyper_silver: [...stessoArr('Diamond Hyper Silver'), 'Argento'],
+  hyper_black_silver: [...stessoArr('Hyper Black Silver'), 'Argento'],
+  hyper: [...stessoArr('Hyper'), 'Argento'],
+  light_hyper: [...stessoArr('Light Hyper'), 'Argento'],
+  platins: [...stessoArr('PlatinS'), 'Argento'],
+  polished: ['Lucidato', 'Poliert', 'Poli', 'Polished', 'Argento'],
+  anthracite: ['Antracite', 'Anthrazit', 'Anthracite', 'Anthracite', 'Antracite'],
+  matt_anthracite: ['Antracite opaco', 'Anthrazit matt', 'Anthracite mat', 'Matt anthracite', 'Antracite'],
+  dark_anthracite: ['Antracite scuro', 'Dunkelanthrazit', 'Anthracite foncé', 'Dark anthracite', 'Antracite'],
+  gloss_dark_anthracite: ['Antracite scuro lucido', 'Dunkelanthrazit glänzend', 'Anthracite foncé brillant', 'Gloss dark anthracite', 'Antracite'],
+  candy_gloss_anthracite: ['Antracite lucido candy', 'Candy-Anthrazit glänzend', 'Anthracite brillant candy', 'Candy gloss anthracite', 'Antracite'],
+  mistral_anthracite: ['Antracite Mistral', 'Mistral-Anthrazit', 'Anthracite Mistral', 'Mistral anthracite', 'Antracite'],
+  gloss_mistral_anthracite: ['Antracite Mistral lucido', 'Mistral-Anthrazit glänzend', 'Anthracite Mistral brillant', 'Gloss mistral anthracite', 'Antracite'],
+  dark_sparkle: [...stessoArr('Dark Sparkle'), 'Antracite'],
+  graphite: ['Grafite', 'Graphit', 'Graphite', 'Graphite', 'Antracite'],
+  gloss_graphite: ['Grafite lucido', 'Graphit glänzend', 'Graphite brillant', 'Gloss graphite', 'Antracite'],
+  matt_graphite: ['Grafite opaco', 'Graphit matt', 'Graphite mat', 'Matt graphite', 'Antracite'],
+  satin_graphite: ['Grafite satinato', 'Graphit satiniert', 'Graphite satiné', 'Satin graphite', 'Antracite'],
+  grey: ['Grigio', 'Grau', 'Gris', 'Grey', 'Grigio'],
+  gloss_grey: ['Grigio lucido', 'Grau glänzend', 'Gris brillant', 'Gloss grey', 'Grigio'],
+  matt_grey: ['Grigio opaco', 'Grau matt', 'Gris mat', 'Matt grey', 'Grigio'],
+  dark_grey_matt: ['Grigio scuro opaco', 'Dunkelgrau matt', 'Gris foncé mat', 'Matt dark grey', 'Grigio'],
+  half_matt_grey: ['Grigio semiopaco', 'Grau halbmatt', 'Gris semi-mat', 'Half matt grey', 'Grigio'],
+  gloss_metal_grey: ['Grigio metallizzato lucido', 'Metallgrau glänzend', 'Gris métal brillant', 'Gloss metal grey', 'Grigio'],
+  himalaya_grey: ['Grigio Himalaya', 'Himalaya Grey', 'Gris Himalaya', 'Himalaya grey', 'Grigio'],
+  himalaya_grey_matt: ['Grigio Himalaya opaco', 'Himalaya Grey matt', 'Gris Himalaya mat', 'Himalaya grey matt', 'Grigio'],
+  ferric_grey: ['Grigio ferro', 'Ferric Grey', 'Gris fer', 'Ferric grey', 'Grigio'],
+  ferric_grey_matt: ['Grigio ferro opaco', 'Ferric Grey matt', 'Gris fer mat', 'Matt ferric grey', 'Grigio'],
+  cosmic_grey_matt: ['Grigio Cosmic opaco', 'Cosmic Grey matt', 'Gris Cosmic mat', 'Matt cosmic grey', 'Grigio'],
+  orbit_grey: ['Grigio Orbit', 'Orbit Grey', 'Gris Orbit', 'Orbit grey', 'Grigio'],
+  orbit_grey_matt: ['Grigio Orbit opaco', 'Orbit Grey matt', 'Gris Orbit mat', 'Matt orbit grey', 'Grigio'],
+  magnetic_grey: ['Grigio Magnetic', 'Magnetic Grey', 'Gris Magnetic', 'Magnetic grey', 'Grigio'],
+  cerium_grey: ['Grigio Cerium', 'Cerium Grey', 'Gris Cerium', 'Cerium grey', 'Grigio'],
+  hyper_grey: [...stessoArr('Hyper Grey'), 'Grigio'],
+  e_grey: [...stessoArr('E-Grey'), 'Grigio'],
+  grigio_corse: [...stessoArr('Grigio Corse'), 'Grigio'],
+  dark_grey_tetto: [...stessoArr('Dark Grey Tetto'), 'Grigio'],
+  titan_grey: ['Grigio titanio', 'Titangrau', 'Gris titane', 'Titan grey', 'Titanio'],
+  gunmetal: ['Gunmetal', 'Gunmetal', 'Gunmetal', 'Gunmetal', 'Gunmetal'],
+  dark_gunmetal: ['Gunmetal scuro', 'Gunmetal dunkel', 'Gunmetal foncé', 'Dark gunmetal', 'Gunmetal'],
+  satin_gunmetal: ['Gunmetal satinato', 'Gunmetal satiniert', 'Gunmetal satiné', 'Satin gunmetal', 'Gunmetal'],
+  brushed_gunmetal: ['Gunmetal spazzolato', 'Gunmetal gebürstet', 'Gunmetal brossé', 'Brushed gunmetal', 'Gunmetal'],
+  hyper_gun: [...stessoArr('Hyper Gun'), 'Gunmetal'],
+  titanium: ['Titanio', 'Titan', 'Titane', 'Titanium', 'Titanio'],
+  gloss_titanium: ['Titanio lucido', 'Titan glänzend', 'Titane brillant', 'Gloss titanium', 'Titanio'],
+  matt_titanium: ['Titanio opaco', 'Titan matt', 'Titane mat', 'Matt titanium', 'Titanio'],
+  brushed_titanium: ['Titanio spazzolato', 'Titan gebürstet', 'Titane brossé', 'Brushed titanium', 'Titanio'],
+  titan_metallic: ['Titanio metallizzato', 'Titan Metallic', 'Titane métallisé', 'Titanium metallic', 'Titanio'],
+  dark_titanium: ['Titanio scuro', 'Dunkeltitan', 'Titane foncé', 'Dark titanium', 'Titanio'],
+  decor_titanium: ['Titanio Decor', 'Decor-Titan', 'Titane Decor', 'Decor titanium', 'Titanio'],
+  titan_spark: [...stessoArr('Titan Spark'), 'Titanio'],
+  bronze: ['Bronzo', 'Bronze', 'Bronze', 'Bronze', 'Bronzo'],
+  matt_bronze: ['Bronzo opaco', 'Bronze matt', 'Bronze mat', 'Matt bronze', 'Bronzo'],
+  satin_bronze: ['Bronzo satinato', 'Bronze satiniert', 'Bronze satiné', 'Satin bronze', 'Bronzo'],
+  light_bronze: ['Bronzo chiaro', 'Hellbronze', 'Bronze clair', 'Light bronze', 'Bronzo'],
+  sand_bronze: ['Bronzo sabbia', 'Sandbronze', 'Bronze sable', 'Sand bronze', 'Bronzo'],
+  brushed_bronze: ['Bronzo spazzolato', 'Bronze gebürstet', 'Bronze brossé', 'Brushed bronze', 'Bronzo'],
+  deep_matt_bronze: ['Bronzo opaco intenso', 'Bronze tiefmatt', 'Bronze mat profond', 'Deep matt bronze', 'Bronzo'],
+  bronze_copper: ['Bronzo rame', 'Bronze Copper', 'Bronze cuivré', 'Bronze copper', 'Bronzo'],
+  bronze_copper_matt: ['Bronzo rame opaco', 'Bronze Copper matt', 'Bronze cuivré mat', 'Matt bronze copper', 'Bronzo'],
+  copper: ['Rame', 'Kupfer', 'Cuivre', 'Copper', null],
+  matt_copper: ['Rame opaco', 'Kupfer matt', 'Cuivre mat', 'Matt copper', null],
+  dark_brushed: ['Spazzolato scuro', 'Dunkel gebürstet', 'Brossé foncé', 'Dark brushed', null],
+  fully_brushed: ['Completamente spazzolato', 'Vollgebürstet', 'Entièrement brossé', 'Fully brushed', null],
+  gold: ['Oro', 'Gold', 'Or', 'Gold', 'Oro'],
+  gloss_gold: ['Oro lucido', 'Gold glänzend', 'Or brillant', 'Gloss gold', 'Oro'],
+  matt_gold: ['Oro opaco', 'Gold matt', 'Or mat', 'Matt gold', 'Oro'],
+  brushed_gold: ['Oro spazzolato', 'Gold gebürstet', 'Or brossé', 'Brushed gold', 'Oro'],
+  racing_gold: ['Oro Racing', 'Racing Gold', 'Or Racing', 'Racing gold', 'Oro'],
+  rose_gold: ['Oro rosa', 'Roségold', 'Or rose', 'Rose gold', 'Oro'],
+  gold_bronze: ['Oro e bronzo', 'Gold-Bronze', 'Or et bronze', 'Gold bronze', 'Oro'],
+  gold_bronze_matt: ['Oro e bronzo opaco', 'Gold-Bronze matt', 'Or et bronze mat', 'Matt gold bronze', 'Oro'],
+  white_matt: ['Bianco opaco', 'Weiss matt', 'Blanc mat', 'Matt white', 'Bianco'],
+  biancos: [...stessoArr('BiancoS'), 'Bianco'],
+  red: ['Rosso', 'Rot', 'Rouge', 'Red', 'Rosso'],
+  candy_red: ['Rosso candy', 'Candy-Rot', 'Rouge candy', 'Candy red', 'Rosso'],
+  matt_red: ['Rosso opaco', 'Rot matt', 'Rouge mat', 'Matt red', 'Rosso'],
+  blue: ['Blu', 'Blau', 'Bleu', 'Blue', 'Blu'],
+  iceblue: [...stessoArr('Iceblue'), 'Blu'],
+  purple: ['Viola', 'Violett', 'Violet', 'Purple', 'Viola'],
+  yellowgreen: ['Giallo-verde', 'Gelbgrün', 'Jaune-vert', 'Yellow green', null],
+  orange: ['Arancione', 'Orange', 'Orange', 'Orange', null],
+  acid_orange: ['Arancione acido', 'Acid Orange', 'Orange acide', 'Acid orange', null],
+  brown: ['Marrone', 'Braun', 'Brun', 'Brown', null],
+  brunos: [...stessoArr('BrunoS'), null],
+  satin_brown: ['Marrone satinato', 'Braun satiniert', 'Brun satiné', 'Satin brown', null],
+  chrome: ['Cromato', 'Chrom', 'Chromé', 'Chrome', 'Cromato'],
+  palladium: ['Palladio', 'Palladium', 'Palladium', 'Palladium', 'Palladio'],
+  matt_palladium: ['Palladio opaco', 'Palladium matt', 'Palladium mat', 'Matt palladium', 'Palladio']
+};
+function stessoArr(s) { return [s, s, s, s]; }
+/** lavorazioni e dettagli aggiunti al colore di base: [it, de, fr, en] */
+const FG_PART = {
+  polished_face: [', frontale lucidato', ', Front poliert', ', face polie', ', polished face'],
+  polished_lip: [', bordo lucidato', ', Rand poliert', ', rebord poli', ', polished lip'],
+  polished_face_lip: [', frontale e bordo lucidati', ', Front und Rand poliert', ', face et rebord polis', ', polished face and lip'],
+  fully_polished: [', frontale completamente lucidato', ', voll poliert', ', face entièrement polie', ', fully polished face'],
+  polished_edges: [', bordi lucidati', ', Kanten poliert', ', arêtes polies', ', polished edges'],
+  polished_inner: [', interno lucidato', ', innen poliert', ', intérieur poli', ', polished inner'],
+  polished_lip_windows: [', bordo e finestre lucidati', ', Rand und Fenster poliert', ', rebord et fenêtres polis', ', polished lip and windows'],
+  machined_face: [', frontale diamantato', ', Front glanzgedreht', ', face diamantée', ', machined face'],
+  machined_lip: [', bordo diamantato', ', Felgenhorn glanzgedreht', ', lèvre diamantée', ', machined lip'],
+  dark_machined: [', diamantato scuro', ', dunkel glanzgedreht', ', diamanté foncé', ', dark machined'],
+  bronze_machined: [', diamantato bronzo', ', bronze glanzgedreht', ', diamanté bronze', ', bronze machined'],
+  diamond_cut: [', diamantato', ', glanzgedreht', ', diamanté', ', diamond cut'],
+  stainless_lip: [', bordo inox', ', Edelstahlrand', ', rebord inox', ', stainless steel lip'],
+  gold_face: [', frontale oro', ', Front gold', ', face or', ', gold face'],
+  orange_face: [', frontale arancione', ', Front orange', ', face orange', ', orange face'],
+  copper_face: [', frontale rame', ', Front kupfer', ', face cuivre', ', copper face'],
+  copper_polished_face: [', frontale lucidato rame', ', Front kupfer poliert', ', face polie cuivre', ', copper polished face'],
+  black_anodised_face: [', frontale anodizzato nero', ', Front schwarz eloxiert', ', face anodisée noire', ', black anodised face'],
+  white_anodised_milling: [', fresature anodizzate bianche', ', weiss eloxierte Fräsungen', ', fraisages anodisés blancs', ', white anodised milling'],
+  red_rim: [', bordo rosso', ', Rand rot', ', rebord rouge', ', red lip'],
+  copper_rim: [', bordo rame', ', Rand kupfer', ', rebord cuivre', ', copper lip'],
+  silver_rim: [', bordo argento', ', Rand silber', ', rebord argent', ', silver lip'],
+  yellow_rim: [', bordo giallo', ', Rand gelb', ', rebord jaune', ', yellow lip'],
+  white_rim: [', bordo bianco', ', Rand weiss', ', rebord blanc', ', white lip'],
+  orange_rim: [', bordo arancione', ', Rand orange', ', rebord orange', ', orange lip'],
+  bronze_rim: [', bordo bronzo', ', Rand bronze', ', rebord bronze', ', bronze lip'],
+  black_rim: [', bordo nero', ', Rand schwarz', ', rebord noir', ', black lip'],
+  red_ring: [', anello rosso', ', roter Ring', ', anneau rouge', ', red ring'],
+  gold_spoke_rim: [', bordo razze oro', ', Speichenrand gold', ', bord des rayons or', ', gold spoke edges'],
+  silver_spoke_rim: [', bordo razze argento', ', Speichenrand silber', ', bord des rayons argent', ', silver spoke edges'],
+  red_spokes: [', razze rosse', ', Speichen rot', ', rayons rouges', ', red spokes'],
+  bronze_outer_spokes: [', razze esterne bronzo', ', äussere Speichen bronze', ', rayons extérieurs bronze', ', bronze outer spokes'],
+  red_inside: [', interno rosso', ', innen rot', ', intérieur rouge', ', red inside'],
+  blue_inside: [', interno blu', ', innen blau', ', intérieur bleu', ', blue inside'],
+  red_inner_lip: [', bordo interno rosso', ', Innenrand rot', ', lèvre intérieure rouge', ', red inner lip'],
+  blue_inner_lip: [', bordo interno blu', ', Innenrand blau', ', lèvre intérieure bleue', ', blue inner lip'],
+  gold_inner_lip: [', bordo interno oro', ', Innenrand gold', ', lèvre intérieure or', ', gold inner lip'],
+  orange_inner_lip: [', bordo interno arancione', ', Innenrand orange', ', lèvre intérieure orange', ', orange inner lip'],
+  black_inner_lip: [', bordo interno nero', ', Innenrand schwarz', ', lèvre intérieure noire', ', black inner lip'],
+  window_inner_lip: [', bordo interno Window', ', Innenrand Window', ', lèvre intérieure Window', ', window inner lip'],
+  window_edges: [', Window Edges', ', Window Edges', ', Window Edges', ', window edges'],
+  milled_red: [', fresature rosse', ', rot gefräst', ', fraisages rouges', ', milled red'],
+  milled_blue: [', fresature blu', ', blau gefräst', ', fraisages bleus', ', milled blue'],
+  milled_gold: [', fresature oro', ', gold gefräst', ', fraisages or', ', milled gold'],
+  milled_black: [', fresature nere', ', schwarz gefräst', ', fraisages noirs', ', milled black'],
+  red_lettering: [', scritte rosse', ', rote Schriftzüge', ', inscriptions rouges', ', red lettering'],
+  red_accents: [', dettagli rossi', ', rote Akzente', ', détails rouges', ', red accents'],
+  carbon_lip_cover: [', copribordo in carbonio', ', Carbon-Felgenhornabdeckung', ', couvre-lèvre carbone', ', carbon lip cover'],
+  blue_tinted: [', vernice trasparente blu', ', blau getönt', ', teinté bleu', ', blue tinted'],
+  copper_matt: [', rame opaco', ', Kupfer matt', ', cuivre mat', ', matt copper'],
+  white_tail: [', White Tail', ', White Tail', ', White Tail', ', white tail']
+};
+/** descrizione della finitura nel listino (in minuscolo, senza codice) → "base lavorazione …" */
+const FG_DESC = {
+  'acid orange front polish': 'acid_orange polished_face', 'anthracite front polished': 'anthracite polished_face',
+  'anthracite polish': 'anthracite polished_face', 'argento silber': 'silver', 'argentoinox': 'silver stainless_lip',
+  'bfp': 'black polished_face', 'bg': 'gloss_black', 'bglp': 'gloss_black polished_lip', 'bgril': 'gloss_black red_inner_lip',
+  'biancos': 'biancos', 'biliant silver front polished': 'brilliant_silver polished_face', 'black': 'black',
+  'black + red inside': 'black red_inside', 'black bronce matt': 'black_bronze_matt', 'black bronze matt': 'black_bronze_matt',
+  'black copper polished matt': 'matt_black copper_polished_face', 'black diamond': 'black_diamond', 'black edition': 'black_edition',
+  'black front gold': 'black gold_face', 'black front orange': 'black orange_face', 'black front polish': 'black polished_face',
+  'black front polished': 'black polished_face', 'black front polished edges polished': 'black polished_face polished_edges',
+  'black front polished red inside': 'black polished_face red_inside', 'black front polished red words': 'black polished_face red_lettering',
+  'black full polish': 'black fully_polished', 'black glossy': 'gloss_black', 'black glossy - bg - black glossy': 'gloss_black',
+  'black glossy blue inner lip': 'gloss_black blue_inner_lip', 'black glossy edges polished': 'gloss_black polished_edges',
+  'black glossy gold front': 'gloss_black gold_face', 'black glossy gold spoke rim': 'gloss_black gold_spoke_rim',
+  'black glossy inner polished': 'gloss_black polished_inner', 'black glossy lip polished': 'gloss_black polished_lip',
+  'black glossy milled blue': 'gloss_black milled_blue', 'black glossy milled red': 'gloss_black milled_red',
+  'black glossy orange inner lip': 'gloss_black orange_inner_lip', 'black glossy red': 'gloss_black red_accents',
+  'black glossy red inner lip': 'gloss_black red_inner_lip', 'black glossy red ring': 'gloss_black red_ring',
+  'black glossy rim red': 'gloss_black red_ring', 'black glossy window inner lip': 'gloss_black window_inner_lip',
+  'black half matt with cooper front': 'half_matt_black copper_face',
+  'black half matte inner spokes bronze autor spokes': 'half_matt_black bronze_outer_spokes',
+  'black lip orange': 'black orange_rim', 'black lip polish': 'black polished_lip', 'black matt': 'matt_black',
+  'black matt full pol.': 'matt_black fully_polished', 'black matt gold inner lip': 'matt_black gold_inner_lip',
+  'black matt milled gold': 'matt_black milled_gold', 'black matt polish': 'matt_black polished_face',
+  'black matt rim copper': 'matt_black copper_rim', 'black matt rim red': 'matt_black red_rim', 'black matt rim silver': 'matt_black silver_rim',
+  'black matt rim yellow': 'matt_black yellow_rim', 'black matt silver spoke rim': 'matt_black silver_spoke_rim',
+  'black orange matt': 'black_orange_matt', 'black painted': 'black', 'black painted lip red': 'black red_rim',
+  'black painted red inside': 'black red_inside', 'black polish': 'black polished_face', 'black polished': 'black polished_face',
+  'black polished glossy': 'gloss_black polished_face', 'black polished matt': 'matt_black polished_face',
+  'black red carbon lip cover': 'black red_rim carbon_lip_cover', 'black red inside': 'black red_inside',
+  'black red lip carbon cover': 'black red_rim carbon_lip_cover', 'black rim polished': 'black polished_lip',
+  'black rim polished glossy': 'gloss_black polished_lip', 'black rim polished matt': 'matt_black polished_lip',
+  'black rim red': 'black red_rim', 'black rim window polished matt': 'matt_black polished_lip_windows',
+  'blue': 'blue', 'blue lip polish': 'blue polished_lip', 'brązowy': 'bronze', 'brązowy, polerowany front': 'bronze polished_face',
+  'brilliant silver': 'brilliant_silver', 'bronce matt': 'matt_bronze', 'bronze': 'bronze', 'bronze copper': 'bronze_copper',
+  'bronze copper matt': 'bronze_copper_matt', 'bronze copper voll-poliert': 'bronze_copper fully_polished',
+  'bronze front polish': 'bronze polished_face', 'bronze ldmb - bronze lip polished': 'bronze polished_lip',
+  'bronze lp - bronze lip polished': 'bronze polished_lip', 'bronze matt': 'matt_bronze', 'bruno': 'brown', 'brunos': 'brunos',
+  'brushed bronze': 'brushed_bronze', 'brushed silver': 'brushed_silver', 'bs': 'brushed_silver',
+  'candy anthracite glossy diamond cut face': 'candy_gloss_anthracite machined_face', 'candy black glossy': 'candy_gloss_black',
+  'candy black glossy diamond cut face': 'candy_gloss_black machined_face', 'candy black glossy diamond cut lip': 'candy_gloss_black machined_lip',
+  'candy red': 'candy_red', 'candy red front polish': 'candy_red polished_face', 'cerium grey': 'cerium_grey',
+  'chrome silver': 'chrome_silver', 'chromo': 'chrome', 'chromsilber': 'chrome_silver', 'chromsilber horn-poliert': 'chrome_silver polished_lip',
+  'chromsilber lackiert': 'chrome_silver', 'clear hyper black': 'clear_hyper_black', 'cooper': 'copper',
+  'copper matt-front diamond cut': 'matt_copper machined_face', 'cosmic grey matt': 'cosmic_grey_matt', 'crystal silver': 'crystal_silver',
+  'czarne': 'black', 'czarne matowe': 'matt_black', 'czarne polerowane': 'black polished_face',
+  'czarne polerowany front/rant': 'black polished_face_lip', 'czarny + białe anodowane frezowania': 'black white_anodised_milling',
+  'czarny + polerowany front': 'black polished_face', 'czarny black secret diamond': 'black_secret_diamond', 'czarny lakierowany': 'black',
+  'czarny lakierowany z czerwonym wnętrzem': 'black red_inside', 'czarny lakierowany z niebieskim wnętrzem': 'black blue_inside',
+  'czarny mat z czerwonym rantem': 'matt_black red_rim', 'czarny mat z czerwonym wnętrzem': 'matt_black red_inside',
+  'czarny mat z miedzianym frontem': 'matt_black copper_face', 'czarny mat, lakierowany': 'matt_black',
+  'czarny mat, polerowany front': 'matt_black polished_face', 'czarny mat, polerowany rant': 'matt_black polished_lip',
+  'czarny matowy + polerowany front': 'matt_black polished_face', 'czarny ze złotym frontem': 'black gold_face',
+  'czarny, polerowany front': 'black polished_face', 'czarny, polerowany rant': 'black polished_lip', 'czerwony candy red': 'candy_red',
+  'dark anthracite glossy': 'gloss_dark_anthracite', 'dark anthracite lip polished': 'dark_anthracite polished_lip',
+  'dark brushed': 'dark_brushed', 'dark grey matt': 'dark_grey_matt', 'dark grey tetto': 'dark_grey_tetto', 'dark gunmetal': 'dark_gunmetal',
+  'dark sparkle': 'dark_sparkle', 'dark titan': 'dark_titanium', 'dark-sparkle lackiert': 'dark_sparkle', 'db': 'dark_brushed',
+  'decor-titan': 'decor_titanium', 'deep matt black': 'deep_matt_black', 'deep matt black bronze lip': 'deep_matt_black bronze_rim',
+  'deep matt black milled gold': 'deep_matt_black milled_gold', 'deep matt bronze': 'deep_matt_bronze', 'dhs': 'diamond_hyper_silver',
+  'diamond glossy, połysk': 'diamond_gloss', 'diamond hyper black': 'diamond_hyper_black', 'diamond hyper silver': 'diamond_hyper_silver',
+  'diamond hyper silver lip polished': 'diamond_hyper_silver polished_lip', 'dmblp': 'deep_matt_black polished_lip', 'e-grey': 'e_grey',
+  'ferric grey': 'ferric_grey', 'ferric grey matt': 'ferric_grey_matt', 'ferric grey poliert': 'ferric_grey polished_face',
+  'ferric grey polished': 'ferric_grey polished_face', 'ferric grey voll-poliert': 'ferric_grey fully_polished', 'full brushed': 'fully_brushed',
+  'galaxy black window edges': 'galaxy_black window_edges', 'glossy black machine face': 'gloss_black machined_face', 'gold': 'gold',
+  'gold black lip milled black': 'gold black_rim milled_black', 'gold brushed': 'brushed_gold', 'gold front polish': 'gold polished_face',
+  'gold glossy': 'gloss_gold', 'gold lip polished': 'gold polished_lip', 'gold matt': 'matt_gold', 'gold rim polished': 'gold polished_lip',
+  'grafitowe matowe': 'matt_graphite', 'graphit full polish': 'graphite fully_polished', 'graphite polished': 'graphite polished_face',
+  'graphite polished glossy': 'gloss_graphite polished_face', 'graphite polished matt': 'matt_graphite polished_face',
+  'graphite rim polished': 'graphite polished_lip', 'grey': 'grey', 'grey glossy': 'gloss_grey', 'grey matt': 'matt_grey',
+  'grigio corse': 'grigio_corse', 'gun metal brushed': 'brushed_gunmetal', 'gunmetal': 'gunmetal', 'half black matt': 'half_matt_black',
+  'half black matt cooper front': 'half_matt_black copper_face', 'half gray matt': 'half_matt_grey', 'half grey matt': 'half_matt_grey',
+  'hbm': 'half_matt_black', 'high gloss': 'high_gloss', 'himalaya grey matt': 'himalaya_grey_matt',
+  'himalaya grey voll-poliert': 'himalaya_grey fully_polished', 'himalaya-grey front-poliert': 'himalaya_grey fully_polished',
+  'himalaya-grey matt-lackiert': 'himalaya_grey_matt', 'hyper black silver': 'hyper_black_silver', 'hyper front polish': 'hyper polished_face',
+  'hyper grey': 'hyper_grey', 'hyper gun': 'hyper_gun', 'hyper silber': 'hyper_silver', 'hyper silver': 'hyper_silver',
+  'hyper silver lip polished': 'diamond_hyper_silver polished_lip', 'hyper silver polish': 'hyper_silver polished_face',
+  'hyper-silber lackiert': 'hyper_silver', 'iceblue': 'iceblue', 'jetblack': 'jet_black', 'jetblack-blue tinted': 'jet_black blue_tinted',
+  'jetblack-copper matt': 'jet_black copper_matt', 'jetblack-frontkopiert': 'jet_black machined_face', 'jetblack-matt': 'jet_black_matt',
+  'jetblack-matt-frontkopiert': 'jet_black_matt machined_face', 'jetblack-matt-hornkopiert': 'jet_black_matt machined_lip',
+  'jetblack-matt-red rim': 'jet_black_matt red_rim', 'jetblack-red rim': 'jet_black red_rim', 'jetblack-red spoke': 'jet_black red_spokes',
+  'jetblack-white rim': 'jet_black white_rim', 'jetblack-white tail': 'jet_black white_tail', 'kristall silber': 'crystal_silver',
+  'kristallsilber': 'crystal_silver', 'kristallsilber black': 'kristallsilber_black', 'kristallsilber front-poliert': 'crystal_silver fully_polished',
+  'kristallsilber horn-poliert': 'crystal_silver polished_lip', 'kristallsilber lackiert': 'crystal_silver',
+  'kristallsilber voll-poliert': 'crystal_silver fully_polished', 'kristallsilber-matt': 'crystal_silver_matt', 'kupfer': 'copper',
+  'lakier palladium': 'palladium', 'light bronze': 'light_bronze', 'light hyper': 'light_hyper', 'magnetic grey': 'magnetic_grey',
+  'matt anthracite front polished': 'matt_anthracite polished_face', 'matt black': 'matt_black', 'matt black bronze': 'black_bronze_matt',
+  'matt black front copper': 'matt_black copper_face', 'matt black front polish': 'matt_black polished_face',
+  'matt black front polished': 'matt_black polished_face', 'matt black front polished lip polished': 'matt_black polished_face_lip',
+  'matt black lip orange': 'matt_black orange_rim', 'matt black lip polish': 'matt_black polished_lip',
+  'matt black lip polished': 'matt_black polished_lip', 'matt black lip red': 'matt_black red_rim', 'matt black painted': 'matt_black',
+  'matt bronze': 'matt_bronze', 'matt gold': 'matt_gold', 'matt grey': 'matt_grey', 'matt palladium front polish': 'matt_palladium polished_face',
+  'matt red': 'matt_red', 'matt red front polish': 'matt_red polished_face', 'matt silver painted': 'matt_silver', 'mattschwarz': 'matt_black',
+  'mattschwarz-frontkopiert': 'matt_black machined_face', 'metal grey glossy': 'gloss_metal_grey',
+  'mistral anthracite glossy': 'gloss_mistral_anthracite', 'mistral anthracite glossy polished': 'gloss_mistral_anthracite polished_face',
+  'mistral anthracite pol. exapeel': 'mistral_anthracite polished_face', 'mistral anthracite polished': 'mistral_anthracite polished_face',
+  'nero': 'black', 'nero dark machined': 'black dark_machined', 'nero machined': 'black machined_face', 'neroinox': 'black stainless_lip',
+  'neros': 'neros', 'neros bronze machined': 'neros bronze_machined', 'neros mach. lip': 'neros machined_lip', 'neros machined': 'neros machined_face',
+  'orange + czarny anodowany front': 'orange black_anodised_face', 'orbit grey': 'orbit_grey',
+  'orbit grey-matt-frontkopiert': 'orbit_grey_matt machined_face', 'palladium front polish': 'palladium polished_face',
+  'palladium lip polish': 'palladium polished_lip', 'palladium painted': 'palladium', 'palladium, polerowany front': 'palladium polished_face',
+  'pigmentsilber': 'pigment_silver', 'platin': 'platinum', 'platin machined': 'platinum machined_face', 'platininox': 'platinum stainless_lip',
+  'platins': 'platins', 'platins machined': 'platins machined_face', 'platinum silver': 'platinum_silver',
+  'platynowe - polerowane': 'platinum polished_face', 'poliert': 'polished', 'polish': 'polished', 'purple': 'purple',
+  'quartz silver': 'quartz_silver', 'racing gold-hornkopiert': 'racing_gold machined_lip', 'red': 'red',
+  'red lp - red lip polished': 'red polished_lip', 'red rim window polished matt': 'matt_red polished_lip_windows', 'rose gold': 'rose_gold',
+  'różowe złoto': 'rose_gold', 'sand bronze': 'sand_bronze', 'satin black': 'satin_black', 'satin black matt': 'satin_black_matt',
+  'satin bronze': 'satin_bronze', 'satin graphite': 'satin_graphite', 'schwarz front-poliert': 'gloss_black fully_polished',
+  'schwarz glanz': 'gloss_black', 'schwarz glanz horn-poliert': 'gloss_black polished_lip', 'schwarz glanz voll-poliert': 'gloss_black fully_polished',
+  'schwarz klar matt': 'clear_matt_black', 'schwarz lackiert': 'gloss_black', 'schwarz matt voll-poliert': 'matt_black fully_polished',
+  'schwarz-frontkopiert': 'black machined_face', 'schwarz-hornkopiert': 'black machined_lip', 'schwarz-matlackiert': 'clear_matt_black',
+  'schwarz-matt front-poliert': 'matt_black fully_polished', 'schwarz-matt lackiert': 'clear_matt_black', 'silber': 'silver',
+  'silber-frontkopiert': 'silver machined_face', 'silber-hornkopiert': 'silver machined_lip', 'silver': 'silver',
+  'silver black diamond cut': 'silver_black diamond_cut', 'silver front polished': 'silver polished_face',
+  'silver front polished lip polished': 'silver polished_face_lip', 'silver lip polished': 'silver polished_lip', 'silver painted': 'silver',
+  'silver polished': 'silver polished_face', 'silver rim polished': 'silver polished_lip', 'solid anthracite matt': 'matt_anthracite',
+  'solid black matt': 'matt_black', 'solid black matt diamond cut face': 'matt_black machined_face', 'srebrne': 'silver',
+  'srebrne - chromowane': 'chrome_silver', 'srebrne kryształowe': 'crystal_silver', 'srebrny kryształowy': 'crystal_silver',
+  'srebrny lakierowany': 'silver', 'srebrny, polerowany front': 'silver polished_face', 'srebrny, polerowany rant': 'silver polished_lip',
+  'stain brown': 'satin_brown', 'stain gunmental': 'satin_gunmetal', 'sterling silver': 'sterling_silver', 'sterlingsilber': 'sterling_silver',
+  'szare matowe': 'matt_grey', 'szare polerowane': 'grey polished_face', 'szary tytanowy, polerowany rant': 'titan_grey polished_lip',
+  'titan': 'titanium', 'titan black': 'titan_black', 'titan brush': 'brushed_titanium', 'titan glossy': 'gloss_titanium',
+  'titan grey lip polish': 'titan_grey polished_lip', 'titan matt': 'matt_titanium', 'titan metallic': 'titan_metallic',
+  'titan polish': 'titanium polished_face', 'titan polished matt': 'matt_titanium polished_face', 'titan spark': 'titan_spark',
+  'titan-matt front-poliert': 'matt_titanium polished_face', 'titan-metallic lackiert': 'titan_metallic',
+  'white matt black inner lip': 'white_matt black_inner_lip', 'white matt red inner lip': 'white_matt red_inner_lip',
+  'white silver': 'white_silver', 'wysoki połysk': 'high_gloss', 'yellowgreen': 'yellowgreen', 'złote': 'gold', 'złoty': 'gold',
+  'złoty, polerowany rant': 'gold polished_lip', 'złoty/ brąz matowy': 'gold_bronze_matt',
+  'złoty/brąz + czarny anodowany front': 'gold_bronze black_anodised_face'
+};
+/** stesse parole con significato diverso per marca (RC Design scrive in polacco i colori Brock) o per codice */
+const FG_DESC_MARCA = {
+  'RC-DESIGN|czarne matowe': 'clear_matt_black', 'RC-DESIGN|czarne polerowane': 'gloss_black fully_polished',
+  'RC-DESIGN|szare polerowane': 'himalaya_grey fully_polished', 'RC-DESIGN|szare matowe': 'titan_metallic',
+  'RC-DESIGN|grafitowe matowe': 'dark_sparkle',
+  'Carbonado|#DMBLP': 'deep_matt_black polished_lip', 'seventy9|#DMBLP': 'deep_matt_black polished_lip'
+};
+const fgDesc = f => String(f || '').split(';')[0].replace(/^\s*[A-Za-z0-9]+\s*-\s+/, '').replace(/\s*\(\s*[A-Z]+\)\s*$/, '').replace(/\s+/g, ' ').trim().toLowerCase();
+const fgCodice = r => {
+  const cs = bis(r.COLOR_SHORT).toUpperCase();
+  if (/^[A-Z0-9]{1,8}$/.test(cs)) return cs;
+  const m = bis(r.FINISHING).match(/^([A-Za-z0-9]+)\s*-\s/);
+  return m ? m[1].toUpperCase() : '';
+};
+/** { it, de, fr, en, colore } della finitura di una riga Felgeo (null se manca) */
+function finituraFelgeo(r, chi) {
+  const desc = fgDesc(r.FINISHING), code = fgCodice(r);
+  if (!desc && !code) return null;
+  const tok = FG_DESC_MARCA[`${r.MANUFACTURER}|#${code}`] || FG_DESC_MARCA[`${r.MANUFACTURER}|${desc}`] || FG_DESC[desc];
+  if (!tok) {
+    // finitura sconosciuta (solo una sigla, nessuna descrizione): la riga non viene importata
+    return { ignota: bis(r.FINISHING).split(';')[0].trim() || code };
+  }
+  const [b, ...parti] = tok.split(' ');
+  const base = FG_BASE[b];
+  if (!base) throw new Error(`FG_BASE senza "${b}"`);
+  const out = { colore: base[4] };
+  L4.forEach((l, i) => { out[l] = base[i] + parti.map(p => { if (!FG_PART[p]) throw new Error(`FG_PART senza "${p}"`); return FG_PART[p][i]; }).join(''); });
+  return out;
+}
+/** finiture Brock / RC Design già usate dall'import Brock (per aggiungere le misure agli stessi prodotti) */
+const BROCK_IT_DE = {
+  'Nero lucido': 'Schwarz Glanz', 'Nero lucido, frontale completamente lucidato': 'Schwarz Glanz Voll-Poliert',
+  'Nero opaco trasparente': 'Schwarz Klar Matt', 'Argento cristallo': 'Kristallsilber',
+  'Grigio Himalaya opaco': 'Himalaya Grey Matt', 'Nero satinato opaco': 'Satin Black Matt'
+};
+
+async function leggiFelgeo(file) {
+  // intestazioni con la chiocciola ("@MODEL") → nomi semplici
+  const righe = leggiRighe(file, ';').map(r => Object.fromEntries(Object.entries(r).map(([k, v]) => [k.replace(/^@/, '').trim(), v])));
+  const N = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  // codici ed EAN già in catalogo
+  const noti = new Set();
+  const varEsistenti = await tutte('product_variants', 'product_id, sku, supplier_ref, attributes, price, cost_price');
+  for (const v of varEsistenti) {
+    noti.add(N(v.sku));
+    for (const x of String(v.supplier_ref || '').split(/[\/,;]/)) if (N(x)) noti.add(N(x));
+    if (v.attributes?.ean) noti.add(N(v.attributes.ean));
+  }
+  const prodEsistenti = await tutte('products', 'id, import_key, name');
+  const esistenti = new Map(prodEsistenti.filter(p => p.import_key).map(p => [p.import_key, p]));
+  // misure già presenti nei prodotti in catalogo (stesso cerchio con un altro codice o EAN → niente doppione)
+  const keyDi = new Map(prodEsistenti.map(p => [p.id, p.import_key]));
+  const misureEsistenti = new Map();
+  for (const v of varEsistenti) {
+    const k = keyDi.get(v.product_id); if (!k) continue;
+    if (!misureEsistenti.has(k)) misureEsistenti.set(k, []);
+    misureEsistenti.get(k).push(v.attributes || {});
+  }
+  const nomiEsistenti = new Map([...esistenti.values()].map(p => [p.name, p.import_key]));
+  // prezzi delle misure Brock / RC Design già in catalogo (CHF IVA inclusa, netto CHF), per EAN
+  const prezzoBrock = new Map();
+  for (const v of varEsistenti) {
+    if (v.attributes?.ean && v.price != null && String(keyDi.get(v.product_id) || '').startsWith('brock:')) prezzoBrock.set(N(v.attributes.ean), v);
+  }
+  const verBrock = { misure: 0, uguali: 0 };
+
+  const MARCA = { 'RC-DESIGN': 'RC Design', 'Keskin Tuning': 'Keskin', 'MAM Leichtmetallräder': 'MAM' };
+  const MODELLO = { GTRSPORTS1: 'GTR Sports 1', GTRSPORTS4: 'GTR Sports 4', LASVEGAS: 'Las Vegas', MAMMUT6: 'Mammut 6' };
+  const modello = (marca, m) => {
+    m = bis(m).replace(/\s+/g, ' ');
+    if (MODELLO[m]) return MODELLO[m];
+    if ((marca === 'Carbonado' || marca === 'Diewe Wheels') && /^[A-Z]{3,}$/.test(m)) return titleCase(m);
+    if (marca === 'Ronal') return m.replace(/\b(red|blue|green)\b/, s => s[0].toUpperCase() + s.slice(1));
+    return m;
+  };
+  const conta = { righe: righe.length, presenti: 0, senzaPrezzo: 0, senzaModello: 0, setMisti: 0, misure: 0, finituraIgnota: 0 };
+  const voci = [];
+  for (const r of righe) {
+    const codici = [r.EAN, r['PRODUCER_CODE (old)']].map(N).filter(Boolean);
+    const prezzo = num(r['SUGGESTED RETAIL PRICE EUR NET']);
+    if (codici.some(c => noti.has(c))) {
+      conta.presenti++;
+      // stessa misura già nel listino Brock: il prezzo CHF IVA inclusa coincide con quello Felgeo?
+      const b = prezzoBrock.get(N(r.EAN));
+      if (b && prezzo > 2) {
+        verBrock.misure++;
+        const b2b = num(r['B2B PRICE EUR']);
+        if (Math.abs(Number(b.price) - prezzo) < 0.01 && (b.cost_price == null || !b2b || Math.abs(Number(b.cost_price) - b2b) < 0.01)) verBrock.uguali++;
+      }
+      continue;
+    }
+    if (!bis(r.MODEL)) { conta.senzaModello++; continue; }
+    if (!(prezzo > 2)) { conta.senzaPrezzo++; continue; }
+    if (/;/.test(r.WIDTH) || /;/.test(r.ET)) { conta.setMisti++; avvisa(r['PRODUCER_CODE (old)'], `set con misure diverse davanti/dietro (${r.WIDTH} ET${r.ET}) → non importato`); continue; }
+    const marca = MARCA[r.MANUFACTURER] || r.MANUFACTURER;
+    const model = modello(r.MANUFACTURER, r.MODEL);
+    const chi = `${marca} ${model}`;
+    // "6x114,3" ha la virgola decimale; più forature separate da ";" o "/"
+    const pcds = listaPcd(String(r.PCD).replace(/(\d),(\d)/g, '$1.$2').replace(/\//g, ';'), chi);
+    const a = {
+      diametro: num(r.SIZE), larghezza: num(r.WIDTH), foratura: pcds.join(', '), et: num(r.ET),
+      foro_centrale: num(String(r.CB).split(';')[0]), peso: num(r['WEIGHT(grams)']), carico: num(r['LOADING(kg)']), ean: bis(r.EAN)
+    };
+    if (!(a.peso > 1)) delete a.peso;
+    if (!(a.carico > 1)) delete a.carico;
+    for (const k of Object.keys(a)) if (a[k] == null || a[k] === '') delete a[k];
+    if (!a.diametro || !a.larghezza || !pcds.length) { conta.misure++; avvisa(chi, `misura incompleta (${r.SIZE} ${r.WIDTH} ${r.PCD}) → non importata`); continue; }
+    const fin = finituraFelgeo(r, chi);
+    if (fin?.ignota) { conta.finituraIgnota++; avvisa(chi, `finitura "${fin.ignota}" sconosciuta (solo la sigla) → non importata`); continue; }
+    voci.push({
+      r, id: Number(r.ID) || 0, marca, model, code: fgCodice(r), fin, a, npcd: pcds.length,
+      sku: bis(r['PRODUCER_CODE (old)']) || bis(r['PRODUCER_CODE (new)']), price: prezzo, cost: num(r['B2B PRICE EUR']) || null,
+      tecn: bis(r.PRODUCTION_TECHNOLOGY), tuv: /^TUV$/i.test(bis(r.CERTIFICATE)), foto: /^https?:\/\//.test(bis(r.PHOTO)) ? bis(r.PHOTO) : null
+    });
+  }
+  // stesso cerchio e stessa finitura più volte (codici o lingue diverse): tengo la riga più recente (ID Felgeo più alto).
+  // Il foro centrale conta al mezzo millimetro (72,5 e 72,6 sono lo stesso cerchio scritto in due modi)
+  const cb = x => (x == null ? null : Math.floor(x * 2) / 2);
+  const firma = v => JSON.stringify([v.marca, v.model, v.fin?.it || '', v.a.diametro, v.a.larghezza, v.a.foratura, v.a.et ?? null, cb(v.a.foro_centrale)]);
+  const perFirma = new Map();
+  let uniti = 0, prezziDiversi = 0;
+  for (const v of voci.sort((x, y) => y.id - x.id)) {
+    const k = firma(v);
+    const t = perFirma.get(k);
+    if (!t) { perFirma.set(k, v); v.altri = []; continue; }
+    t.altri.push(v.sku, v.a.ean);
+    if (v.price !== t.price) prezziDiversi++;
+    uniti++;
+  }
+  // stesso codice per cerchi diversi: il codice resta univoco con un suffisso
+  const perSku = new Map();
+  for (const v of [...perFirma.values()].sort((x, y) => y.id - x.id)) {
+    const n = (perSku.get(v.sku) || 0) + 1;
+    perSku.set(v.sku, n);
+    if (n > 1) { avvisa(v.sku, `stesso codice per cerchi diversi → reso univoco come ${v.sku}-${n}`); v.sku = `${v.sku}-${n}`; }
+  }
+  // prodotti = marca + modello + finitura; MAM/Keskin e Brock/RC Design con le chiavi dei loro import
+  const gruppi = new Map(), perNome = new Map();
+  for (const v of perFirma.values()) {
+    const finIt = v.fin?.it || '';
+    const nomeIt = finIt ? `${v.marca} ${v.model} – ${finIt}` : `${v.marca} ${v.model}`;
+    let key;
+    if (v.marca === 'MAM' || v.marca === 'Keskin') key = `mam:${slugify(v.marca)}:${slugify(v.model)}:${slugify(v.code || 'std')}`;
+    else if ((v.marca === 'Brock' || v.marca === 'RC Design') && BROCK_IT_DE[finIt]) key = `brock:${slugify(v.marca)}:${slugify(v.model)}:${slugify(BROCK_IT_DE[finIt])}`;
+    else key = `felgeo:${slugify(v.marca)}:${slugify(v.model)}:${slugify(finIt || 'std')}`;
+    // un cerchio con lo stesso nome è già in catalogo con un'altra chiave → stesso prodotto, niente doppione
+    const giaNome = nomiEsistenti.get(nomeIt);
+    if (!esistenti.has(key) && giaNome && /^(mam|brock|felgeo):/.test(giaNome)) key = giaNome;
+    // due codici colore con lo stesso nome nello stesso modello → un solo prodotto (preferendo quello già in catalogo)
+    let g = perNome.get(nomeIt);
+    if (g && key !== g.key && esistenti.has(key) && !esistenti.has(g.key)) { gruppi.delete(g.key); g.key = key; gruppi.set(key, g); }
+    if (!g) {
+      g = gruppi.get(key);
+      if (!g) gruppi.set(key, g = { key, marca: v.marca, model: v.model, fin: v.fin, voci: [] });
+      perNome.set(nomeIt, g);
+    }
+    g.voci.push(v);
+  }
+  const source = foto => ({ supplier: 'Felgeo', file: path.basename(file), imported_at: new Date().toISOString(),
+    price: "Suggested retail price EUR net (IVA esclusa); B2B price EUR = prezzo d'acquisto", foto });
+  const out = [];
+  const attesa = { prodotti: 0, varianti: 0 }, suRichiesta = { prodotti: 0, varianti: 0 }, brockChf = { prodotti: 0, varianti: 0 };
+  // Nel listino Brock (CHF IVA inclusa) i prezzi coincidono con quelli Felgeo (EUR netto) su tutte le misure in comune:
+  // le misure nuove dei prodotti Brock / RC Design prendono quei prezzi come CHF IVA inclusa, solo se la verifica regge
+  const brockOk = verBrock.misure >= 50 && verBrock.uguali / verBrock.misure >= 0.99;
+  const nn = x => (x == null || x === '' ? null : Number(x));
+  const stessaMisura = (a, b) => nn(a.diametro) === nn(b.diametro) && nn(a.larghezza) === nn(b.larghezza) && nn(a.et) === nn(b.et)
+    && String(a.foratura || '') === String(b.foratura || '')
+    && (nn(a.foro_centrale) == null || nn(b.foro_centrale) == null || cb(nn(a.foro_centrale)) === cb(nn(b.foro_centrale)));
+  let giaMisura = 0;
+  for (const g of gruppi.values()) {
+    const esiste = esistenti.has(g.key);
+    if (esiste) {
+      const gia = misureEsistenti.get(g.key) || [];
+      const prima = g.voci.length;
+      g.voci = g.voci.filter(v => !gia.some(a => stessaMisura(a, v.a)));
+      giaMisura += prima - g.voci.length;
+      if (!g.voci.length) continue;
+    }
+    // prodotti Brock / RC Design già in catalogo: prezzi in CHF IVA inclusa (stessi numeri del listino Brock svizzero)
+    if (esiste && g.key.startsWith('brock:')) {
+      if (!brockOk) { attesa.prodotti++; attesa.varianti += g.voci.length; continue; }
+      brockChf.prodotti++; brockChf.varianti += g.voci.length;
+    }
+    // prodotti MAM / Keskin già in catalogo: prezzo su richiesta, come le altre misure
+    const senzaPrezzo = esiste && g.key.startsWith('mam:');
+    if (senzaPrezzo) { suRichiesta.prodotti++; suRichiesta.varianti += g.voci.length; }
+    const varianti = g.voci.map(v => {
+      const lab = etichettaCerchio(v.a, v.npcd, null, false);
+      const altri = [...new Set(v.altri.filter(x => x && x !== v.sku && x !== v.a.ean))];
+      return {
+        sku: v.sku.slice(0, 80), label: lab.it, attributes: v.a, translations: trVariante(lab),
+        price: senzaPrezzo ? null : v.price, cost_price: senzaPrezzo ? null : v.cost, availability: 'on_order',
+        supplier_ref: [v.a.ean, ...altri].filter(Boolean).join(' / ').slice(0, 300) || null
+      };
+    });
+    const tutti = (f) => g.voci.every(f);
+    const tecn = tutti(v => v.tecn && v.tecn === g.voci[0].tecn) ? g.voci[0].tecn : '';
+    const p = prodottoCerchio({
+      key: g.key, brand: g.marca, model: g.model, finIt: g.fin?.it || '', finTr: g.fin ? { de: g.fin.de, fr: g.fin.fr, en: g.fin.en } : null,
+      colore: g.fin?.colore || null, varianti: ordinaCerchi(etichetteUniche(varianti)), currency: 'EUR', priceVisible: true,
+      source: source([...new Set(g.voci.map(v => v.foto).filter(Boolean))].slice(0, 6)),
+      skuBase: slugify(`${g.marca} ${g.model} ${g.fin?.it || ''}`),
+      specs: [spec('tecnologia', /forged/i.test(tecn) ? TECNO_EN.FORGED : /flow/i.test(tecn) ? TECNO_EN.FLOWFORM : null),
+        spec('tuv', tutti(v => v.tuv) ? SI : null)]
+    });
+    if (!esiste) {
+      aggiungiFrase(p, { it: 'Prezzo per cerchio, IVA esclusa.', de: 'Preis pro Felge, ohne MWST.', fr: 'Prix par jante, hors TVA.', en: 'Price per wheel, excluding VAT.' });
+      const altro = nomiEsistenti.get(p.name);
+      if (altro && altro !== g.key) avvisa(p.name, `stesso nome di un prodotto già in catalogo (${altro})`);
+    } else p.__esiste = true;
+    out.push(p);
+  }
+  console.log(`  righe: ${conta.righe} · già in catalogo (stesso EAN o codice): ${conta.presenti} · senza prezzo: ${conta.senzaPrezzo} · senza modello: ${conta.senzaModello} · set davanti/dietro: ${conta.setMisti}${conta.misure ? ` · misura incompleta: ${conta.misure}` : ''}${conta.finituraIgnota ? ` · finitura sconosciuta: ${conta.finituraIgnota}` : ''}`);
+  console.log(`  stesso cerchio più volte nel listino: ${uniti} righe unite (tenuta la più recente${prezziDiversi ? `; ${prezziDiversi} con prezzo diverso` : ''})`);
+  if (giaMisura) console.log(`  misure già presenti nel prodotto con un altro codice/EAN: ${giaMisura} (non importate)`);
+  if (suRichiesta.varianti) console.log(`  misure nuove in prodotti MAM/Keskin già in catalogo (prezzo su richiesta come le altre): ${suRichiesta.varianti} in ${suRichiesta.prodotti} prodotti`);
+  console.log(`  verifica prezzi Brock: ${verBrock.uguali} misure su ${verBrock.misure} in comune hanno lo stesso prezzo CHF IVA inclusa del listino Felgeo`);
+  if (brockChf.varianti) console.log(`  misure nuove in prodotti Brock/RC Design già in catalogo (prezzi CHF IVA inclusa del listino Brock): ${brockChf.varianti} in ${brockChf.prodotti} prodotti`);
+  if (attesa.varianti) console.log(`  IN ATTESA — misure nuove per prodotti Brock/RC Design già in catalogo: i prezzi non coincidono più col listino Brock (${verBrock.uguali}/${verBrock.misure}), non importate: ${attesa.varianti} in ${attesa.prodotti} prodotti`);
+  return out;
+}
+
+/* ============================================================
    LISTINO PREZZI MTS (pricelist) — prezzi dei codici già in catalogo
    e nuovi articoli senza elenco veicoli (compatibilità su richiesta)
    ============================================================ */
@@ -2227,6 +2772,7 @@ if (tipo === 'traduzioni-cerchi') {
   if (tipo === 'mam') prodotti = leggiMAM(files[0]);
   if (tipo === 'wheeltrade') prodotti = leggiWheeltrade(files);
   if (tipo === 'twg') prodotti = leggiTWG(files[0]);
+  if (tipo === 'felgeo') prodotti = await leggiFelgeo(files[0]);
   if (tipo === 'mts-listino') {
     const r = await leggiMTSListino(files[0]);
     prodotti = r.prodotti;
