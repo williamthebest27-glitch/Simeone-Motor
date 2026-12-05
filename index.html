@@ -1784,6 +1784,8 @@ if(!window.__afGsapReady){
      Le 8 card della sezione "Cerchi" mostrano modelli reali del
      catalogo (un modello per card, foto, misure, prezzo "da" e
      link alla scheda) al posto dei cerchi dimostrativi.
+     I modelli li sceglie /api/vetrina-cerchi: solo foto su fondo
+     trasparente, così sulle card scure si vede solo il cerchio.
      Finché i dati non arrivano le card restano nascoste: nessun
      prodotto finto compare mai a schermo.
      ============================================================ -->
@@ -1822,23 +1824,19 @@ if(!window.__afGsapReady){
     return n.split(" – ")[0].trim();
   }
 
-  // cerchi con foto in vetrina: il server li mette per primi (ordine "rilevanza")
+  // il server manda già i modelli scelti, in ordine (un modello per card)
   function load(cur){
-    var qs = new URLSearchParams({ lang:LANG, valuta:cur, cat:"cerchi", per:"48" });
-    return fetch("/api/catalogo?" + qs.toString(), { headers:{ accept:"application/json" } })
+    var qs = new URLSearchParams({ lang:LANG, valuta:cur });
+    return fetch("/api/vetrina-cerchi?" + qs.toString(), { headers:{ accept:"application/json" } })
       .then(function(r){ if(!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then(render)
       .catch(function(){ section.classList.add("is-empty"); });
   }
 
   function render(data){
-    var wheels = data.items.filter(function(p){ return p.image; });
-    var seen = {}, pick = [];
-    wheels.slice().sort(function(a, b){ return b.variants.length - a.variants.length; }).forEach(function(p){
-      var m = (p.brand + " " + model(p)).toLowerCase();
-      if(!seen[m]){ seen[m] = true; pick.push(p); }
-    });
+    var pick = data.items.filter(function(p){ return p.image; });
     if(!pick.length){ section.classList.add("is-empty"); return; }
+    section.classList.remove("is-empty");
 
     var total = document.getElementById("afw-total");
     if(total) total.textContent = String(Math.min(cards.length, pick.length)).padStart(2, "0");
