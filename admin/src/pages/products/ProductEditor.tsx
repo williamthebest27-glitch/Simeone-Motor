@@ -3,9 +3,11 @@ import { Link, useBlocker, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, ExternalLink, Plus, Trash2, Send, Save, Archive, FileEdit } from 'lucide-react';
 import { sb, imageUrl } from '../../lib/supabase';
 import { errorMessage } from '../../lib/errors';
-import { AVAILABILITY, BADGE, formatDateTime, formatPrice, PRODUCT_STATUS, slugify, SLUG_RE } from '../../lib/format';
-import type { Availability, Badge, Category, Product, ProductImage, ProductStatus, Variant } from '../../lib/types';
+import { AVAILABILITY, BADGE, formatDateTime, formatPrice, PRODUCT_SEG, PRODUCT_STATUS, productPath, slugify, SLUG_RE } from '../../lib/format';
+import type { Availability, Badge, Category, Lang, Product, ProductImage, ProductStatus, TransLang, Translations, Variant } from '../../lib/types';
 import { ErrorState, Field, PageLoader, Spinner, StatusBadge, Switch } from '../../ui/kit';
+import { LangTabs, langHint } from '../../ui/langTabs';
+import { FitmentsCard } from './FitmentsCard';
 import { useConfirm } from '../../ui/dialog';
 import { useToast } from '../../ui/toast';
 import { ImageManager, type ImageDraft } from './ImageManager';
@@ -31,16 +33,24 @@ interface FormState {
   seo_title: string;
   seo_description: string;
   status: ProductStatus;
+  /** testi nelle altre lingue (più attributi/caratteristiche tradotti dall'import) */
+  translations: Translations;
 }
 
 const EMPTY: FormState = {
   name: '', slug: '', sku: '', category_id: '', brand: '', short_description: '', description: '',
   price: '', currency: 'CHF', price_visible: true, availability: 'on_order', quantity: '',
-  attributes: {}, specs: [], badge: null, seo_title: '', seo_description: '', status: 'draft'
+  attributes: {}, specs: [], badge: null, seo_title: '', seo_description: '', status: 'draft', translations: {}
 };
+
+/** Testi del prodotto modificabili in ogni lingua (con i limiti di lunghezza). */
+type TextKey = 'name' | 'short_description' | 'description' | 'seo_title' | 'seo_description';
+const TEXT_MAX: Record<TextKey, number> = { name: 200, short_description: 500, description: 20000, seo_title: 120, seo_description: 320 };
+const TRANS_LANGS: TransLang[] = ['de', 'fr', 'en'];
 
 const num = (s: string) => (s.trim() === '' ? null : Number(s.replace(',', '.').replace(/'/g, '')));
 const str = (n: number | null | undefined) => (n == null ? '' : String(n));
+const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x ?? {}));
 
 export function ProductEditor() {
   const { id } = useParams();
@@ -59,8 +69,11 @@ export function ProductEditor() {
   const [images, setImages] = useState<ImageDraft[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+  const [textLang, setTextLang] = useState<Lang>('it');
   const snapshot = useRef('');
   const originalImages = useRef<ImageProductSnapshot[]>([]);
+  /** valori italiani al caricamento: se cambiano, le loro traduzioni dall'import non valgono più */
+  const original = useRef<{ attributes: Record<string, unknown>; specs: string }>({ attributes: {}, specs: '[]' });
 
   const serialize = useCallback((f: FormState, v: VariantDraft[], im: ImageDraft[]) =>
     JSON.stringify([f, v.map(({ key: _k, ...r }) => r), im.map((i) => [i.id || i.key, i.alt])]), []);
@@ -92,11 +105,14 @@ export function ProductEditor() {
       short_description: prod.short_description, description: prod.description, price: str(prod.price),
       currency: prod.currency, price_visible: prod.price_visible, availability: prod.availability, quantity: str(prod.quantity),
       attributes: prod.attributes || {}, specs: (prod.specs || []).map((s) => ({ key: crypto.randomUUID(), label: s.label, value: s.value })),
-      badge: prod.badge, seo_title: prod.seo_title, seo_description: prod.seo_description, status: prod.status
+      badge: prod.badge, seo_title: prod.seo_title, seo_description: prod.seo_description, status: prod.status,
+      translations: clone(prod.translations || {})
     };
+    original.current = { attributes: clone(prod.attributes || {}), specs: JSON.stringify(prod.specs || []) };
     const vd: VariantDraft[] = ((v.data || []) as Variant[]).map((x) => ({
       key: x.id, id: x.id, sku: x.sku, label: x.label, attributes: x.attributes || {}, price: str(x.price), cost_price: str(x.cost_price),
-      availability: x.availability, quantity: str(x.quantity), active: x.active
+      availability: x.availability, quantity: str(x.quantity), active: x.active,
+      translations: x.translations || {}, origin: JSON.stringify([x.label, x.attributes || {}])
     }));
     const imgs = (im.data || []) as ProductImage[];
     const idr: ImageDraft[] = imgs.map((x) => ({ key: x.id, id: x.id, storage_path: x.storage_path, url: imageUrl('product-images', x.storage_path) || '', alt: x.alt, size: x.size_bytes }));
@@ -128,6 +144,25 @@ export function ProductEditor() {
   const productFields = fields.filter((f) => f.scope !== 'variant');
   const set = <K extends keyof FormState>(k: K, v: FormState[K]) => setForm((f) => ({ ...f, [k]: v }));
 
+  /* ---------- testi per lingua: italiano nelle colonne, le altre in translations ---------- */
+  const txt = (k: TextKey, lang: Lang = textLang): string =>
+    lang === 'it' ? form[k] : String(form.translations[lang]?.[k] ?? '');
+  const setTxt = (k: TextKey, value: string) => {
+    if (textLang === 'it') {
+      if (k === 'name') setForm((f) => ({ ...f, name: value, slug: slugTouched ? f.slug : slugify(value) }));
+      else set(k, value);
+      return;
+    }
+    const lang = textLang;
+    setForm((f) => ({ ...f, translations: { ...f.translations, [lang]: { ...(f.translations[lang] || {}), [k]: value } } }));
+  };
+  const errKey = (k: TextKey, lang: Lang = textLang) => (lang === 'it' ? k : `t:${lang}:${k}`);
+  /** pallino sulle schede: manca almeno nome o descrizione breve tradotti */
+  const missingLangs = useMemo(() => Object.fromEntries(TRANS_LANGS.map((l) => [l,
+    !String(form.translations[l]?.name ?? '').trim() || (!!form.short_description.trim() && !String(form.translations[l]?.short_description ?? '').trim())
+  ])) as Partial<Record<Lang, boolean>>, [form.translations, form.short_description]);
+  const itPlaceholder = (k: TextKey) => (textLang === 'it' ? undefined : (form[k] || '').slice(0, 140));
+
   const variantPrices = useMemo(() => variants.filter((v) => v.active).map((v) => num(v.price)).filter((n): n is number => n != null && !Number.isNaN(n)), [variants]);
 
   /* ---------- validazione ---------- */
@@ -146,6 +181,11 @@ export function ProductEditor() {
     if (form.short_description.length > 500) e.short_description = 'Massimo 500 caratteri.';
     if (form.seo_title.length > 120) e.seo_title = 'Massimo 120 caratteri.';
     if (form.seo_description.length > 320) e.seo_description = 'Massimo 320 caratteri.';
+    for (const l of TRANS_LANGS) {
+      for (const k of Object.keys(TEXT_MAX) as TextKey[]) {
+        if (txt(k, l).length > TEXT_MAX[k]) e[errKey(k, l)] = `Massimo ${TEXT_MAX[k]} caratteri (${l.toUpperCase()}).`;
+      }
+    }
     const skus = new Map<string, number>();
     variants.forEach((v) => skus.set(v.sku.trim().toLowerCase(), (skus.get(v.sku.trim().toLowerCase()) || 0) + 1));
     variants.forEach((v) => {
@@ -160,11 +200,43 @@ export function ProductEditor() {
     return e;
   }
 
+  /** translations da salvare: testi senza spazi superflui (vuoto = italiano sul sito).
+      Attributi e caratteristiche tradotti dall'import si tolgono se il loro valore
+      italiano è cambiato: meglio l'italiano che una traduzione non più vera. */
+  function cleanTranslations(f: FormState): Translations {
+    const attrsNow = cleanAttrs(f.attributes);
+    const before = original.current.attributes;
+    const changedAttrs = Object.keys({ ...before, ...attrsNow })
+      .filter((k) => JSON.stringify(before[k] ?? null) !== JSON.stringify(attrsNow[k] ?? null));
+    const specsNow = JSON.stringify(f.specs.filter((s) => s.label.trim() && s.value.trim()).map((s) => ({ label: s.label.trim(), value: s.value.trim() })));
+    const specsChanged = specsNow !== original.current.specs;
+    const out: Translations = {};
+    for (const l of TRANS_LANGS) {
+      const t: Record<string, unknown> = { ...(f.translations[l] || {}) };
+      for (const k of Object.keys(TEXT_MAX)) {
+        const v = String(t[k] ?? '').trim();
+        if (v) t[k] = v; else delete t[k];
+      }
+      if (t.attributes && typeof t.attributes === 'object') {
+        const a: Record<string, unknown> = { ...(t.attributes as Record<string, unknown>) };
+        changedAttrs.forEach((k) => delete a[k]);
+        if (Object.keys(a).length) t.attributes = a; else delete t.attributes;
+      }
+      if (specsChanged) delete t.specs;
+      if (Object.keys(t).length) out[l] = t;
+    }
+    return out;
+  }
+
   /* ---------- salvataggio ---------- */
   async function save(targetStatus?: ProductStatus) {
     const e = validate();
     setErrors(e);
     if (Object.keys(e).length) {
+      // errore in una traduzione: mostra la scheda di quella lingua
+      const first = Object.keys(e)[0];
+      if (first.startsWith('t:')) setTextLang(first.split(':')[1] as Lang);
+      else if (['name', 'short_description', 'seo_title', 'seo_description'].includes(first)) setTextLang('it');
       toast.error('Controlla i campi evidenziati', Object.values(e)[0]);
       document.querySelector('.field--error, .is-invalid')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
@@ -177,7 +249,8 @@ export function ProductEditor() {
       price: num(form.price), currency: form.currency, price_visible: form.price_visible, availability: form.availability,
       quantity: num(form.quantity), attributes: cleanAttrs(form.attributes),
       specs: form.specs.filter((s) => s.label.trim() && s.value.trim()).map((s) => ({ label: s.label.trim(), value: s.value.trim() })),
-      badge: form.badge, seo_title: form.seo_title.trim(), seo_description: form.seo_description.trim(), status
+      badge: form.badge, seo_title: form.seo_title.trim(), seo_description: form.seo_description.trim(), status,
+      translations: cleanTranslations(form)
     };
     try {
       let productId = id;
@@ -223,7 +296,9 @@ export function ProductEditor() {
       label: variantLabel(fields.filter((f) => f.scope === 'variant'), v.attributes) || v.label,
       attributes: cleanAttrs(v.attributes),
       price: num(v.price), cost_price: num(v.cost_price), availability: v.availability,
-      quantity: num(v.quantity), active: v.active, sort_order: i
+      quantity: num(v.quantity), active: v.active, sort_order: i,
+      // traduzioni di etichetta/attributi valide solo se la variante non è cambiata
+      translations: v.id && v.origin === JSON.stringify([v.label, v.attributes]) ? (v.translations || {}) : {}
     }));
     const updates = rows.filter((r) => 'id' in r);
     const inserts = rows.filter((r) => !('id' in r));
@@ -293,9 +368,12 @@ export function ProductEditor() {
   if (loading) return <PageLoader />;
   if (loadError) return <ErrorState error={loadError} onRetry={load} />;
 
-  const publicUrl = `${location.origin}/prodotti/${form.slug || 'slug-prodotto'}`;
-  const seoTitle = form.seo_title || `${form.name || 'Nome prodotto'} | ${category?.name || 'Categoria'}`;
-  const seoDesc = form.seo_description || form.short_description || 'Aggiungi una descrizione breve o una meta description.';
+  const publicUrl = `${location.origin}${productPath(textLang, form.slug || 'slug-prodotto')}`;
+  // anteprima Google nella lingua scelta, con le stesse regole del sito (vuoto = italiano)
+  const pick = (k: TextKey) => txt(k).trim() || form[k];
+  const catName = (category && textLang !== 'it' && String(category.translations?.[textLang]?.name ?? '')) || category?.name || 'Categoria';
+  const seoTitle = pick('seo_title') || `${pick('name') || 'Nome prodotto'} | ${catName}`;
+  const seoDesc = pick('seo_description') || pick('short_description') || 'Aggiungi una descrizione breve o una meta description.';
 
   return (
     <form className="editor" onSubmit={(e) => { e.preventDefault(); void save(); }} noValidate>
@@ -307,7 +385,7 @@ export function ProductEditor() {
         </div>
         <div className="page-head__actions">
           {!isNew && product?.status === 'published' && (
-            <a className="btn btn--ghost" href={`/prodotti/${product.slug}`} target="_blank" rel="noreferrer"><ExternalLink size={15} />Vedi sul sito</a>
+            <a className="btn btn--ghost" href={productPath(textLang, product.slug)} target="_blank" rel="noreferrer"><ExternalLink size={15} />Vedi sul sito{textLang !== 'it' ? ` (${textLang.toUpperCase()})` : ''}</a>
           )}
           {isNew ? <>
             <button type="button" className="btn" disabled={saving} onClick={() => save('draft')}><Save size={15} />Salva come bozza</button>
@@ -322,11 +400,11 @@ export function ProductEditor() {
       <div className="editor__grid">
         <div className="editor__main">
           <section className="card">
-            <header className="card__head"><h2>Informazioni generali</h2></header>
+            <header className="card__head"><h2>Informazioni generali</h2><LangTabs value={textLang} onChange={setTextLang} missing={missingLangs} /></header>
             <div className="card__body stack">
-              <Field label="Nome prodotto" htmlFor="name" required error={errors.name}>
-                <input id="name" className="input" value={form.name} maxLength={200}
-                  onChange={(e) => { const v = e.target.value; setForm((f) => ({ ...f, name: v, slug: slugTouched ? f.slug : slugify(v) })); }} />
+              <Field label="Nome prodotto" htmlFor="name" required={textLang === 'it'} error={errors[errKey('name')]} hint={langHint(textLang)}>
+                <input id="name" className="input" value={txt('name')} maxLength={200} placeholder={itPlaceholder('name')}
+                  lang={textLang} onChange={(e) => setTxt('name', e.target.value)} />
               </Field>
               <div className="grid-2-tight">
                 <Field label="Codice prodotto / SKU" htmlFor="sku" error={errors.sku} hint="Facoltativo se le varianti hanno i loro codici.">
@@ -336,11 +414,11 @@ export function ProductEditor() {
                   <input id="brand" className="input" value={form.brand} maxLength={80} onChange={(e) => set('brand', e.target.value)} />
                 </Field>
               </div>
-              <Field label="Descrizione breve" htmlFor="short" hint="Compare nel catalogo e in cima alla pagina prodotto." error={errors.short_description} counter={[form.short_description.length, 500]}>
-                <textarea id="short" className="input" rows={3} value={form.short_description} onChange={(e) => set('short_description', e.target.value)} />
+              <Field label="Descrizione breve" htmlFor="short" hint={textLang === 'it' ? 'Compare nel catalogo e in cima alla pagina prodotto.' : langHint(textLang)} error={errors[errKey('short_description')]} counter={[txt('short_description').length, 500]}>
+                <textarea id="short" className="input" rows={3} value={txt('short_description')} placeholder={itPlaceholder('short_description')} lang={textLang} onChange={(e) => setTxt('short_description', e.target.value)} />
               </Field>
-              <Field label="Descrizione completa" htmlFor="desc" hint="Testo libero; lascia una riga vuota tra un paragrafo e l'altro.">
-                <textarea id="desc" className="input" rows={8} value={form.description} maxLength={20000} onChange={(e) => set('description', e.target.value)} />
+              <Field label="Descrizione completa" htmlFor="desc" hint={textLang === 'it' ? "Testo libero; lascia una riga vuota tra un paragrafo e l'altro." : langHint(textLang)} error={errors[errKey('description')]}>
+                <textarea id="desc" className="input" rows={8} value={txt('description')} maxLength={20000} placeholder={itPlaceholder('description')} lang={textLang} onChange={(e) => setTxt('description', e.target.value)} />
               </Field>
             </div>
           </section>
@@ -437,28 +515,30 @@ export function ProductEditor() {
             </div>
           </section>
 
+          {!isNew && product && <FitmentsCard productId={product.id} publicHref={product.status === 'published' ? `${productPath('it', product.slug)}#veicoli` : null} />}
+
           <section className="card">
-            <header className="card__head"><h2>SEO</h2><span className="muted">Come appare su Google</span></header>
+            <header className="card__head"><h2>SEO</h2><LangTabs value={textLang} onChange={setTextLang} missing={missingLangs} label="Lingua della SEO" /></header>
             <div className="card__body stack">
               <div className="serp" aria-label="Anteprima risultato di ricerca">
                 <span className="serp__url">{publicUrl.replace(/^https?:\/\//, '')}</span>
                 <b className="serp__title">{seoTitle.length > 65 ? seoTitle.slice(0, 63) + '…' : seoTitle}</b>
                 <span className="serp__desc">{seoDesc.length > 160 ? seoDesc.slice(0, 157) + '…' : seoDesc}</span>
               </div>
-              <Field label="Slug (indirizzo della pagina)" htmlFor="slug" required error={errors.slug} hint={<>URL del prodotto: <span className="mono">{publicUrl}</span></>}>
+              <Field label="Slug (indirizzo della pagina)" htmlFor="slug" required error={errors.slug} hint={<>Uguale in tutte le lingue. URL {textLang.toUpperCase()}: <span className="mono">{publicUrl}</span></>}>
                 <div className="input-group">
-                  <span className="input-group__pre">/prodotti/</span>
+                  <span className="input-group__pre">/{textLang}/{PRODUCT_SEG[textLang]}/</span>
                   <input id="slug" className="input mono" value={form.slug} maxLength={160}
                     onChange={(e) => { setSlugTouched(true); set('slug', e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-{2,}/g, '-')); }}
                     onBlur={() => set('slug', slugify(form.slug))} />
                   <button type="button" className="btn btn--sm btn--ghost" onClick={() => { setSlugTouched(false); set('slug', slugify(form.name)); }}>Dal nome</button>
                 </div>
               </Field>
-              <Field label="Meta title" htmlFor="seot" error={errors.seo_title} counter={[form.seo_title.length, 70]} hint="Consigliati 50–70 caratteri. Vuoto = nome prodotto e categoria.">
-                <input id="seot" className="input" value={form.seo_title} maxLength={120} onChange={(e) => set('seo_title', e.target.value)} />
+              <Field label="Meta title" htmlFor="seot" error={errors[errKey('seo_title')]} counter={[txt('seo_title').length, 70]} hint={`Consigliati 50–70 caratteri. Vuoto = nome prodotto e categoria${textLang === 'it' ? '' : ' in questa lingua'}.`}>
+                <input id="seot" className="input" value={txt('seo_title')} maxLength={120} placeholder={itPlaceholder('seo_title')} lang={textLang} onChange={(e) => setTxt('seo_title', e.target.value)} />
               </Field>
-              <Field label="Meta description" htmlFor="seod" error={errors.seo_description} counter={[form.seo_description.length, 160]} hint="Consigliati 120–160 caratteri. Vuota = descrizione breve.">
-                <textarea id="seod" className="input" rows={3} value={form.seo_description} maxLength={320} onChange={(e) => set('seo_description', e.target.value)} />
+              <Field label="Meta description" htmlFor="seod" error={errors[errKey('seo_description')]} counter={[txt('seo_description').length, 160]} hint={`Consigliati 120–160 caratteri. Vuota = descrizione breve${textLang === 'it' ? '' : ' in questa lingua'}.`}>
+                <textarea id="seod" className="input" rows={3} value={txt('seo_description')} maxLength={320} placeholder={itPlaceholder('seo_description')} lang={textLang} onChange={(e) => setTxt('seo_description', e.target.value)} />
               </Field>
             </div>
           </section>

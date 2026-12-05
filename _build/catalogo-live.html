@@ -2,20 +2,28 @@
      CATALOGO LIVE — solo per il sito su Vercel (index.html).
      Sostituisce i prodotti dimostrativi della sezione shop con
      quelli pubblicati dal pannello /admin (letti da /api/catalogo).
+     Il catalogo ha migliaia di prodotti: ricerca, filtri e pagine
+     li gestisce il server, qui arrivano 24 prodotti per volta.
      Niente carrello, preferiti, confronto o recensioni: ogni
      prodotto si aggiunge a una richiesta d'acquisto.
+     Testi in italiano, tedesco, francese e inglese secondo la
+     lingua della pagina (<html lang>); prezzi in CHF o EUR.
      Le sezioni originali in sezioni/ restano invariate.
      ============================================================ -->
 <style>
   .afs-stats{ grid-template-columns:repeat(3,1fr); max-width:760px; }
   .afs-prod__vis img{ width:100%; height:100%; object-fit:contain; display:block; }
-  .afs-prod__vis--ico{ display:grid; place-items:center; color:rgba(255,255,255,.75); }
-  .afs-prod__vis--ico svg{ width:62% !important; height:62% !important; }
+  .afs-prod__vis--ph{ width:100% !important; height:100% !important; display:grid; place-items:center; align-content:center; gap:12px; filter:none !important; }
+  .afs-prod__vis--ph img{ width:44%; height:auto; opacity:.22; filter:grayscale(1); }
+  .afs-prod__vis--ph span{ font-family:var(--afs-mono); font-size:10px; letter-spacing:.2em; text-transform:uppercase; color:rgba(255,255,255,.32); }
+  .afs-prod:hover .afs-prod__vis--ph{ transform:none; }
   .afs-prod__name a{ color:inherit; text-decoration:none; }
   .afs-prod__name a:hover{ text-decoration:underline; text-underline-offset:4px; text-decoration-color:rgba(255,45,35,.7); }
   .afs-prod__avail{ display:inline-flex; align-items:center; gap:7px; margin-top:8px; font-family:var(--afs-mono); font-size:10.5px; letter-spacing:.06em; }
   .afs-prod__avail::before{ content:""; width:7px; height:7px; border-radius:50%; background:currentColor; box-shadow:0 0 8px currentColor; }
   .afs-prod__avail--in_stock{ color:#4fd1a0; } .afs-prod__avail--on_order{ color:#ffb45a; } .afs-prod__avail--unavailable{ color:rgba(255,255,255,.4); }
+  .afs-prod.is-new{ animation:afs-in .6s var(--afs-ease) both; }
+  @keyframes afs-in{ from{ opacity:0; transform:translateY(24px); } }
   .afs-price-b em{ font-style:normal; font-size:12px; color:rgba(255,255,255,.5); }
   .afs-price-b .afs-price-ask{ font-size:15px; font-weight:600; color:#fff; }
   .afs-fgroup__inner small{ margin-left:auto; font-family:var(--afs-mono); font-size:10px; color:rgba(255,255,255,.35); }
@@ -25,7 +33,14 @@
   @keyframes afs-skel{ to{ background-position:-220% 0; } }
   .afs-loaderr{ grid-column:1/-1; text-align:center; padding:60px 20px; color:var(--afs-grey); }
   .afs-loaderr button{ margin-top:14px; }
+  .afs-more{ grid-column:1/-1; display:grid; justify-items:center; gap:14px; padding:26px 0 6px; }
+  .afs-more[hidden]{ display:none; }
+  .afs-more p{ margin:0; font-family:var(--afs-mono); font-size:11px; letter-spacing:.14em; color:rgba(255,255,255,.45); }
+  .afs-more__bar{ width:min(260px,70%); height:2px; border-radius:2px; background:rgba(255,255,255,.1); overflow:hidden; }
+  .afs-more__bar i{ display:block; height:100%; background:var(--afs-red); }
+  .afs-more .afs-btn.is-loading{ opacity:.6; pointer-events:none; }
   .afs-modal__vis img{ width:100%; max-height:420px; object-fit:contain; display:block; }
+  .afs-modal__vis .afs-prod__vis--ph{ min-height:280px; }
   .afs-modal__req{ display:grid; grid-template-columns:1fr 92px; gap:10px; width:100%; }
   .afs-modal__req label{ display:grid; gap:6px; font-family:var(--afs-mono); font-size:9.5px; letter-spacing:.16em; text-transform:uppercase; color:rgba(255,255,255,.45); }
   .afs-modal__req select, .afs-modal__req input{ height:46px; padding:0 12px; border-radius:12px; border:1px solid rgba(255,255,255,.14); background:#0a0b0d; color:#fff; font:14px var(--afs-font); width:100%; }
@@ -35,6 +50,33 @@
   .afs-modal__more{ color:rgba(255,255,255,.7); font-size:13.5px; text-decoration:underline; text-underline-offset:3px; }
   .afs-modal__more:hover{ color:#fff; }
   .afs-modal__note{ width:100%; margin:0; font-size:12px; color:rgba(255,255,255,.45); }
+
+  /* ---------- cerca veicolo ---------- */
+  .afs-vf{
+    position:relative; margin:0 0 clamp(22px,2.6vw,34px); padding:clamp(18px,2vw,26px);
+    border-radius:var(--afs-radius); border:1px solid var(--afs-glass-border);
+    background:linear-gradient(120deg, rgba(225,6,0,.10), rgba(255,255,255,.02) 40%), var(--afs-panel, #0c0d10);
+    scroll-margin-top:90px;
+  }
+  .afs-vf__head{ display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 14px; margin-bottom:14px; }
+  .afs-vf__head b{ display:inline-flex; align-items:center; gap:10px; font-size:16px; font-weight:600; letter-spacing:.01em; color:#fff; }
+  .afs-vf__head b svg{ color:var(--afs-red); }
+  .afs-vf__head span{ font-size:13px; color:var(--afs-grey); }
+  .afs-vf__row{ display:grid; grid-template-columns:1fr 1.3fr 1.6fr auto; gap:10px; align-items:end; }
+  .afs-vf__row label{ display:grid; gap:6px; font-family:var(--afs-mono); font-size:9.5px; letter-spacing:.16em; text-transform:uppercase; color:rgba(255,255,255,.45); min-width:0; }
+  .afs-vf__row select{ height:48px; padding:0 34px 0 14px; border-radius:12px; border:1px solid rgba(255,255,255,.14); background:#0a0b0d url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center;
+    color:#fff; font:14px var(--afs-font); width:100%; appearance:none; -webkit-appearance:none; text-overflow:ellipsis; }
+  .afs-vf__row select:disabled{ opacity:.45; cursor:not-allowed; }
+  .afs-vf__row select:focus{ outline:none; border-color:rgba(255,45,35,.7); }
+  .afs-vf__row select option{ background:#0c0d10; }
+  .afs-vf__row .afs-btn{ height:48px; justify-content:center; white-space:nowrap; }
+  .afs-vf__active{ display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:14px 0 0; font-size:13.5px; color:rgba(255,255,255,.8); }
+  .afs-vf__active[hidden]{ display:none; }
+  .afs-vf__active b{ color:#fff; }
+  .afs-vf__clear{ background:none; border:1px solid rgba(255,255,255,.18); color:#fff; border-radius:999px; padding:6px 12px; font:12px var(--afs-font); cursor:pointer; }
+  .afs-vf__clear:hover{ border-color:rgba(255,45,35,.7); }
+  @media (max-width:900px){ .afs-vf__row{ grid-template-columns:1fr 1fr; } .afs-vf__row .afs-btn{ grid-column:1/-1; } .afs-vf__row label:nth-child(3){ grid-column:1/-1; } }
+  @media (max-width:520px){ .afs-vf__row{ grid-template-columns:1fr; } .afs-vf__row label:nth-child(3){ grid-column:auto; } }
   @media (max-width:720px){ .afs-stats{ grid-template-columns:repeat(3,1fr); } }
 </style>
 <script>
@@ -43,40 +85,109 @@
   var root = document.getElementById("afs-shop");
   if(!root) return;
 
+  /* ---------- lingua ---------- */
+  var LANG = (document.documentElement.lang || "it").slice(0, 2);
+  var LANGS = { it:1, de:1, fr:1, en:1 };
+  if(!LANGS[LANG]) LANG = "it";
+  var SEG = { it:"prodotti", de:"produkte", fr:"produits", en:"products" }[LANG];
+  var NUMLOC = { it:"it-CH", de:"de-CH", fr:"fr-CH", en:"en-GB" }[LANG];
+  var EURLOC = { it:"it-IT", de:"de-DE", fr:"fr-FR", en:"en-IE" }[LANG];
+  var S = ({
+    it:{ avail:{ in_stock:"Disponibile", on_order:"Su ordinazione", unavailable:"Non disponibile" },
+      category:"Categoria", brand:"Marca", price:"Prezzo", availability:"Disponibilità", upTo:"fino a", maxPrice:"Prezzo massimo",
+      onRequestIncluded:"Prodotti con prezzo su richiesta sempre inclusi.", priceOnRequest:"Prezzo su richiesta", from:"da",
+      sale:"Offerta", clearance:"Liquidazione", isNew:"Novità", share:"Condividi", preview:"Anteprima", details:"Dettagli",
+      request:"Richiedi", addToRequest:"Aggiungi alla richiesta", linkCopied:"Link copiato", loadingForm:"Il modulo di richiesta si sta caricando.",
+      wait:"Un momento…", sizes:"misure", size1:"misura", versions:"versioni", version1:"versione", dontKnow:"Non so, consigliatemi voi",
+      unavailableSfx:"(non disponibile)", sizeLbl:"Misura", versionLbl:"Versione", noSale:"Nessuna offerta attiva", noSaleText:"Al momento non ci sono prodotti in offerta.",
+      soon:"Reparto in arrivo", soonText:"{c} sarà presto online: intanto vedi il resto del catalogo o contattaci.", thisDept:"Questo reparto",
+      unreachable:"Il catalogo non è raggiungibile in questo momento.", retry:"Riprova", empty:"Nessun prodotto corrisponde ai filtri selezionati.",
+      emptyCatalog:"Il catalogo è in aggiornamento: torna a trovarci presto o contattaci.",
+      results:"Risultati", featured:"In evidenza", department:"Reparto", searchCatalog:"Cerca nel catalogo…",
+      phrases:["Cerchi 5×112 — 19\"…","Assetto a ghiera Golf…","Molle ribassate Audi A4…","Kit assetto sportivo BMW…","Cerchi nero opaco…"],
+      shown:"{n} di {t} prodotti", more:"Mostra altri prodotti", noPhoto:"Foto non disponibile",
+      vfTitle:"Cerca per veicolo", vfSub:"Assetti, molle e kit compatibili con la tua auto", vfMake:"Marca", vfModel:"Modello", vfEngine:"Motore",
+      vfAnyEngine:"Tutte le motorizzazioni", vfChoose:"Scegli…", vfGo:"Mostra prodotti", vfActive:"Prodotti compatibili con", vfClear:"Rimuovi veicolo",
+      vfLoading:"Caricamento…", vfError:"Elenco veicoli non disponibile, riprova.", vfModels:"{n} modelli", vfMore:"varianti", specCount:"Misure",
+      versionsCount:"Versioni", prodsFor:"{n} prodotti" },
+    de:{ avail:{ in_stock:"Verfügbar", on_order:"Auf Bestellung", unavailable:"Nicht verfügbar" },
+      category:"Kategorie", brand:"Marke", price:"Preis", availability:"Verfügbarkeit", upTo:"bis", maxPrice:"Höchstpreis",
+      onRequestIncluded:"Produkte mit Preis auf Anfrage sind immer enthalten.", priceOnRequest:"Preis auf Anfrage", from:"ab",
+      sale:"Angebot", clearance:"Abverkauf", isNew:"Neu", share:"Teilen", preview:"Vorschau", details:"Details",
+      request:"Anfragen", addToRequest:"Zur Anfrage hinzufügen", linkCopied:"Link kopiert", loadingForm:"Das Anfrageformular wird geladen.",
+      wait:"Einen Moment…", sizes:"Grössen", size1:"Grösse", versions:"Ausführungen", version1:"Ausführung", dontKnow:"Weiss nicht, bitte beraten Sie mich",
+      unavailableSfx:"(nicht verfügbar)", sizeLbl:"Grösse", versionLbl:"Ausführung", noSale:"Keine Angebote aktiv", noSaleText:"Zurzeit sind keine Produkte im Angebot.",
+      soon:"Abteilung folgt", soonText:"{c} ist bald online: Sehen Sie sich inzwischen den restlichen Katalog an oder kontaktieren Sie uns.", thisDept:"Diese Abteilung",
+      unreachable:"Der Katalog ist im Moment nicht erreichbar.", retry:"Erneut versuchen", empty:"Kein Produkt entspricht den gewählten Filtern.",
+      emptyCatalog:"Der Katalog wird aktualisiert: Schauen Sie bald wieder vorbei oder kontaktieren Sie uns.",
+      results:"Ergebnisse", featured:"Empfohlen", department:"Abteilung", searchCatalog:"Im Katalog suchen…",
+      phrases:["Felgen 5×112 — 19\"…","Gewindefahrwerk Golf…","Tieferlegungsfedern Audi A4…","Sportfahrwerk BMW…","Felgen schwarz matt…"],
+      shown:"{n} von {t} Produkten", more:"Weitere Produkte anzeigen", noPhoto:"Foto nicht verfügbar",
+      vfTitle:"Suche nach Fahrzeug", vfSub:"Fahrwerke, Federn und Kits passend zu Ihrem Auto", vfMake:"Marke", vfModel:"Modell", vfEngine:"Motor",
+      vfAnyEngine:"Alle Motorisierungen", vfChoose:"Wählen…", vfGo:"Produkte anzeigen", vfActive:"Passende Produkte für", vfClear:"Fahrzeug entfernen",
+      vfLoading:"Wird geladen…", vfError:"Fahrzeugliste nicht verfügbar, bitte erneut versuchen.", vfModels:"{n} Modelle", vfMore:"Varianten", specCount:"Grössen",
+      versionsCount:"Ausführungen", prodsFor:"{n} Produkte" },
+    fr:{ avail:{ in_stock:"Disponible", on_order:"Sur commande", unavailable:"Non disponible" },
+      category:"Catégorie", brand:"Marque", price:"Prix", availability:"Disponibilité", upTo:"jusqu’à", maxPrice:"Prix maximum",
+      onRequestIncluded:"Les produits avec prix sur demande sont toujours inclus.", priceOnRequest:"Prix sur demande", from:"dès",
+      sale:"Promo", clearance:"Liquidation", isNew:"Nouveauté", share:"Partager", preview:"Aperçu", details:"Détails",
+      request:"Demander", addToRequest:"Ajouter à la demande", linkCopied:"Lien copié", loadingForm:"Le formulaire de demande se charge.",
+      wait:"Un instant…", sizes:"tailles", size1:"taille", versions:"versions", version1:"version", dontKnow:"Je ne sais pas, conseillez-moi",
+      unavailableSfx:"(non disponible)", sizeLbl:"Taille", versionLbl:"Version", noSale:"Aucune promotion active", noSaleText:"Aucun produit n’est en promotion pour le moment.",
+      soon:"Rayon bientôt disponible", soonText:"{c} sera bientôt en ligne : en attendant, parcourez le reste du catalogue ou contactez-nous.", thisDept:"Ce rayon",
+      unreachable:"Le catalogue n’est pas joignable pour le moment.", retry:"Réessayer", empty:"Aucun produit ne correspond aux filtres sélectionnés.",
+      emptyCatalog:"Le catalogue est en cours de mise à jour : revenez bientôt ou contactez-nous.",
+      results:"Résultats", featured:"À la une", department:"Rayon", searchCatalog:"Rechercher dans le catalogue…",
+      phrases:["Jantes 5×112 — 19\"…","Combiné fileté Golf…","Ressorts courts Audi A4…","Kit suspension sport BMW…","Jantes noir mat…"],
+      shown:"{n} sur {t} produits", more:"Afficher plus de produits", noPhoto:"Photo non disponible",
+      vfTitle:"Recherche par véhicule", vfSub:"Suspensions, ressorts et kits compatibles avec votre voiture", vfMake:"Marque", vfModel:"Modèle", vfEngine:"Moteur",
+      vfAnyEngine:"Toutes les motorisations", vfChoose:"Choisir…", vfGo:"Voir les produits", vfActive:"Produits compatibles avec", vfClear:"Retirer le véhicule",
+      vfLoading:"Chargement…", vfError:"Liste des véhicules indisponible, réessayez.", vfModels:"{n} modèles", vfMore:"variantes", specCount:"Tailles",
+      versionsCount:"Versions", prodsFor:"{n} produits" },
+    en:{ avail:{ in_stock:"In stock", on_order:"On order", unavailable:"Unavailable" },
+      category:"Category", brand:"Brand", price:"Price", availability:"Availability", upTo:"up to", maxPrice:"Maximum price",
+      onRequestIncluded:"Products with price on request are always included.", priceOnRequest:"Price on request", from:"from",
+      sale:"Sale", clearance:"Clearance", isNew:"New", share:"Share", preview:"Quick view", details:"Details",
+      request:"Request", addToRequest:"Add to request", linkCopied:"Link copied", loadingForm:"The request form is loading.",
+      wait:"One moment…", sizes:"sizes", size1:"size", versions:"versions", version1:"version", dontKnow:"I'm not sure, please advise me",
+      unavailableSfx:"(unavailable)", sizeLbl:"Size", versionLbl:"Version", noSale:"No active offers", noSaleText:"There are no products on sale at the moment.",
+      soon:"Department coming soon", soonText:"{c} will be online soon: meanwhile browse the rest of the catalogue or contact us.", thisDept:"This department",
+      unreachable:"The catalogue cannot be reached right now.", retry:"Try again", empty:"No product matches the selected filters.",
+      emptyCatalog:"The catalogue is being updated: come back soon or contact us.",
+      results:"Results", featured:"Featured", department:"Department", searchCatalog:"Search the catalogue…",
+      phrases:["Wheels 5×112 — 19\"…","Coilovers Golf…","Lowering springs Audi A4…","Sports suspension kit BMW…","Matt black wheels…"],
+      shown:"{n} of {t} products", more:"Show more products", noPhoto:"Photo not available",
+      vfTitle:"Search by vehicle", vfSub:"Suspension, springs and kits that fit your car", vfMake:"Make", vfModel:"Model", vfEngine:"Engine",
+      vfAnyEngine:"All engines", vfChoose:"Choose…", vfGo:"Show products", vfActive:"Products that fit", vfClear:"Remove vehicle",
+      vfLoading:"Loading…", vfError:"Vehicle list not available, please try again.", vfModels:"{n} models", vfMore:"variants", specCount:"Sizes",
+      versionsCount:"Versions", prodsFor:"{n} products" }
+  })[LANG];
+  function fmt(s, vars){ return String(s).replace(/\{(\w+)\}/g, function(m, k){ return vars && vars[k] != null ? vars[k] : m; }); }
+
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var finePointer  = window.matchMedia("(pointer:fine)").matches;
   var $  = function(s, c){ return (c||root).querySelector(s); };
   var $$ = function(s, c){ return Array.prototype.slice.call((c||root).querySelectorAll(s)); };
   var esc = function(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(m){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]; }); };
-  var nf = new Intl.NumberFormat("de-CH", { maximumFractionDigits:2 });
-  var money = function(n, cur){ return (cur || "CHF") + " " + nf.format(n); };
-  var AVAIL = { in_stock:"Disponibile", on_order:"Su ordinazione", unavailable:"Non disponibile" };
+  var NFLOC = { CHF:NUMLOC, EUR:EURLOC }, nfCache = {};
+  var nf = function(cur, dec){ var k = cur + dec; return nfCache[k] || (nfCache[k] = new Intl.NumberFormat(NFLOC[cur], { minimumFractionDigits:dec, maximumFractionDigits:dec })); };
+  var money = function(n, cur){ cur = cur || CUR; var s = nf(cur === "EUR" ? "EUR" : "CHF", n % 1 ? 2 : 0).format(n); return cur === "EUR" ? "€ " + s : cur + " " + s; };
+  var productUrl = function(slug){ return "/" + LANG + "/" + SEG + "/" + encodeURIComponent(slug); };
+  var isWheel = function(p){ return p.category === "cerchi" || p.parentCategory === "cerchi"; };
   var CHEV = '<svg class="afs-fgroup__chev" width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-  var ICONS = {
-    cerchi:'<circle cx="50" cy="50" r="40"/><circle cx="50" cy="50" r="12"/><path d="M50 10v28M50 62v28M10 50h28M62 50h28M22 22l20 20M58 58l20 20M78 22 58 42M42 58 22 78"/>',
-    marmitte:'<path d="M8 44h34c8 0 12 6 20 6h14"/><path d="M8 58h30c8 0 12 4 20 4h16" opacity=".55"/><circle cx="80" cy="47" r="12"/><circle cx="80" cy="47" r="5"/>',
-    chip:'<rect x="30" y="30" width="40" height="40" rx="6"/><rect x="42" y="42" width="16" height="16" rx="2"/><path d="M40 30V18M50 30V18M60 30V18M40 82V70M50 82V70M60 82V70M30 40H18M30 50H18M30 60H18M82 40H70M82 50H70M82 60H70"/>',
-    pneumatici:'<circle cx="50" cy="50" r="40"/><circle cx="50" cy="50" r="22"/><path d="M50 10v14M50 76v14M10 50h14M76 50h14"/>',
-    freni:'<circle cx="50" cy="50" r="38"/><circle cx="50" cy="50" r="14"/><path d="M62 24a30 30 0 0 1 0 52" stroke-width="8" stroke-linecap="round"/>',
-    assetti:'<path d="M40 14h20M40 86h20"/><path d="M45 22c-14 4-14 10 0 14s14 10 0 14 14 10 0 14 14 10 0 14" stroke-linecap="round"/>',
-    ricambi:'<path d="M50 32a18 18 0 1 0 0 36 18 18 0 0 0 0-36Z"/><path d="M50 12v10M50 78v10M12 50h10M78 50h10"/>',
-    accessori:'<path d="M54 12 30 54h18l-4 34 26-46H50l4-30Z" stroke-linejoin="round"/>'
-  };
-  function iconVisual(p){
-    var ic = ICONS[p.category] || ICONS[p.parentCategory] || ICONS.ricambi;
-    return '<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="3">' + ic + '</svg>';
-  }
   function visual(p, eager){
     if(p.image && p.image.url) return '<img src="' + esc(p.image.url) + '" alt="' + esc(p.image.alt || p.name) + '"' + (eager ? '' : ' loading="lazy"') + ' decoding="async"' + (p.image.width ? ' width="' + p.image.width + '" height="' + p.image.height + '"' : '') + '>';
-    return iconVisual(p);
+    return '<img src="/img/logo-imperial-200.webp" alt="" width="200" height="155" loading="lazy" decoding="async"><span>' + esc(S.noPhoto) + '</span>';
   }
 
   /* ---------- stato ---------- */
-  var DATA = null, byId = {}, catBySlug = {};
-  var FIELDS = [];          // campi filtrabili unificati per chiave
-  var state = { query:"", price:null, priceMax:0, saleOnly:false, sort:"rel" };
+  var CUR = "CHF";
+  var CATS = [], catBySlug = {}, FIELDS_BY_CAT = {}, FACETS = null, PRICE_MAX = 0;
+  var ITEMS = [], byId = {}, TOTAL = 0, PAGE = 1, PAGES = 1;
+  var state = { cat:null, q:"", brands:[], avail:[], attrs:{}, sale:false, price:null, sort:"rel", make:null, model:null, vehicle:null, vehicleLabel:"" };
   var productsEl = $("#afs-products"), emptyEl = $("#afs-empty"), countEl = $("#afs-count"), filtersBox = $("#afs-dyn-filters");
+  var reqSeq = 0;
 
   /* ---------- toast (stile della sezione) ---------- */
   var toasts = $("#afs-toasts");
@@ -89,146 +200,191 @@
     setTimeout(function(){ t.classList.remove("is-show"); setTimeout(function(){ t.remove(); }, 500); }, 3200);
   }
 
-  /* ---------- caricamento ---------- */
+  /* ---------- "mostra altri" in fondo alla griglia ---------- */
+  var moreEl = document.createElement("div");
+  moreEl.className = "afs-more"; moreEl.hidden = true;
+  moreEl.innerHTML = '<p id="afs-more-txt"></p><span class="afs-more__bar"><i id="afs-more-bar"></i></span>' +
+    '<button class="afs-btn afs-btn--ghost" type="button" id="afs-more-btn">' + esc(S.more) + '</button>';
+  productsEl.appendChild(moreEl);
+  $("#afs-more-btn").addEventListener("click", function(){ load({ append:true }); });
+
+  /* ---------- richiesta al server ---------- */
+  function params(page, facets){
+    var q = new URLSearchParams();
+    q.set("lang", LANG); q.set("valuta", CUR);
+    if(state.cat) q.set("cat", state.cat);
+    if(state.q) q.set("q", state.q);
+    if(state.vehicle) q.set("veicolo", state.vehicle);
+    else if(state.make){ q.set("marca", state.make); if(state.model) q.set("modello", state.model); }
+    state.brands.forEach(function(b){ q.append("brand", b); });
+    state.avail.forEach(function(a){ q.append("disp", a); });
+    Object.keys(state.attrs).sort().forEach(function(k){ state.attrs[k].forEach(function(v){ q.append("a." + k, v); }); });
+    if(state.sale) q.set("offerte", "1");
+    if(state.price != null && PRICE_MAX && state.price < PRICE_MAX) q.set("max", state.price);
+    if(state.sort !== "rel") q.set("ordine", state.sort);
+    if(page > 1) q.set("pagina", page);
+    if(facets) q.set("facets", "1");
+    return q;
+  }
+  function getJSON(url){
+    return fetch(url, { headers:{ accept:"application/json" } }).then(function(r){ if(!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+  }
+
   function skeleton(){
     $$(".afs-prod, .afs-skel, .afs-loaderr", productsEl).forEach(function(el){ el.remove(); });
     for(var i=0;i<6;i++) emptyEl.insertAdjacentHTML("beforebegin", '<div class="afs-skel" aria-hidden="true"></div>');
+    emptyEl.classList.remove("is-shown");
+    moreEl.hidden = true;
     if(countEl) countEl.textContent = "…";
   }
+
+  /* opts: { facets:true } quando cambia l'insieme di partenza (categoria,
+     testo, veicolo, offerte, valuta); { append:true } per "mostra altri" */
   var firstLoad = true;
-  function load(){
-    skeleton();
-    emptyEl.classList.remove("is-shown");
-    // la sezione "Cerchi" può aver già avviato la stessa richiesta: la riuso
-    var req = firstLoad && window.__smCatalog ? window.__smCatalog
-      : (window.__smCatalog = fetch("/api/catalogo", { headers:{ accept:"application/json" } })
-          .then(function(r){ if(!r.ok) throw new Error("HTTP " + r.status); return r.json(); }));
-    firstLoad = false;
-    req
-      .then(init)
+  function load(opts){
+    opts = opts || {};
+    var seq = ++reqSeq;
+    var page = opts.append ? PAGE + 1 : 1;
+    var btn = $("#afs-more-btn");
+    if(opts.append) btn.classList.add("is-loading"); else skeleton();
+    getJSON("/api/catalogo?" + params(page, opts.facets || !FACETS).toString())
+      .then(function(data){
+        if(seq !== reqSeq) return;
+        if(data.facets) applyFacets(data);
+        TOTAL = data.total; PAGE = data.page; PAGES = data.pages;
+        if(!opts.append){ ITEMS = []; byId = {}; }
+        data.items.forEach(function(p){ ITEMS.push(p); byId[p.id] = p; });
+        renderProducts(data.items, !!opts.append);
+        if(firstLoad){ firstLoad = false; fillStats(data.stats); jsonLd(data.items); animateProducts(); }
+      })
       .catch(function(){
+        if(seq !== reqSeq) return;
+        if(opts.append){ toast(S.unreachable, ""); return; }
         $$(".afs-skel", productsEl).forEach(function(el){ el.remove(); });
-        emptyEl.insertAdjacentHTML("beforebegin", '<div class="afs-loaderr" role="alert"><p>Il catalogo non è raggiungibile in questo momento.</p><button class="afs-btn afs-btn--ghost" type="button" data-retry>Riprova</button></div>');
+        emptyEl.insertAdjacentHTML("beforebegin", '<div class="afs-loaderr" role="alert"><p>' + esc(S.unreachable) + '</p><button class="afs-btn afs-btn--ghost" type="button" data-retry>' + esc(S.retry) + '</button></div>');
         if(countEl) countEl.textContent = "0";
-        var b = $("[data-retry]", productsEl); if(b) b.addEventListener("click", load);
-        // i contatori della hero non restano a zero se il catalogo non risponde
-        $$("[data-live]").forEach(function(el){ el.textContent = "—"; });
-        countersReady = true;
-        runCounters(typeof gsap === "undefined" || reduceMotion);
-      });
-  }
-
-  function init(data){
-    DATA = data;
-    if(data.config && data.config.turnstileSiteKey) window.SM_TURNSTILE = data.config.turnstileSiteKey;
-    byId = {}; catBySlug = {};
-    data.products.forEach(function(p){ byId[p.id] = p; });
-    data.categories.forEach(function(c){ catBySlug[c.slug] = c; });
-
-    // campi filtrabili (uniti per chiave tra le categorie)
-    var seen = {};
-    FIELDS = [];
-    Object.keys(data.fields).forEach(function(slug){
-      data.fields[slug].forEach(function(f){
-        if(!f.filterable || seen[f.key]) return;
-        seen[f.key] = true;
-        FIELDS.push(f);
-      });
-    });
-
-    var prices = data.products.filter(function(p){ return p.price.visible; }).map(function(p){ return p.price.from; });
-    state.priceMax = prices.length ? Math.ceil(Math.max.apply(null, prices) / 50) * 50 : 0;
-    state.price = state.priceMax;
-
-    renderFilters();
-    renderProducts();
-    fillStats();
-    jsonLd();
-    setupSearch();
-
-    // link diretto ?categoria=… (dai breadcrumb delle pagine prodotto)
-    var qs = new URLSearchParams(location.search);
-    var cat = qs.get("categoria");
-    if(cat) jumpTo(cat, true);
-    else applyFilters();
-    if(location.hash === "#afs-catalog") setTimeout(function(){ scrollToCatalog(true); }, 60);
-    animateProducts();
+        var b = $("[data-retry]", productsEl); if(b) b.addEventListener("click", function(){ load({ facets:true }); });
+        if(firstLoad){
+          // i contatori della hero non restano a zero se il catalogo non risponde
+          $$("[data-live]").forEach(function(el){ el.textContent = "—"; });
+          countersReady = true;
+          runCounters(typeof gsap === "undefined" || reduceMotion);
+        }
+      })
+      .then(function(){ btn.classList.remove("is-loading"); });
   }
 
   /* ---------- filtri ---------- */
+  function applyFacets(data){
+    FACETS = data.facets;
+    if(data.categories){ CATS = data.categories; catBySlug = {}; CATS.forEach(function(c){ catBySlug[c.slug] = c; }); }
+    if(data.fields) FIELDS_BY_CAT = data.fields;
+    if(data.config && data.config.turnstileSiteKey) window.SM_TURNSTILE = data.config.turnstileSiteKey;
+    var pm = Number(FACETS.price_max) || 0;
+    PRICE_MAX = pm ? Math.ceil(pm / 50) * 50 : 0;
+    if(state.price != null && state.price > PRICE_MAX) state.price = null;
+    renderFilters();
+  }
+
   function group(key, title, open, inner){
     return '<div class="afs-fgroup' + (open ? ' is-open' : '') + '" data-fg="' + esc(key) + '">' +
       '<button class="afs-fgroup__btn" type="button" aria-expanded="' + (open ? 'true' : 'false') + '">' + esc(title) + CHEV + '</button>' +
       '<div class="afs-fgroup__panel"><div class="afs-fgroup__inner">' + inner + '</div></div></div>';
   }
-  function opt(groupKey, value, label, count, sub){
-    return '<label class="afs-opt' + (sub ? ' afs-opt--sub' : '') + '"><input type="checkbox" data-group="' + esc(groupKey) + '" value="' + esc(value) + '"><span class="afs-opt__dot"></span>' + esc(label) + (count != null ? '<small>' + count + '</small>' : '') + '</label>';
-  }
-  function fieldValues(f){
-    var vals = {};
-    DATA.products.forEach(function(p){
-      if(f.scope === "variant") p.variants.forEach(function(v){ var x = v.attributes[f.key]; if(x !== undefined && x !== "") vals[x] = (vals[x] || 0) + 1; });
-      else { var x = p.attributes[f.key]; if(x !== undefined && x !== "") vals[x] = (vals[x] || 0) + 1; }
-    });
-    var list = Object.keys(vals);
-    list.sort(function(a, b){ var na = parseFloat(a), nb = parseFloat(b); return isNaN(na) || isNaN(nb) || f.key === "foratura" ? String(a).localeCompare(String(b), "it", { numeric:true }) : na - nb; });
-    return list.map(function(v){ return { value:v, count:vals[v] }; });
+  function opt(groupKey, value, label, count, sub, checked){
+    return '<label class="afs-opt' + (sub ? ' afs-opt--sub' : '') + (checked ? ' is-checked' : '') + '"><input type="checkbox" data-group="' + esc(groupKey) + '" value="' + esc(value) + '"' + (checked ? ' checked' : '') + '><span class="afs-opt__dot"></span>' + esc(label) + (count != null ? '<small>' + count + '</small>' : '') + '</label>';
   }
   function fieldLabel(f, v){
     if(f.key === "foratura") return String(v).replace(/x/i, "×");
     if(f.unit === '"' || f.unit === "J") return v + f.unit;
     return f.unit ? v + " " + f.unit : String(v);
   }
-
+  /* campi filtrabili: quelli della categoria scelta, o di tutte */
+  function filterFields(){
+    var seen = {}, out = [];
+    var slugs = state.cat ? [state.cat] : Object.keys(FIELDS_BY_CAT);
+    slugs.forEach(function(slug){
+      (FIELDS_BY_CAT[slug] || []).forEach(function(f){
+        if(!f.filterable || seen[f.key]) return;
+        seen[f.key] = true; out.push(f);
+      });
+    });
+    return out;
+  }
+  var openGroups = { cat:true };
   function renderFilters(){
+    if(!FACETS) return;
     var html = "";
-    var tops = DATA.categories.filter(function(c){ return !c.parent && c.count > 0; });
+    var tops = CATS.filter(function(c){ return !c.parent && (c.count > 0 || c.slug === state.cat); });
     if(tops.length){
-      html += group("cat", "Categoria", true, tops.map(function(c){
-        return opt("cat", c.slug, c.name, c.count) + DATA.categories.filter(function(s){ return s.parent === c.slug && s.count > 0; })
-          .map(function(s){ return opt("cat", s.slug, s.name, s.count, true); }).join("");
+      html += group("cat", S.category, openGroups.cat !== false, tops.map(function(c){
+        return opt("cat", c.slug, c.name, c.count, false, state.cat === c.slug) + CATS.filter(function(s){ return s.parent === c.slug && (s.count > 0 || s.slug === state.cat); })
+          .map(function(s){ return opt("cat", s.slug, s.name, s.count, true, state.cat === s.slug); }).join("");
       }).join(""));
     }
-    var brands = {};
-    DATA.products.forEach(function(p){ if(p.brand) brands[p.brand] = (brands[p.brand] || 0) + 1; });
-    var bl = Object.keys(brands).sort();
-    if(bl.length > 1) html += group("brand", "Marca", false, bl.map(function(b){ return opt("brand", b, b, brands[b]); }).join(""));
+    var brands = FACETS.brands || [];
+    if(brands.length > 1 || state.brands.length) html += group("brand", S.brand, !!openGroups.brand, brands.map(function(b){ return opt("brand", b.value, b.value, b.count, false, state.brands.indexOf(b.value) > -1); }).join(""));
 
-    FIELDS.forEach(function(f, i){
-      var vals = fieldValues(f);
-      if(vals.length < 2) return;
-      html += group("f:" + f.key, f.label, i < 2, vals.map(function(v){ return opt("f:" + f.key, v.value, fieldLabel(f, v.value)); }).join(""));
+    filterFields().forEach(function(f, i){
+      var vals = ((FACETS.attributes || {})[f.key] || []).slice();
+      var sel = state.attrs[f.key] || [];
+      if(vals.length < 2 && !sel.length) return;
+      vals.sort(function(a, b){ var na = parseFloat(a.value), nb = parseFloat(b.value); return isNaN(na) || isNaN(nb) || f.key === "foratura" ? String(a.label).localeCompare(String(b.label), LANG, { numeric:true }) : na - nb; });
+      var key = "f:" + f.key;
+      html += group(key, f.label, openGroups[key] != null ? openGroups[key] : i < 2, vals.map(function(v){ return opt(key, v.value, fieldLabel(f, v.label), v.count, false, sel.indexOf(String(v.value)) > -1); }).join(""));
     });
 
-    if(state.priceMax > 0){
-      html += group("price", "Prezzo", true,
-        '<div class="afs-price"><div class="afs-price__val"><span>CHF 0</span><span>fino a <b id="afs-price-out">' + money(state.priceMax) + '</b></span></div>' +
-        '<input class="afs-range" id="afs-price" type="range" min="0" max="' + state.priceMax + '" step="10" value="' + state.priceMax + '" aria-label="Prezzo massimo"></div>' +
-        '<p style="margin:10px 0 0;font-size:11.5px;color:rgba(255,255,255,.4)">Prodotti con prezzo su richiesta sempre inclusi.</p>');
+    if(PRICE_MAX > 0){
+      var cur = state.price != null ? state.price : PRICE_MAX;
+      html += group("price", S.price, openGroups.price !== false,
+        '<div class="afs-price"><div class="afs-price__val"><span>' + esc(money(0)) + '</span><span>' + esc(S.upTo) + ' <b id="afs-price-out">' + esc(money(cur)) + '</b></span></div>' +
+        '<input class="afs-range" id="afs-price" type="range" min="0" max="' + PRICE_MAX + '" step="10" value="' + cur + '" aria-label="' + esc(S.maxPrice) + '"></div>' +
+        '<p style="margin:10px 0 0;font-size:11.5px;color:rgba(255,255,255,.4)">' + esc(S.onRequestIncluded) + '</p>');
     }
-    var av = {};
-    DATA.products.forEach(function(p){ av[p.availability] = (av[p.availability] || 0) + 1; });
+    var av = FACETS.availability || {};
     var al = Object.keys(av);
-    if(al.length > 1) html += group("avail", "Disponibilità", false, al.map(function(a){ return opt("avail", a, AVAIL[a] || a, av[a]); }).join(""));
+    if(al.length > 1 || state.avail.length) html += group("avail", S.availability, !!openGroups.avail, al.map(function(a){ return opt("avail", a, S.avail[a] || a, av[a], false, state.avail.indexOf(a) > -1); }).join(""));
 
     filtersBox.innerHTML = html;
     $$(".afs-opt input", filtersBox).forEach(function(inp){
-      inp.addEventListener("change", function(){
-        inp.closest(".afs-opt").classList.toggle("is-checked", inp.checked);
-        state.saleOnly = false;
-        applyFilters();
-      });
+      inp.addEventListener("change", function(){ onOption(inp); });
     });
     $$(".afs-fgroup", filtersBox).forEach(function(g){
       var btn = g.querySelector(".afs-fgroup__btn");
       if(g.classList.contains("is-open")) setGroup(g, true);
-      btn.addEventListener("click", function(){ setGroup(g, !g.classList.contains("is-open")); });
+      btn.addEventListener("click", function(){
+        var open = !g.classList.contains("is-open");
+        openGroups[g.getAttribute("data-fg")] = open;
+        setGroup(g, open);
+      });
     });
     var price = $("#afs-price");
     if(price){
       paintRange();
-      price.addEventListener("input", function(){ state.price = +price.value; paintRange(); clearTimeout(price._t); price._t = setTimeout(applyFilters, 120); });
+      price.addEventListener("input", function(){
+        paintRange();
+        clearTimeout(price._t);
+        price._t = setTimeout(function(){ state.price = +price.value >= PRICE_MAX ? null : +price.value; load(); }, 260);
+      });
     }
+  }
+  function onOption(inp){
+    var g = inp.getAttribute("data-group"), v = inp.value;
+    state.sale = false;
+    if(g === "cat"){
+      state.cat = inp.checked ? v : null;
+      state.attrs = {};
+      state.price = null;
+      load({ facets:true });
+      return;
+    }
+    var list = g === "brand" ? state.brands : g === "avail" ? state.avail : (state.attrs[g.slice(2)] = state.attrs[g.slice(2)] || []);
+    var i = list.indexOf(v);
+    if(inp.checked && i === -1) list.push(v);
+    if(!inp.checked && i > -1) list.splice(i, 1);
+    if(g.indexOf("f:") === 0 && !list.length) delete state.attrs[g.slice(2)];
+    inp.closest(".afs-opt").classList.toggle("is-checked", inp.checked);
+    load();
   }
   function paintRange(){
     var price = $("#afs-price"); if(!price) return;
@@ -247,77 +403,9 @@
     }, 150);
   });
 
-  function selected(groupKey){ return $$('input[data-group="' + groupKey + '"]:checked', filtersBox).map(function(i){ return i.value; }); }
-
-  function matches(p){
-    var cats = selected("cat");
-    if(cats.length && cats.indexOf(p.category) === -1 && cats.indexOf(p.parentCategory) === -1) return false;
-    var brands = selected("brand");
-    if(brands.length && brands.indexOf(p.brand) === -1) return false;
-    var av = selected("avail");
-    if(av.length && av.indexOf(p.availability) === -1) return false;
-    if(state.saleOnly && p.badge !== "sale" && p.badge !== "clearance") return false;
-    if(state.priceMax && state.price < state.priceMax && p.price.visible && p.price.from > state.price) return false;
-
-    var vf = [];
-    for(var i=0;i<FIELDS.length;i++){
-      var f = FIELDS[i], sel = selected("f:" + f.key);
-      if(!sel.length) continue;
-      if(f.scope === "variant") vf.push({ key:f.key, sel:sel });
-      else if(sel.indexOf(String(p.attributes[f.key])) === -1) return false;
-    }
-    if(vf.length){
-      var any = p.variants.some(function(v){
-        return vf.every(function(x){ return x.sel.indexOf(String(v.attributes[x.key])) > -1; })
-          && (!state.priceMax || state.price >= state.priceMax || v.price == null || v.price <= state.price);
-      });
-      if(!any) return false;
-    }
-    var q = state.query.trim().toLowerCase();
-    if(q){
-      var hay = [p.name, p.brand, p.categoryName, p.sku, p.short].concat(
-        Object.keys(p.attributes).map(function(k){ return p.attributes[k]; }),
-        p.variants.map(function(v){ return v.sku + " " + v.label; })
-      ).join(" ").toLowerCase();
-      var words = q.split(/\s+/);
-      for(var w=0; w<words.length; w++) if(hay.indexOf(words[w].replace(/x/g, "×")) === -1 && hay.indexOf(words[w]) === -1) return false;
-    }
-    return true;
-  }
-
-  function sorted(list){
-    var s = state.sort;
-    if(s === "rel") return list;
-    return list.slice().sort(function(a, b){
-      if(s === "name") return a.name.localeCompare(b.name, "it");
-      var pa = a.price.visible ? a.price.from : null, pb = b.price.visible ? b.price.from : null;
-      if(pa == null && pb == null) return 0;
-      if(pa == null) return 1;
-      if(pb == null) return -1;
-      return s === "asc" ? pa - pb : pb - pa;
-    });
-  }
-
-  function applyFilters(){
-    if(!DATA) return;
-    var shown = 0;
-    var cards = {};
-    $$(".afs-prod", productsEl).forEach(function(el){ cards[el.getAttribute("data-id")] = el; });
-    sorted(DATA.products).forEach(function(p){
-      var el = cards[p.id]; if(!el) return;
-      var ok = matches(p);
-      el.classList.toggle("is-hidden", !ok);
-      if(ok) shown++;
-      productsEl.insertBefore(el, emptyEl);
-    });
-    if(countEl) countEl.textContent = shown;
-    emptyEl.classList.toggle("is-shown", shown === 0);
-    if(window.ScrollTrigger) window.ScrollTrigger.refresh();
-  }
-
   /* ---------- schede prodotto ---------- */
   function fitText(p){
-    var fields = DATA.fields[p.category] || [];
+    var fields = FIELDS_BY_CAT[p.category] || [];
     var parts = [];
     var dia = p.variants.map(function(v){ return parseFloat(v.attributes.diametro); }).filter(function(n){ return !isNaN(n); });
     if(dia.length){
@@ -329,34 +417,46 @@
     var pl = Object.keys(pcd);
     if(pl.length) parts.push(pl.length > 3 ? pl.slice(0, 3).join(", ") + " +" + (pl.length - 3) : pl.join(", "));
     if(!parts.length) fields.filter(function(f){ return f.scope !== "variant"; }).slice(0, 2).forEach(function(f){
-      if(p.attributes[f.key] != null) parts.push(fieldLabel(f, p.attributes[f.key]));
+      if(p.attributes[f.key] != null && p.attributes[f.key] !== "") parts.push(fieldLabel(f, p.attributes[f.key]));
     });
+    if(!parts.length){
+      // assetti: serie / fornitura dalle varianti
+      var vs = {};
+      p.variants.forEach(function(v){ ["serie", "asse"].forEach(function(k){ if(v.attributes[k]) vs[v.attributes[k]] = 1; }); });
+      var vl = Object.keys(vs);
+      if(vl.length) parts.push(vl.slice(0, 3).join(" · "));
+    }
     return parts.join(" · ");
   }
   function priceHTML(p){
-    if(!p.price.visible) return '<span class="afs-price-ask">Prezzo su richiesta</span>';
-    return (p.price.from !== p.price.to ? '<em>da</em>' : '') + '<b>' + money(p.price.from, p.price.currency) + '</b>';
+    if(!p.price.visible) return '<span class="afs-price-ask">' + esc(S.priceOnRequest) + '</span>';
+    return (p.price.from !== p.price.to ? '<em>' + esc(S.from) + '</em>' : '') + '<b>' + esc(money(p.price.from, p.price.currency)) + '</b>';
   }
   function badgeHTML(p){
-    if(p.badge === "sale") return '<span class="afs-badge afs-badge--sale">Offerta</span>';
-    if(p.badge === "clearance") return '<span class="afs-badge afs-badge--sale">Liquidazione</span>';
-    if(p.badge === "new") return '<span class="afs-badge afs-badge--new">Novità</span>';
+    if(p.badge === "sale") return '<span class="afs-badge afs-badge--sale">' + esc(S.sale) + '</span>';
+    if(p.badge === "clearance") return '<span class="afs-badge afs-badge--sale">' + esc(S.clearance) + '</span>';
+    if(p.badge === "new") return '<span class="afs-badge afs-badge--new">' + esc(S.isNew) + '</span>';
     return "";
+  }
+  function countLabel(p){
+    var n = p.variants.length;
+    if(n < 2) return "";
+    return " · " + n + " " + (isWheel(p) ? S.sizes : S.versions);
   }
   var REQ_ICO = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8l1 3h3v13H4V7h3l1-3Z"/><path d="M12 11v6M9 14h6"/></svg>';
 
-  function cardHTML(p){
-    var url = "/prodotti/" + encodeURIComponent(p.slug);
-    return '<article class="afs-prod" data-id="' + esc(p.id) + '" tabindex="0">'
+  function cardHTML(p, isNew){
+    var url = productUrl(p.slug);
+    return '<article class="afs-prod' + (isNew ? ' is-new' : '') + '" data-id="' + esc(p.id) + '" tabindex="0">'
       + '<div class="afs-prod__media">'
-      +   '<div class="afs-prod__vis' + (p.image ? '' : ' afs-prod__vis--ico') + '">' + visual(p) + '</div>'
+      +   '<div class="afs-prod__vis' + (p.image ? '' : ' afs-prod__vis--ph') + '">' + visual(p) + '</div>'
       +   '<div class="afs-prod__badges">' + badgeHTML(p) + '</div>'
       +   '<div class="afs-prod__rail">'
-      +     '<button class="afs-icobtn" type="button" data-act="share" title="Condividi" aria-label="Condividi ' + esc(p.name) + '"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="6" r="2.4"/><circle cx="18" cy="18" r="2.4"/><path d="m8.2 11 7.6-4M8.2 13l7.6 4"/></svg></button>'
+      +     '<button class="afs-icobtn" type="button" data-act="share" title="' + esc(S.share) + '" aria-label="' + esc(S.share) + ' ' + esc(p.name) + '"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="6" r="2.4"/><circle cx="18" cy="18" r="2.4"/><path d="m8.2 11 7.6-4M8.2 13l7.6 4"/></svg></button>'
       +   '</div>'
       +   '<div class="afs-prod__quick">'
-      +     '<button class="afs-qbtn" type="button" data-act="view">Anteprima</button>'
-      +     '<a class="afs-qbtn afs-qbtn--primary" href="' + url + '">Dettagli<svg width="16" height="14" viewBox="0 0 17 14" fill="none"><path d="M1 7h14M10 1.5 15.5 7 10 12.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>'
+      +     '<button class="afs-qbtn" type="button" data-act="view">' + esc(S.preview) + '</button>'
+      +     '<a class="afs-qbtn afs-qbtn--primary" href="' + url + '">' + esc(S.details) + '<svg width="16" height="14" viewBox="0 0 17 14" fill="none"><path d="M1 7h14M10 1.5 15.5 7 10 12.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>'
       +   '</div>'
       +   '<i class="afs-prod__sweep"></i>'
       + '</div>'
@@ -364,20 +464,26 @@
       +   '<span class="afs-prod__cat">' + esc(p.categoryName || "") + (p.brand ? ' · ' + esc(p.brand) : '') + '</span>'
       +   '<h3 class="afs-prod__name"><a href="' + url + '">' + esc(p.name) + '</a></h3>'
       +   '<p class="afs-prod__fit">' + esc(fitText(p)) + '</p>'
-      +   '<span class="afs-prod__avail afs-prod__avail--' + esc(p.availability) + '">' + esc(AVAIL[p.availability] || "") + (p.variants.length > 1 ? ' · ' + p.variants.length + ' misure' : '') + '</span>'
+      +   '<span class="afs-prod__avail afs-prod__avail--' + esc(p.availability) + '">' + esc(S.avail[p.availability] || "") + esc(countLabel(p)) + '</span>'
       +   '<div class="afs-prod__foot"><div class="afs-price-b">' + priceHTML(p) + '</div>'
-      +     '<button class="afs-addbtn" type="button" data-act="request" aria-label="Richiedi ' + esc(p.name) + '" title="Aggiungi alla richiesta"' + (p.availability === "unavailable" && !p.variants.some(function(v){ return v.availability !== "unavailable"; }) ? ' disabled' : '') + '>' + REQ_ICO + '</button></div>'
+      +     '<button class="afs-addbtn" type="button" data-act="request" aria-label="' + esc(S.request) + ' ' + esc(p.name) + '" title="' + esc(S.addToRequest) + '"' + (p.availability === "unavailable" && !p.variants.some(function(v){ return v.availability !== "unavailable"; }) ? ' disabled' : '') + '>' + REQ_ICO + '</button></div>'
       + '</div>'
       + '</article>';
   }
 
-  function renderProducts(){
-    $$(".afs-prod, .afs-skel, .afs-loaderr", productsEl).forEach(function(el){ el.remove(); });
-    var html = DATA.products.map(cardHTML).join("");
-    emptyEl.insertAdjacentHTML("beforebegin", html);
-    if(!DATA.products.length){
-      emptyEl.querySelector("p").textContent = "Il catalogo è in aggiornamento: torna a trovarci presto o contattaci.";
-    }
+  function renderProducts(items, append){
+    if(!append) $$(".afs-prod, .afs-skel, .afs-loaderr", productsEl).forEach(function(el){ el.remove(); });
+    emptyEl.insertAdjacentHTML("beforebegin", items.map(function(p){ return cardHTML(p, append); }).join(""));
+    if(countEl) countEl.textContent = new Intl.NumberFormat(NUMLOC).format(TOTAL);
+    var none = !append && TOTAL === 0;
+    emptyEl.classList.toggle("is-shown", none);
+    var noFilters = !state.cat && !state.q && !state.make && !state.vehicle && !state.sale && !state.brands.length && !state.avail.length && !Object.keys(state.attrs).length && state.price == null;
+    emptyEl.querySelector("p").textContent = none && noFilters ? S.emptyCatalog : S.empty;
+    var shown = ITEMS.length;
+    moreEl.hidden = TOTAL <= shown;
+    $("#afs-more-txt").textContent = fmt(S.shown, { n:new Intl.NumberFormat(NUMLOC).format(shown), t:new Intl.NumberFormat(NUMLOC).format(TOTAL) });
+    $("#afs-more-bar").style.width = (TOTAL ? Math.min(100, shown / TOTAL * 100) : 0) + "%";
+    if(window.ScrollTrigger) window.ScrollTrigger.refresh();
   }
 
   /* ---------- azioni ---------- */
@@ -392,9 +498,9 @@
       else addToRequest(p, p.variants[0] || null, defaultQty(p));
     }
     else if(act === "share"){
-      var url = location.origin + "/prodotti/" + p.slug;
+      var url = location.origin + productUrl(p.slug);
       if(navigator.share) navigator.share({ title:p.name, url:url }).catch(function(){});
-      else if(navigator.clipboard) navigator.clipboard.writeText(url).then(function(){ toast("Link copiato", p.name); }).catch(function(){});
+      else if(navigator.clipboard) navigator.clipboard.writeText(url).then(function(){ toast(S.linkCopied, p.name); }).catch(function(){});
     }
   });
   productsEl.addEventListener("dblclick", function(e){
@@ -404,45 +510,47 @@
   productsEl.addEventListener("keydown", function(e){
     if(e.key !== "Enter") return;
     var card = e.target.closest(".afs-prod");
-    if(card && e.target === card) location.href = "/prodotti/" + byId[card.getAttribute("data-id")].slug;
+    if(card && e.target === card && byId[card.getAttribute("data-id")]) location.href = productUrl(byId[card.getAttribute("data-id")].slug);
   });
 
-  function defaultQty(p){ return p.category === "cerchi" || p.parentCategory === "cerchi" ? 4 : 1; }
+  function defaultQty(p){ return isWheel(p) ? 4 : 1; }
   function addToRequest(p, v, qty){
-    if(!window.SimeoneRichiesta){ toast("Un momento…", "Il modulo di richiesta si sta caricando."); return; }
+    if(!window.SimeoneRichiesta){ toast(S.wait, S.loadingForm); return; }
     window.SimeoneRichiesta.add({
-      productId:p.id, variantId:v ? v.id : null, name:p.name, variantLabel:v ? v.label : "",
-      image:p.image ? p.image.url : "", url:"/prodotti/" + p.slug, quantity:qty
+      productId:p.id, variantId:v ? v.id : null, name:p.name, variantLabel:v ? (v.label || v.sku) : "",
+      image:p.image ? p.image.url : "", url:productUrl(p.slug), quantity:qty
     });
   }
 
   /* ---------- anteprima (modale) ---------- */
   var modal = $("#afs-modal"), lastFocus = null;
   function openModal(p, focusVariant){
-    $("#afs-modal-vis").innerHTML = visual(p, true);
+    var vis = $("#afs-modal-vis");
+    vis.innerHTML = p.image ? visual(p, true) : '<div class="afs-prod__vis afs-prod__vis--ph">' + visual(p, true) + '</div>';
     $("#afs-modal-cat").textContent = (p.categoryName || "") + (p.brand ? " · " + p.brand : "");
     $("#afs-modal-name").textContent = p.name;
     $("#afs-modal-fit").textContent = fitText(p);
     $("#afs-modal-desc").textContent = p.short || "";
-    var fields = (DATA.fields[p.category] || []).filter(function(f){ return f.scope !== "variant"; });
+    var fields = (FIELDS_BY_CAT[p.category] || []).filter(function(f){ return f.scope !== "variant"; });
     var specs = fields.filter(function(f){ return p.attributes[f.key] != null && p.attributes[f.key] !== ""; })
       .map(function(f){ return [f.label, fieldLabel(f, p.attributes[f.key])]; })
       .concat(p.specs.map(function(s){ return [s.label, s.value]; }));
-    specs.push(["Disponibilità", AVAIL[p.availability] || ""]);
-    if(p.variants.length > 1) specs.push(["Misure", String(p.variants.length)]);
+    specs.unshift([S.availability, S.avail[p.availability] || ""]);
+    if(p.variants.length > 1) specs.splice(1, 0, [isWheel(p) ? S.specCount : S.versionsCount, String(p.variants.length)]);
     $("#afs-modal-specs").innerHTML = specs.slice(0, 6).map(function(s){ return '<div class="afs-modal__spec"><span>' + esc(s[0]) + '</span><b>' + esc(s[1]) + '</b></div>'; }).join("");
-    $("#afs-modal-price").innerHTML = p.price.visible ? (p.price.from !== p.price.to ? '<s style="text-decoration:none">da</s>' : '') + '<b>' + money(p.price.from, p.price.currency) + '</b>' : '<b style="font-size:20px">Prezzo su richiesta</b>';
+    $("#afs-modal-price").innerHTML = p.price.visible ? (p.price.from !== p.price.to ? '<s style="text-decoration:none">' + esc(S.from) + '</s>' : '') + '<b>' + esc(money(p.price.from, p.price.currency)) + '</b>' : '<b style="font-size:20px">' + esc(S.priceOnRequest) + '</b>';
 
     var sel = $("#afs-modal-variant"), selWrap = $("#afs-modal-variant-wrap");
     if(p.variants.length){
       selWrap.hidden = false;
-      sel.innerHTML = '<option value="">Non so, consigliatemi voi</option>' + p.variants.map(function(v){
-        return '<option value="' + esc(v.id) + '"' + (v.availability === "unavailable" ? " disabled" : "") + '>' + esc(v.label) + (v.price != null ? " — " + money(v.price, p.price.currency) : "") + (v.availability === "unavailable" ? " (non disponibile)" : "") + '</option>';
+      if(selWrap.firstChild && selWrap.firstChild.nodeType === 3) selWrap.firstChild.nodeValue = isWheel(p) ? S.sizeLbl : S.versionLbl;
+      sel.innerHTML = '<option value="">' + esc(S.dontKnow) + '</option>' + p.variants.map(function(v){
+        return '<option value="' + esc(v.id) + '"' + (v.availability === "unavailable" ? " disabled" : "") + '>' + esc(v.label || v.sku) + (v.price != null ? " — " + esc(money(v.price, p.price.currency)) : "") + (v.availability === "unavailable" ? " " + esc(S.unavailableSfx) : "") + '</option>';
       }).join("");
       if(p.variants.length === 1) sel.value = p.variants[0].id;
     } else { selWrap.hidden = true; sel.innerHTML = ""; }
     $("#afs-modal-qty").value = defaultQty(p);
-    $("#afs-modal-more").href = "/prodotti/" + p.slug;
+    $("#afs-modal-more").href = productUrl(p.slug);
     $("#afs-modal-add").onclick = function(){
       var v = null;
       for(var i=0;i<p.variants.length;i++) if(p.variants[i].id === sel.value) v = p.variants[i];
@@ -460,38 +568,34 @@
 
   /* ---------- ordinamento, azzera, filtri mobile ---------- */
   var sortSel = $("#afs-sort");
-  if(sortSel) sortSel.addEventListener("change", function(){ state.sort = sortSel.value; applyFilters(); });
-  function resetAll(){
-    $$('.afs-opt input:checked', filtersBox).forEach(function(i){ i.checked = false; i.closest(".afs-opt").classList.remove("is-checked"); });
-    state.query = ""; state.saleOnly = false; state.price = state.priceMax;
-    var price = $("#afs-price"); if(price){ price.value = price.max; paintRange(); }
+  if(sortSel) sortSel.addEventListener("change", function(){ state.sort = sortSel.value; load(); });
+  function clearState(){
+    state.cat = null; state.q = ""; state.brands = []; state.avail = []; state.attrs = {}; state.sale = false; state.price = null;
     var si = $("#afs-search-input"); if(si) si.value = "";
     var field = $("#afs-search-field"); if(field) field.classList.remove("is-filled");
-    applyFilters();
   }
-  $("#afs-reset").addEventListener("click", resetAll);
+  $("#afs-reset").addEventListener("click", function(){
+    clearState();
+    clearVehicle(true);
+    load({ facets:true });
+  });
   var filters = $("#afs-filters"), backdrop = $("#afs-filters-backdrop"), ftoggle = $("#afs-filtertoggle");
   function openFilters(o){ filters.classList.toggle("is-open", o); backdrop.classList.toggle("is-open", o); }
   if(ftoggle){ ftoggle.addEventListener("click", function(){ openFilters(!filters.classList.contains("is-open")); }); backdrop.addEventListener("click", function(){ openFilters(false); }); }
 
   /* ---------- salti da chip e reparti ---------- */
   function jumpTo(val, silentScroll){
-    if(!DATA) return;
-    resetAll();
+    clearState();
     if(val === "sale"){
-      state.saleOnly = true;
-      applyFilters();
-      if(!DATA.products.some(function(p){ return p.badge === "sale" || p.badge === "clearance"; })) toast("Nessuna offerta attiva", "Al momento non ci sono prodotti in offerta.");
+      state.sale = true;
+      load({ facets:true });
+      if(FACETS && !FACETS.sale) toast(S.noSale, S.noSaleText);
     } else {
-      var box = $('input[data-group="cat"][value="' + val + '"]', filtersBox);
-      if(box){
-        box.checked = true; box.closest(".afs-opt").classList.add("is-checked");
-        var g = box.closest(".afs-fgroup"); if(g && !g.classList.contains("is-open")) setGroup(g, true);
-        applyFilters();
-      } else {
-        applyFilters();
-        var c = catBySlug[val];
-        toast("Reparto in arrivo", (c ? "«" + c.name + "»" : "Questo reparto") + " sarà presto online: intanto vedi il resto del catalogo o contattaci.");
+      var c = catBySlug[val];
+      if(c && c.count > 0){ state.cat = val; load({ facets:true }); }
+      else {
+        load({ facets:true });
+        toast(S.soon, fmt(S.soonText, { c:c ? "«" + c.name + "»" : S.thisDept }));
       }
     }
     if(!silentScroll) scrollToCatalog();
@@ -504,15 +608,93 @@
     el.addEventListener("click", function(e){ e.preventDefault(); jumpTo(el.getAttribute("data-jump")); });
   });
 
-  /* ---------- ricerca: typewriter + suggerimenti ---------- */
+  /* ---------- cerca veicolo: Marca → Modello → Motore ---------- */
+  var vf = document.createElement("div");
+  vf.className = "afs-vf"; vf.id = "afs-vehicle";
+  vf.innerHTML =
+    '<div class="afs-vf__head"><b><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17h14M3 13l2.2-5.2A2 2 0 0 1 7 6.6h10a2 2 0 0 1 1.8 1.2L21 13v4h-2M3 13v4h2M3 13h18"/><circle cx="7.5" cy="17" r="1.8"/><circle cx="16.5" cy="17" r="1.8"/></svg>' + esc(S.vfTitle) + '</b><span>' + esc(S.vfSub) + '</span></div>' +
+    '<div class="afs-vf__row">' +
+      '<label>' + esc(S.vfMake) + '<select id="afs-vf-make"><option value="">' + esc(S.vfLoading) + '</option></select></label>' +
+      '<label>' + esc(S.vfModel) + '<select id="afs-vf-model" disabled><option value="">' + esc(S.vfChoose) + '</option></select></label>' +
+      '<label>' + esc(S.vfEngine) + '<select id="afs-vf-engine" disabled><option value="">' + esc(S.vfAnyEngine) + '</option></select></label>' +
+      '<button class="afs-btn" type="button" id="afs-vf-go" disabled>' + esc(S.vfGo) + '</button>' +
+    '</div>' +
+    '<p class="afs-vf__active" id="afs-vf-active" hidden></p>';
+  var catalogBox = root.querySelector(".afs-catalog");
+  if(catalogBox) catalogBox.insertBefore(vf, catalogBox.firstChild);
+  var vfMake = $("#afs-vf-make"), vfModel = $("#afs-vf-model"), vfEngine = $("#afs-vf-engine"), vfGo = $("#afs-vf-go"), vfActive = $("#afs-vf-active");
+  var vfEngines = [];
+  function options(sel, list, first){
+    sel.innerHTML = '<option value="">' + esc(first) + '</option>' + list.map(function(o){ return '<option value="' + esc(o.value) + '">' + esc(o.label) + '</option>'; }).join("");
+  }
+  function loadMakes(){
+    getJSON("/api/veicoli?lang=" + LANG).then(function(d){
+      options(vfMake, d.makes.map(function(m){ return { value:m.slug, label:m.name }; }), S.vfChoose);
+    }).catch(function(){ options(vfMake, [], S.vfError); });
+  }
+  vfMake.addEventListener("change", function(){
+    vfModel.disabled = true; vfEngine.disabled = true; vfGo.disabled = !vfMake.value;
+    options(vfModel, [], vfMake.value ? S.vfLoading : S.vfChoose);
+    options(vfEngine, [], S.vfAnyEngine);
+    if(!vfMake.value) return;
+    getJSON("/api/veicoli?lang=" + LANG + "&marca=" + encodeURIComponent(vfMake.value)).then(function(d){
+      options(vfModel, d.models.map(function(m){ return { value:m.slug, label:m.name + (m.years ? " · " + m.years : "") }; }), S.vfChoose);
+      vfModel.disabled = false;
+    }).catch(function(){ options(vfModel, [], S.vfError); });
+  });
+  vfModel.addEventListener("change", function(){
+    vfEngine.disabled = true;
+    options(vfEngine, [], vfModel.value ? S.vfLoading : S.vfAnyEngine);
+    if(!vfModel.value) return;
+    getJSON("/api/veicoli?lang=" + LANG + "&marca=" + encodeURIComponent(vfMake.value) + "&modello=" + encodeURIComponent(vfModel.value)).then(function(d){
+      vfEngines = d.engines;
+      options(vfEngine, d.engines.map(function(e){ return { value:String(e.id), label:e.label }; }), S.vfAnyEngine);
+      vfEngine.disabled = false;
+    }).catch(function(){ options(vfEngine, [], S.vfError); });
+  });
+  function selectedText(sel){ var o = sel.options[sel.selectedIndex]; return o && o.value ? o.text : ""; }
+  vfGo.addEventListener("click", function(){
+    if(!vfMake.value) return;
+    state.make = vfMake.value;
+    state.model = vfModel.value || null;
+    state.vehicle = vfEngine.value ? Number(vfEngine.value) : null;
+    var eng = null;
+    for(var i=0;i<vfEngines.length;i++) if(String(vfEngines[i].id) === vfEngine.value) eng = vfEngines[i];
+    state.vehicleLabel = [selectedText(vfMake), vfModel.value ? selectedText(vfModel).split(" · ")[0] : "", eng ? eng.label : ""].filter(Boolean).join(" ");
+    // i filtri tecnici dei cerchi non valgono per gli assetti
+    state.cat = null; state.attrs = {}; state.brands = []; state.price = null; state.sale = false;
+    showActiveVehicle();
+    load({ facets:true });
+    var grid = root.querySelector(".afs-catalog__grid");
+    if(grid) grid.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" });
+  });
+  function showActiveVehicle(){
+    if(!state.make){ vfActive.hidden = true; vfActive.innerHTML = ""; return; }
+    vfActive.hidden = false;
+    vfActive.innerHTML = '<span>' + esc(S.vfActive) + ' <b>' + esc(state.vehicleLabel) + '</b></span><button type="button" class="afs-vf__clear" id="afs-vf-clear">' + esc(S.vfClear) + ' ×</button>';
+    $("#afs-vf-clear").addEventListener("click", function(){ clearVehicle(); load({ facets:true }); });
+  }
+  function clearVehicle(silent){
+    state.make = null; state.model = null; state.vehicle = null; state.vehicleLabel = "";
+    if(!silent){ vfMake.value = ""; vfMake.dispatchEvent(new Event("change")); }
+    else { vfMake.value = ""; vfModel.disabled = true; vfEngine.disabled = true; vfGo.disabled = true; options(vfModel, [], S.vfChoose); options(vfEngine, [], S.vfAnyEngine); }
+    showActiveVehicle();
+  }
+  // "Cerca Veicoli" nel menu della hero porta qui
+  document.querySelectorAll("[data-smh-vehicle]").forEach(function(el){
+    el.addEventListener("click", function(e){
+      e.preventDefault();
+      vf.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block:"center" });
+      setTimeout(function(){ vfMake.focus({ preventScroll:true }); }, reduceMotion ? 0 : 650);
+    });
+  });
+
+  /* ---------- ricerca: typewriter + suggerimenti dal server ---------- */
   function setupSearch(){
     var input = $("#afs-search-input"), field = $("#afs-search-field"), typed = $("#afs-typed"),
         ac = $("#afs-ac"), searchWrap = $("#afs-search"), go = $("#afs-search-go");
     if(!input) return;
-    var phrases = [];
-    DATA.products.slice(0, 40).forEach(function(p){ if(phrases.length < 5 && p.image) phrases.push(p.name.split(" – ")[0] + "…"); });
-    FIELDS.forEach(function(f){ if(f.key === "foratura" && phrases.length < 6) phrases.push("Cerchi 5×112…"); });
-    if(!phrases.length) phrases = ["Cerca nel catalogo…"];
+    var phrases = S.phrases;
     if(typed){
       if(reduceMotion) typed.textContent = phrases[0];
       else {
@@ -525,41 +707,52 @@
         })();
       }
     }
-    function suggestions(q){
-      q = q.toLowerCase();
-      var out = [];
-      DATA.products.forEach(function(p){
-        if((p.name + " " + p.brand + " " + (p.sku || "")).toLowerCase().indexOf(q) > -1) out.push({ t:p.name, s:p.categoryName, href:"/prodotti/" + p.slug });
-      });
-      DATA.categories.forEach(function(c){ if(c.count && c.name.toLowerCase().indexOf(q) > -1) out.push({ t:c.name, s:"Reparto", v:c.name }); });
-      return out.slice(0, 6);
-    }
+    var acSeq = 0, acTimer = null;
     function renderAC(q){
-      var list = q ? suggestions(q) : DATA.products.filter(function(p){ return p.image; }).slice(0, 5).map(function(p){ return { t:p.name, s:p.categoryName, href:"/prodotti/" + p.slug }; });
-      if(!list.length){ searchWrap.classList.remove("is-open"); input.setAttribute("aria-expanded", "false"); return; }
-      var lens = '<svg width="14" height="14" viewBox="0 0 20 20" fill="none"><circle cx="8.6" cy="8.6" r="6.4" stroke="currentColor" stroke-width="1.7"/><path d="m13.5 13.5 4.6 4.6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
-      var html = '<div class="afs-ac__label">' + (q ? "Risultati" : "In evidenza") + '</div>';
-      list.forEach(function(it, idx){
-        var label = esc(it.t);
-        if(q){ var i = it.t.toLowerCase().indexOf(q.toLowerCase()); if(i > -1) label = esc(it.t.slice(0, i)) + "<mark>" + esc(it.t.slice(i, i + q.length)) + "</mark>" + esc(it.t.slice(i + q.length)); }
-        html += '<button class="afs-ac__item" type="button" data-i="' + idx + '">' + lens + '<span>' + label + '</span><small>' + esc(it.s || "") + '</small></button>';
-      });
-      ac.innerHTML = html;
-      searchWrap.classList.add("is-open"); input.setAttribute("aria-expanded", "true");
-      $$(".afs-ac__item", ac).forEach(function(b){
-        b.addEventListener("mousedown", function(e){
-          e.preventDefault();
-          var it = list[+b.getAttribute("data-i")];
-          if(it.href) location.href = it.href; else submitSearch(it.v);
+      clearTimeout(acTimer);
+      var mine = ++acSeq;
+      var catHits = q ? CATS.filter(function(c){ return c.count && c.name.toLowerCase().indexOf(q.toLowerCase()) > -1; })
+        .map(function(c){ return { t:c.name, s:S.department, cat:c.slug }; }) : [];
+      var show = function(list){
+        if(mine !== acSeq) return;
+        list = list.slice(0, 7);
+        if(!list.length){ searchWrap.classList.remove("is-open"); input.setAttribute("aria-expanded", "false"); return; }
+        var lens = '<svg width="14" height="14" viewBox="0 0 20 20" fill="none"><circle cx="8.6" cy="8.6" r="6.4" stroke="currentColor" stroke-width="1.7"/><path d="m13.5 13.5 4.6 4.6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
+        var html = '<div class="afs-ac__label">' + esc(q ? S.results : S.featured) + '</div>';
+        list.forEach(function(it, idx){
+          var label = esc(it.t);
+          if(q){ var i = it.t.toLowerCase().indexOf(q.toLowerCase()); if(i > -1) label = esc(it.t.slice(0, i)) + "<mark>" + esc(it.t.slice(i, i + q.length)) + "</mark>" + esc(it.t.slice(i + q.length)); }
+          html += '<button class="afs-ac__item" type="button" data-i="' + idx + '">' + lens + '<span>' + label + '</span><small>' + esc(it.s || "") + '</small></button>';
         });
-      });
+        ac.innerHTML = html;
+        searchWrap.classList.add("is-open"); input.setAttribute("aria-expanded", "true");
+        $$(".afs-ac__item", ac).forEach(function(b){
+          b.addEventListener("mousedown", function(e){
+            e.preventDefault();
+            var it = list[+b.getAttribute("data-i")];
+            if(it.href) location.href = it.href;
+            else if(it.cat){ searchWrap.classList.remove("is-open"); jumpTo(it.cat); }
+          });
+        });
+      };
+      if(!q){
+        show(ITEMS.filter(function(p){ return p.image; }).slice(0, 5).map(function(p){ return { t:p.name, s:p.categoryName, href:productUrl(p.slug) }; }));
+        return;
+      }
+      if(q.length < 2){ show(catHits); return; }
+      acTimer = setTimeout(function(){
+        var qs = new URLSearchParams({ lang:LANG, valuta:CUR, q:q, per:"6" });
+        getJSON("/api/catalogo?" + qs.toString()).then(function(d){
+          show(catHits.concat(d.items.map(function(p){ return { t:p.name, s:p.categoryName, href:productUrl(p.slug) }; })));
+        }).catch(function(){ show(catHits); });
+      }, 220);
     }
     function submitSearch(v){
       if(v != null) input.value = v;
-      state.query = input.value;
+      state.q = input.value.trim();
       field.classList.toggle("is-filled", !!input.value);
       searchWrap.classList.remove("is-open");
-      applyFilters(); scrollToCatalog();
+      load({ facets:true }); scrollToCatalog();
     }
     input.addEventListener("focus", function(){ field.classList.add("is-filled"); renderAC(input.value.trim()); });
     input.addEventListener("blur", function(){ setTimeout(function(){ searchWrap.classList.remove("is-open"); if(!input.value) field.classList.remove("is-filled"); }, 160); });
@@ -569,21 +762,25 @@
   }
 
   /* ---------- numeri reali nella hero ---------- */
-  function fillStats(){
-    var nP = DATA.products.length, nV = DATA.products.reduce(function(s, p){ return s + Math.max(1, p.variants.length); }, 0);
+  function fillStats(stats){
     var a = $('[data-live="prodotti"]'), b = $('[data-live="misure"]');
-    if(a){ a.setAttribute("data-count", nP); a.textContent = "0"; }
-    if(b){ b.setAttribute("data-count", nV); b.textContent = "0"; }
+    if(stats){
+      if(a){ a.setAttribute("data-count", stats.products); a.textContent = "0"; }
+      if(b){ b.setAttribute("data-count", stats.variants); b.textContent = "0"; }
+    } else {
+      if(a) a.textContent = "—";
+      if(b) b.textContent = "—";
+    }
     countersReady = true;
     runCounters(typeof gsap === "undefined" || reduceMotion);
   }
 
   /* ---------- dati strutturati (schema.org) ---------- */
-  function jsonLd(){
+  function jsonLd(items){
     try{
-      var ld = { "@context":"https://schema.org", "@type":"ItemList", "itemListElement":DATA.products.map(function(p, i){
+      var ld = { "@context":"https://schema.org", "@type":"ItemList", "itemListElement":items.map(function(p, i){
         var item = { "@type":"Product", "name":p.name, "brand":p.brand ? { "@type":"Brand", "name":p.brand } : undefined, "category":p.categoryName,
-          "url":location.origin + "/prodotti/" + p.slug, "image":p.image ? p.image.url : undefined };
+          "url":location.origin + productUrl(p.slug), "image":p.image ? p.image.url : undefined };
         if(p.price.visible) item.offers = { "@type":"AggregateOffer", "priceCurrency":p.price.currency, "lowPrice":p.price.from, "highPrice":p.price.to,
           "availability":p.availability === "in_stock" ? "https://schema.org/InStock" : p.availability === "on_order" ? "https://schema.org/BackOrder" : "https://schema.org/OutOfStock" };
         return { "@type":"ListItem", "position":i + 1, "item":item };
@@ -605,16 +802,18 @@
     $$("[data-count]").forEach(function(el){
       var dec = +(el.getAttribute("data-decimals") || 0), suf = el.getAttribute("data-suffix") || "";
       var target = (+el.getAttribute("data-count")) / Math.pow(10, dec);
-      function fmt(v){ return v.toLocaleString("it-IT", { minimumFractionDigits:dec, maximumFractionDigits:dec }) + suf; }
-      if(instant || typeof gsap === "undefined"){ el.textContent = fmt(target); return; }
+      function f(v){ return v.toLocaleString(NUMLOC, { minimumFractionDigits:dec, maximumFractionDigits:dec }) + suf; }
+      if(instant || typeof gsap === "undefined"){ el.textContent = f(target); return; }
       var o = { v:0 };
-      gsap.to(o, { v:target, duration:1.8, ease:"power2.out", scrollTrigger:{ trigger:el, start:"top 95%", once:true }, onUpdate:function(){ el.textContent = fmt(o.v); } });
+      gsap.to(o, { v:target, duration:1.8, ease:"power2.out", scrollTrigger:{ trigger:el, start:"top 95%", once:true }, onUpdate:function(){ el.textContent = f(o.v); } });
     });
   }
+  var animated = false;
   function animateProducts(){
-    if(!gsapReady || typeof gsap === "undefined" || reduceMotion) return;
-    var prods = $$(".afs-prod:not(.is-hidden)");
+    if(animated || !gsapReady || typeof gsap === "undefined" || reduceMotion) return;
+    var prods = $$(".afs-prod");
     if(!prods.length) return;
+    animated = true;
     gsap.set(prods, { y:60, opacity:0 });
     gsap.to(prods, { y:0, opacity:1, duration:1, ease:"expo.out", stagger:.05, clearProps:"transform,opacity",
       scrollTrigger:{ trigger:"#afs-products", start:"top 85%", once:true } });
@@ -653,11 +852,27 @@
       });
     }
     runCounters(false);
-    if(DATA) animateProducts();
+    if(ITEMS.length) animateProducts();
   }
   function start(){ if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", initGsap); else initGsap(); }
   if(window.__afGsapReady) window.__afGsapReady.then(start); else start();
 
-  load();
+  /* ---------- avvio: valuta del visitatore, poi la prima pagina ---------- */
+  setupSearch();
+  loadMakes();
+  var qs = new URLSearchParams(location.search);
+  if(qs.get("categoria") && /^[a-z0-9-]{1,80}$/.test(qs.get("categoria"))) state.cat = qs.get("categoria");
+  if(qs.get("q")) state.q = qs.get("q").slice(0, 120);
+  (window.__smCurrency || Promise.resolve("CHF")).then(function(c){ CUR = c === "EUR" ? "EUR" : "CHF"; }, function(){})
+    .then(function(){
+      load({ facets:true });
+      if(location.hash === "#afs-catalog" || qs.get("categoria")) setTimeout(function(){ scrollToCatalog(true); }, 60);
+    });
+  // cambio valuta dal selettore in alto: stessi filtri, prezzi nell'altra valuta
+  window.addEventListener("sm:valuta", function(e){
+    CUR = e.detail === "EUR" ? "EUR" : "CHF";
+    state.price = null;
+    load({ facets:true });
+  });
 })();
 </script>

@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus, Inbox, Package, FileEdit, CircleSlash, Sparkles, Loader, CheckCircle2, ArrowRight, Activity as ActivityIcon, FolderTree, UserRound } from 'lucide-react';
+import { Plus, Inbox, Package, FileEdit, CircleSlash, Sparkles, Loader, CheckCircle2, ArrowRight, Activity as ActivityIcon, FolderTree, UserRound, ArrowLeftRight } from 'lucide-react';
 import { sb } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
 import { errorMessage } from '../lib/errors';
-import { formatDateTime, timeAgo } from '../lib/format';
+import { formatDate, formatDateTime, timeAgo } from '../lib/format';
 import type { Activity, DashboardStats, RequestOverview } from '../lib/types';
 import { EmptyState, ErrorState, PageHeader, PageLoader, RequestBadge } from '../ui/kit';
 
@@ -15,20 +15,26 @@ export function Dashboard() {
   const [activity, setActivity] = useState<Activity[]>([]);
   const [names, setNames] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
+  /** cambio EUR→CHF che il sito usa per i prezzi (aggiornato in automatico dalla BCE) */
+  const [rate, setRate] = useState<{ rate: number | null; date: string | null } | null>(null);
 
   const load = useCallback(async () => {
     setError(null);
-    const [s, r, a, u] = await Promise.all([
+    const [s, r, a, u, fx] = await Promise.all([
       sb().rpc('dashboard_stats'),
       sb().from('request_overview').select('*').order('created_at', { ascending: false }).limit(6),
       sb().from('activity_log').select('*').order('created_at', { ascending: false }).limit(12),
-      sb().from('admin_users').select('user_id, full_name, email')
+      sb().from('admin_users').select('user_id, full_name, email'),
+      sb().from('site_settings').select('value').eq('key', 'eur_chf').maybeSingle()
     ]);
     const err = s.error || r.error || a.error || u.error;
     if (err) { setError(errorMessage(err)); return; }
     setStats(s.data as DashboardStats);
     setRecent((r.data || []) as RequestOverview[]);
     setActivity((a.data || []) as Activity[]);
+    // il cambio è un'informazione accessoria: se non si legge, la dashboard resta utilizzabile
+    const v = (fx.data?.value || {}) as { rate?: number; date?: string };
+    setRate(fx.error ? null : { rate: Number(v.rate) || null, date: v.date || null });
     setNames(Object.fromEntries((u.data || []).map((x: { user_id: string; full_name: string; email: string }) => [x.user_id, x.full_name || x.email])));
   }, []);
 
@@ -63,6 +69,15 @@ export function Dashboard() {
         <Kpi to="/prodotti?stato=draft" icon={<FileEdit size={18} />} label="In bozza" value={stats.products_draft} />
         <Kpi to="/prodotti?disponibilita=unavailable" icon={<CircleSlash size={18} />} label="Non disponibili" value={stats.products_unavailable} />
       </section>
+
+      {rate && (
+        <p className="rate-note">
+          <ArrowLeftRight size={15} aria-hidden="true" />
+          {rate.rate
+            ? <span>Cambio usato sul sito per i prezzi in euro: <b>1 EUR = {rate.rate.toFixed(4)} CHF</b> (BCE{rate.date ? `, ${formatDate(rate.date)}` : ''}). Si aggiorna da solo ogni giorno.</span>
+            : <span>Il cambio BCE non è ancora stato scaricato: finché non arriva, i prezzi si vedono nella valuta del listino.</span>}
+        </p>
+      )}
 
       {stats.requests_total > 0 && <RequestsChart data={stats.requests_by_day} />}
 

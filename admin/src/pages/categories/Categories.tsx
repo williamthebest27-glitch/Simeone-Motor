@@ -4,8 +4,9 @@ import { Plus, FolderTree, Pencil, Trash2, ArrowUp, ArrowDown, ImagePlus, X, Cor
 import { sb, imageUrl } from '../../lib/supabase';
 import { errorMessage } from '../../lib/errors';
 import { slugify, SLUG_RE } from '../../lib/format';
-import type { Category, SpecField } from '../../lib/types';
+import type { Category, Lang, SpecField, TransLang, Translations } from '../../lib/types';
 import { EmptyState, ErrorState, Field, Menu, PageHeader, PageLoader, Spinner, Switch, Thumb } from '../../ui/kit';
+import { LangTabs, langHint } from '../../ui/langTabs';
 import { Modal, useConfirm } from '../../ui/dialog';
 import { useToast } from '../../ui/toast';
 import { prepareImage, validateImage } from '../products/productOps';
@@ -142,8 +143,26 @@ export function Categories() {
 /* ---------- creazione / modifica ---------- */
 interface FieldDraft extends SpecField { _k: string }
 
+const TRANS_LANGS: TransLang[] = ['de', 'fr', 'en'];
+
+/** Traduzioni da salvare: testi senza spazi superflui, chiavi vuote tolte (vuoto = italiano sul sito). */
+function cleanCategoryTranslations(t: Translations): Translations {
+  const out: Translations = {};
+  for (const l of TRANS_LANGS) {
+    const src: Record<string, unknown> = { ...(t[l] || {}) };
+    for (const k of ['name', 'description']) {
+      const v = String(src[k] ?? '').trim();
+      if (v) src[k] = v; else delete src[k];
+    }
+    if (Object.keys(src).length) out[l] = src;
+  }
+  return out;
+}
+
 function CategoryDialog({ category, open, all, onClose, onSaved }: { category: Category | null; open: boolean; all: Category[]; onClose: () => void; onSaved: () => void }) {
   const toast = useToast();
+  const [lang, setLang] = useState<Lang>('it');
+  const [translations, setTranslations] = useState<Translations>({});
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
   const [slugTouched, setSlugTouched] = useState(false);
@@ -166,16 +185,38 @@ function CategoryDialog({ category, open, all, onClose, onSaved }: { category: C
     setActive(category?.active ?? true);
     setFields((category?.spec_fields || []).map((f) => ({ ...f, _k: crypto.randomUUID() })));
     setImage({ path: category?.image_path || null, file: null, preview: imageUrl('category-images', category?.image_path) });
+    setTranslations(JSON.parse(JSON.stringify(category?.translations || {})));
+    setLang('it');
     setErrors({});
   }, [open, category]);
 
   const parents = all.filter((c) => !c.parent_id && c.id !== category?.id);
   const hasChildren = !!category && all.some((c) => c.parent_id === category.id);
 
+  /* testi per lingua: italiano nelle colonne, le altre in translations */
+  const tget = (k: 'name' | 'description', l: Lang = lang) =>
+    l === 'it' ? (k === 'name' ? name : description) : String(translations[l]?.[k] ?? '');
+  const tset = (k: 'name' | 'description', v: string) => {
+    if (lang === 'it') {
+      if (k === 'name') { setName(v); if (!slugTouched) setSlug(slugify(v)); } else setDescription(v);
+      return;
+    }
+    const l = lang;
+    setTranslations((t) => ({ ...t, [l]: { ...(t[l] || {}), [k]: v } }));
+  };
+  const missing = Object.fromEntries(TRANS_LANGS.map((l) => [l,
+    !String(translations[l]?.name ?? '').trim() || fields.some((f) => f.label.trim() && !(f.labels?.[l] || '').trim())
+  ])) as Partial<Record<Lang, boolean>>;
+  const errKey = (k: string, l: Lang = lang) => (l === 'it' ? k : `t:${l}:${k}`);
+
   async function save() {
     const e: Record<string, string> = {};
     if (!name.trim()) e.name = 'Il nome è obbligatorio.';
     if (!SLUG_RE.test(slug)) e.slug = 'Solo lettere minuscole, numeri e trattini.';
+    for (const l of TRANS_LANGS) {
+      if (tget('name', l).length > 120) e[errKey('name', l)] = `Massimo 120 caratteri (${l.toUpperCase()}).`;
+      if (tget('description', l).length > 2000) e[errKey('description', l)] = `Massimo 2000 caratteri (${l.toUpperCase()}).`;
+    }
     const keys = new Set<string>();
     fields.forEach((f) => {
       if (!f.label.trim()) e[`f:${f._k}`] = 'Etichetta obbligatoria';
@@ -184,7 +225,12 @@ function CategoryDialog({ category, open, all, onClose, onSaved }: { category: C
       keys.add(k);
     });
     setErrors(e);
-    if (Object.keys(e).length) return;
+    if (Object.keys(e).length) {
+      const first = Object.keys(e)[0];
+      if (first.startsWith('t:')) setLang(first.split(':')[1] as Lang);
+      else if (first === 'name' || first.startsWith('f:')) setLang('it');
+      return;
+    }
 
     setBusy(true);
     try {
@@ -198,7 +244,11 @@ function CategoryDialog({ category, open, all, onClose, onSaved }: { category: C
       }
       const payload = {
         name: name.trim(), slug, description: description.trim(), parent_id: parentId || null, active, image_path,
-        spec_fields: fields.map(({ _k: _x, ...f }) => ({ ...f, key: f.key || slugify(f.label).replace(/-/g, '_'), label: f.label.trim(), unit: f.unit.trim() })),
+        translations: cleanCategoryTranslations(translations),
+        spec_fields: fields.map(({ _k: _x, labels, ...f }) => {
+          const tl = Object.fromEntries(TRANS_LANGS.map((l) => [l, (labels?.[l] || '').trim()]).filter(([, v]) => v));
+          return { ...f, key: f.key || slugify(f.label).replace(/-/g, '_'), label: f.label.trim(), unit: f.unit.trim(), ...(Object.keys(tl).length ? { labels: tl } : {}) };
+        }),
         ...(category ? {} : { sort_order: (Math.max(0, ...all.filter((c) => (c.parent_id || '') === parentId).map((c) => c.sort_order)) + 10) })
       };
       const res = category
@@ -228,16 +278,22 @@ function CategoryDialog({ category, open, all, onClose, onSaved }: { category: C
         <button className="btn btn--primary" onClick={save} disabled={busy}>{busy && <Spinner size={15} />}{category ? 'Salva' : 'Crea categoria'}</button>
       </>}>
       <div className="stack">
+        <div className="lang-row">
+          <span className="muted small">{lang === 'it' ? 'Testi in italiano (lingua principale).' : langHint(lang)}</span>
+          <LangTabs value={lang} onChange={setLang} missing={missing} label="Lingua di nome, descrizione ed etichette" />
+        </div>
         <div className="grid-2-tight">
-          <Field label="Nome" htmlFor="c-name" required error={errors.name}>
-            <input id="c-name" className="input" value={name} maxLength={120} onChange={(e) => { setName(e.target.value); if (!slugTouched) setSlug(slugify(e.target.value)); }} />
+          <Field label="Nome" htmlFor="c-name" required={lang === 'it'} error={errors[errKey('name')]}>
+            <input id="c-name" className="input" value={tget('name')} maxLength={120} lang={lang} placeholder={lang === 'it' ? undefined : name}
+              onChange={(e) => tset('name', e.target.value)} />
           </Field>
-          <Field label="Slug" htmlFor="c-slug" required error={errors.slug} hint="Usato nei link del catalogo (?categoria=…).">
+          <Field label="Slug" htmlFor="c-slug" required error={errors.slug} hint="Uguale in tutte le lingue; usato nei link del catalogo (?categoria=…).">
             <input id="c-slug" className="input mono" value={slug} maxLength={120} onChange={(e) => { setSlugTouched(true); setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-')); }} onBlur={() => setSlug(slugify(slug))} />
           </Field>
         </div>
-        <Field label="Descrizione" htmlFor="c-desc" counter={[description.length, 2000]}>
-          <textarea id="c-desc" className="input" rows={3} value={description} maxLength={2000} onChange={(e) => setDescription(e.target.value)} />
+        <Field label="Descrizione" htmlFor="c-desc" error={errors[errKey('description')]} counter={[tget('description').length, 2000]}>
+          <textarea id="c-desc" className="input" rows={3} value={tget('description')} maxLength={2000} lang={lang}
+            placeholder={lang === 'it' ? undefined : description.slice(0, 140)} onChange={(e) => tset('description', e.target.value)} />
         </Field>
         <div className="grid-2-tight">
           <Field label="Categoria principale" htmlFor="c-parent" hint={hasChildren ? 'Ha già sottocategorie: resta una categoria principale.' : 'Lascia vuoto per una categoria principale.'}>
@@ -276,11 +332,16 @@ function CategoryDialog({ category, open, all, onClose, onSaved }: { category: C
           {fields.length > 0 && (
             <div className="table-wrap table-wrap--tight">
               <table className="table table--edit">
-                <thead><tr><th>Etichetta</th><th>Unità</th><th>Tipo</th><th>Valore</th><th>Filtro</th><th><span className="sr">Rimuovi</span></th></tr></thead>
+                <thead><tr><th>Etichetta{lang !== 'it' ? ` (${lang.toUpperCase()})` : ''}</th><th>Unità</th><th>Tipo</th><th>Valore</th><th>Filtro</th><th><span className="sr">Rimuovi</span></th></tr></thead>
                 <tbody>
                   {fields.map((f) => (
                     <tr key={f._k}>
-                      <td><input className={`input input--sm${errors[`f:${f._k}`] ? ' is-invalid' : ''}`} value={f.label} maxLength={60} placeholder="es. Diametro" onChange={(e) => upd(f._k, { label: e.target.value })} aria-label="Etichetta campo" title={errors[`f:${f._k}`]} />
+                      <td>{lang === 'it' ? (
+                        <input className={`input input--sm${errors[`f:${f._k}`] ? ' is-invalid' : ''}`} value={f.label} maxLength={60} placeholder="es. Diametro" onChange={(e) => upd(f._k, { label: e.target.value })} aria-label="Etichetta campo" title={errors[`f:${f._k}`]} />
+                      ) : (
+                        <input className="input input--sm" value={f.labels?.[lang] || ''} maxLength={60} placeholder={f.label} lang={lang}
+                          onChange={(e) => upd(f._k, { labels: { ...(f.labels || {}), [lang]: e.target.value } })} aria-label={`Etichetta campo (${lang.toUpperCase()})`} />
+                      )}
                         {f.key && <small className="mono muted">{f.key}</small>}</td>
                       <td><input className="input input--sm" value={f.unit} maxLength={10} placeholder="mm" onChange={(e) => upd(f._k, { unit: e.target.value })} aria-label="Unità" style={{ width: 70 }} /></td>
                       <td><select className="input input--sm select" value={f.type} onChange={(e) => upd(f._k, { type: e.target.value as 'text' | 'number' })} aria-label="Tipo"><option value="text">Testo</option><option value="number">Numero</option></select></td>

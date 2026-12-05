@@ -5,6 +5,10 @@
    più prodotti in una "richiesta" (salvata nel browser), compila
    i suoi dati e la invia. La richiesta arriva nel pannello /admin.
 
+   Lingua: quella della pagina (<html lang>), it/de/fr/en.
+   Con la richiesta partono lingua e valuta mostrata al cliente,
+   così l'email di conferma è nella sua lingua.
+
    API globale:
      SimeoneRichiesta.add({ productId, variantId, name, variantLabel, image, url, quantity })
      SimeoneRichiesta.open()
@@ -21,6 +25,125 @@
   var openedAt = Date.now();
   var lastFocus = null;
   var turnstileId = null;
+
+  var LANG = (document.documentElement.lang || "it").slice(0, 2).toLowerCase();
+  if (["it", "de", "fr", "en"].indexOf(LANG) < 0) LANG = "it";
+
+  var TXT = {
+    it: {
+      openAria: "Apri la tua richiesta", yourRequest: "La tua richiesta", noPayment: "Nessun pagamento online", close: "Chiudi",
+      empty: "Non hai ancora aggiunto prodotti.", browse: "Sfoglia il catalogo", yourData: "I tuoi dati",
+      name: "Nome e cognome *", email: "Email *", phone: "Telefono", message: "Messaggio",
+      messagePh: "Es. modello e anno dell’auto, misura attuale, domande sul montaggio…", hp: "Lascia vuoto",
+      consent: "Acconsento al trattamento dei miei dati per ricevere una risposta a questa richiesta. *",
+      send: "Invia la richiesta",
+      fine: "Ti rispondiamo con disponibilità e preventivo. Inviare la richiesta non è un ordine e non comporta alcun impegno.",
+      sizeTbd: "Misura da definire con l’officina", qty: "Quantità", remove: "Rimuovi {name}",
+      errEmpty: "Aggiungi almeno un prodotto alla richiesta.", errName: "Inserisci nome e cognome.",
+      errEmail: "Inserisci un indirizzo email valido.", errPhone: "Numero di telefono non valido.",
+      errPrivacy: "Serve il consenso al trattamento dei dati.", errMessage: "Il messaggio è troppo lungo.",
+      errTurnstile: "Completa la verifica anti-spam.", errTurnstileFail: "Verifica anti-spam non superata: riprova.",
+      errTooFast: "Invio troppo rapido: attendi qualche secondo e riprova.",
+      errRate: "Hai già inviato diverse richieste: riprova tra un’ora o chiamaci.",
+      errProduct: "Uno dei prodotti non è più disponibile: aggiorna la pagina e riprova.",
+      errVariant: "Una delle misure scelte non è più disponibile: aggiorna la pagina e riprova.",
+      errItems: "Elenco prodotti non valido.", errGeneric: "Invio non riuscito, riprova.",
+      errNetwork: "Connessione non riuscita: controlla la rete e riprova.",
+      maxItems: "Puoi richiedere al massimo {n} prodotti per volta.", added: "Aggiunto alla richiesta: {name}"
+    },
+    de: {
+      openAria: "Ihre Anfrage öffnen", yourRequest: "Ihre Anfrage", noPayment: "Keine Online-Zahlung", close: "Schliessen",
+      empty: "Sie haben noch keine Produkte hinzugefügt.", browse: "Katalog durchsuchen", yourData: "Ihre Angaben",
+      name: "Vor- und Nachname *", email: "E-Mail *", phone: "Telefon", message: "Nachricht",
+      messagePh: "z. B. Modell und Baujahr des Autos, aktuelle Grösse, Fragen zur Montage…", hp: "Leer lassen",
+      consent: "Ich stimme der Verarbeitung meiner Daten zu, um eine Antwort auf diese Anfrage zu erhalten. *",
+      send: "Anfrage senden",
+      fine: "Wir antworten mit Verfügbarkeit und Angebot. Die Anfrage ist keine Bestellung und unverbindlich.",
+      sizeTbd: "Grösse mit der Werkstatt abzuklären", qty: "Menge", remove: "{name} entfernen",
+      errEmpty: "Fügen Sie der Anfrage mindestens ein Produkt hinzu.", errName: "Bitte geben Sie Vor- und Nachnamen ein.",
+      errEmail: "Bitte geben Sie eine gültige E-Mail-Adresse ein.", errPhone: "Ungültige Telefonnummer.",
+      errPrivacy: "Die Einwilligung zur Datenverarbeitung ist erforderlich.", errMessage: "Die Nachricht ist zu lang.",
+      errTurnstile: "Bitte schliessen Sie die Spam-Prüfung ab.", errTurnstileFail: "Spam-Prüfung nicht bestanden: Bitte erneut versuchen.",
+      errTooFast: "Zu schnell gesendet: Bitte warten Sie einige Sekunden und versuchen Sie es erneut.",
+      errRate: "Sie haben bereits mehrere Anfragen gesendet: Versuchen Sie es in einer Stunde erneut oder rufen Sie uns an.",
+      errProduct: "Eines der Produkte ist nicht mehr verfügbar: Laden Sie die Seite neu und versuchen Sie es erneut.",
+      errVariant: "Eine der gewählten Grössen ist nicht mehr verfügbar: Laden Sie die Seite neu und versuchen Sie es erneut.",
+      errItems: "Ungültige Produktliste.", errGeneric: "Senden fehlgeschlagen, bitte erneut versuchen.",
+      errNetwork: "Verbindung fehlgeschlagen: Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.",
+      maxItems: "Sie können höchstens {n} Produkte auf einmal anfragen.", added: "Zur Anfrage hinzugefügt: {name}"
+    },
+    fr: {
+      openAria: "Ouvrir votre demande", yourRequest: "Votre demande", noPayment: "Aucun paiement en ligne", close: "Fermer",
+      empty: "Vous n’avez encore ajouté aucun produit.", browse: "Parcourir le catalogue", yourData: "Vos coordonnées",
+      name: "Nom et prénom *", email: "E-mail *", phone: "Téléphone", message: "Message",
+      messagePh: "Ex. modèle et année de la voiture, taille actuelle, questions sur le montage…", hp: "Laisser vide",
+      consent: "J’accepte le traitement de mes données afin de recevoir une réponse à cette demande. *",
+      send: "Envoyer la demande",
+      fine: "Nous vous répondons avec la disponibilité et un devis. Envoyer la demande n’est pas une commande et ne vous engage à rien.",
+      sizeTbd: "Taille à définir avec l’atelier", qty: "Quantité", remove: "Retirer {name}",
+      errEmpty: "Ajoutez au moins un produit à la demande.", errName: "Indiquez votre nom et prénom.",
+      errEmail: "Indiquez une adresse e-mail valide.", errPhone: "Numéro de téléphone non valide.",
+      errPrivacy: "Le consentement au traitement des données est nécessaire.", errMessage: "Le message est trop long.",
+      errTurnstile: "Veuillez compléter la vérification anti-spam.", errTurnstileFail: "Vérification anti-spam échouée : réessayez.",
+      errTooFast: "Envoi trop rapide : attendez quelques secondes et réessayez.",
+      errRate: "Vous avez déjà envoyé plusieurs demandes : réessayez dans une heure ou appelez-nous.",
+      errProduct: "L’un des produits n’est plus disponible : actualisez la page et réessayez.",
+      errVariant: "L’une des tailles choisies n’est plus disponible : actualisez la page et réessayez.",
+      errItems: "Liste de produits non valide.", errGeneric: "Échec de l’envoi, réessayez.",
+      errNetwork: "Connexion impossible : vérifiez le réseau et réessayez.",
+      maxItems: "Vous pouvez demander au maximum {n} produits à la fois.", added: "Ajouté à la demande : {name}"
+    },
+    en: {
+      openAria: "Open your request", yourRequest: "Your request", noPayment: "No online payment", close: "Close",
+      empty: "You haven’t added any products yet.", browse: "Browse the catalogue", yourData: "Your details",
+      name: "Full name *", email: "Email *", phone: "Phone", message: "Message",
+      messagePh: "E.g. car model and year, current size, fitting questions…", hp: "Leave empty",
+      consent: "I consent to the processing of my data in order to receive a reply to this request. *",
+      send: "Send request",
+      fine: "We reply with availability and a quote. Sending the request is not an order and involves no commitment.",
+      sizeTbd: "Size to be agreed with the workshop", qty: "Quantity", remove: "Remove {name}",
+      errEmpty: "Add at least one product to the request.", errName: "Please enter your full name.",
+      errEmail: "Please enter a valid email address.", errPhone: "Invalid phone number.",
+      errPrivacy: "Consent to data processing is required.", errMessage: "The message is too long.",
+      errTurnstile: "Please complete the anti-spam check.", errTurnstileFail: "Anti-spam check failed: please try again.",
+      errTooFast: "Sent too quickly: wait a few seconds and try again.",
+      errRate: "You have already sent several requests: try again in an hour or call us.",
+      errProduct: "One of the products is no longer available: refresh the page and try again.",
+      errVariant: "One of the chosen sizes is no longer available: refresh the page and try again.",
+      errItems: "Invalid product list.", errGeneric: "Sending failed, please try again.",
+      errNetwork: "Connection failed: check your network and try again.",
+      maxItems: "You can request at most {n} products at a time.", added: "Added to request: {name}"
+    }
+  };
+  function t(k, vars) {
+    var s = TXT[LANG][k] || TXT.it[k] || k;
+    return s.replace(/\{(\w+)\}/g, function (m, v) { return vars && vars[v] != null ? vars[v] : m; });
+  }
+
+  /* errori del server ("code") → messaggio nella lingua della pagina */
+  var FIELD_ERR = { nome: "errName", email: "errEmail", telefono: "errPhone", privacy: "errPrivacy", messaggio: "errMessage", items: "errItems" };
+  var CODE_ERR = {
+    too_fast: "errTooFast", turnstile: "errTurnstileFail", rate_limit: "errRate", rejected: "errGeneric",
+    product_not_available: "errProduct", variant_not_available: "errVariant",
+    quantity_invalid: "errItems", items_invalid: "errItems"
+  };
+  function serverMessage(body) {
+    var field = body && body.field ? String(body.field).split(".")[0] : "";
+    if (body && body.code === "invalid" && FIELD_ERR[field]) return t(FIELD_ERR[field]);
+    if (body && CODE_ERR[body.code]) return t(CODE_ERR[body.code]);
+    return LANG === "it" && body && body.error ? body.error : t("errGeneric");
+  }
+
+  /* valuta mostrata al cliente: scelta esplicita o quella decisa dalla pagina */
+  var currency = null;
+  function readCurrencyCookie() {
+    var m = document.cookie.match(/(?:^|; )sm_valuta=(CHF|EUR)(?:;|$)/);
+    return m ? m[1] : null;
+  }
+  if (window.__smCurrency && window.__smCurrency.then) {
+    window.__smCurrency.then(function (c) { currency = c === "EUR" ? "EUR" : "CHF"; }, function () {});
+  }
+  window.addEventListener("sm:valuta", function (e) { currency = e.detail === "EUR" ? "EUR" : "CHF"; });
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -43,35 +166,35 @@
   var root = document.createElement("div");
   root.className = "smr";
   root.innerHTML =
-    '<button class="smr-fab" type="button" data-richiesta-apri aria-label="Apri la tua richiesta" hidden>' +
+    '<button class="smr-fab" type="button" data-richiesta-apri aria-label="' + esc(t("openAria")) + '" hidden>' +
       '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8l1 3h3v13H4V7h3l1-3Z"/><path d="M9 12h6M9 16h4"/></svg>' +
-      '<span>La tua richiesta</span><b data-richiesta-count>0</b>' +
+      '<span>' + esc(t("yourRequest")) + '</span><b data-richiesta-count>0</b>' +
     '</button>' +
     '<div class="smr-scrim" data-smr-close></div>' +
     '<aside class="smr-panel" role="dialog" aria-modal="true" aria-labelledby="smr-title">' +
       '<header class="smr-head">' +
-        '<div><p class="smr-eyebrow">Nessun pagamento online</p><h2 id="smr-title">La tua richiesta</h2></div>' +
-        '<button class="smr-x" type="button" data-smr-close aria-label="Chiudi"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>' +
+        '<div><p class="smr-eyebrow">' + esc(t("noPayment")) + '</p><h2 id="smr-title">' + esc(t("yourRequest")) + '</h2></div>' +
+        '<button class="smr-x" type="button" data-smr-close aria-label="' + esc(t("close")) + '"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>' +
       '</header>' +
       '<div class="smr-body">' +
         '<ul class="smr-list" id="smr-list"></ul>' +
-        '<div class="smr-empty" id="smr-empty"><p>Non hai ancora aggiunto prodotti.</p><a href="/#afs-catalog" class="smr-link" data-smr-close>Sfoglia il catalogo</a></div>' +
+        '<div class="smr-empty" id="smr-empty"><p>' + esc(t("empty")) + '</p><a href="/' + LANG + '#afs-catalog" class="smr-link" data-smr-close>' + esc(t("browse")) + '</a></div>' +
         '<form class="smr-form" id="smr-form" novalidate>' +
-          '<h3>I tuoi dati</h3>' +
-          '<label class="smr-field"><span>Nome e cognome *</span><input name="nome" autocomplete="name" required maxlength="120"></label>' +
+          '<h3>' + esc(t("yourData")) + '</h3>' +
+          '<label class="smr-field"><span>' + esc(t("name")) + '</span><input name="nome" autocomplete="name" required maxlength="120"></label>' +
           '<div class="smr-row">' +
-            '<label class="smr-field"><span>Email *</span><input name="email" type="email" autocomplete="email" required maxlength="254"></label>' +
-            '<label class="smr-field"><span>Telefono</span><input name="telefono" type="tel" autocomplete="tel" maxlength="40"></label>' +
+            '<label class="smr-field"><span>' + esc(t("email")) + '</span><input name="email" type="email" autocomplete="email" required maxlength="254"></label>' +
+            '<label class="smr-field"><span>' + esc(t("phone")) + '</span><input name="telefono" type="tel" autocomplete="tel" maxlength="40"></label>' +
           '</div>' +
-          '<label class="smr-field"><span>Messaggio</span><textarea name="messaggio" rows="4" maxlength="5000" placeholder="Es. modello e anno dell\'auto, misura attuale, domande sul montaggio…"></textarea></label>' +
-          '<label class="smr-hp" aria-hidden="true">Lascia vuoto<input name="sito_web" tabindex="-1" autocomplete="off"></label>' +
-          '<label class="smr-check"><input type="checkbox" name="privacy" required><span>Acconsento al trattamento dei miei dati per ricevere una risposta a questa richiesta. *</span></label>' +
+          '<label class="smr-field"><span>' + esc(t("message")) + '</span><textarea name="messaggio" rows="4" maxlength="5000" placeholder="' + esc(t("messagePh")) + '"></textarea></label>' +
+          '<label class="smr-hp" aria-hidden="true">' + esc(t("hp")) + '<input name="sito_web" tabindex="-1" autocomplete="off"></label>' +
+          '<label class="smr-check"><input type="checkbox" name="privacy" required><span>' + esc(t("consent")) + '</span></label>' +
           '<div class="smr-turnstile" id="smr-turnstile"></div>' +
           '<p class="smr-error" id="smr-error" role="alert" hidden></p>' +
-          '<button class="smr-send" type="submit">Invia la richiesta' +
+          '<button class="smr-send" type="submit">' + esc(t("send")) +
             '<svg width="17" height="14" viewBox="0 0 17 14" fill="none" aria-hidden="true"><path d="M1 7h14M10 1.5 15.5 7 10 12.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
           '</button>' +
-          '<p class="smr-fine">Ti rispondiamo con disponibilità e preventivo. Inviare la richiesta non è un ordine e non comporta alcun impegno.</p>' +
+          '<p class="smr-fine">' + esc(t("fine")) + '</p>' +
         '</form>' +
       '</div>' +
     '</aside>' +
@@ -139,9 +262,9 @@
       return '<li class="smr-item">' +
         '<a class="smr-item__img" href="' + esc(it.url || "#") + '">' + (it.image ? '<img src="' + esc(it.image) + '" alt="" loading="lazy">' : '<span></span>') + '</a>' +
         '<div class="smr-item__txt"><a href="' + esc(it.url || "#") + '"><b>' + esc(it.name) + '</b></a>' +
-          '<small>' + (it.variantLabel ? esc(it.variantLabel) : "Misura da definire con l'officina") + '</small></div>' +
-        '<label class="smr-item__qty"><span class="smr-sr">Quantità</span><input type="number" min="1" max="99" value="' + (it.quantity || 1) + '" data-smr-qty="' + i + '" inputmode="numeric"></label>' +
-        '<button class="smr-item__rm" type="button" data-smr-remove="' + i + '" aria-label="Rimuovi ' + esc(it.name) + '"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>' +
+          '<small>' + esc(it.variantLabel || t("sizeTbd")) + '</small></div>' +
+        '<label class="smr-item__qty"><span class="smr-sr">' + esc(t("qty")) + '</span><input type="number" min="1" max="99" value="' + (it.quantity || 1) + '" data-smr-qty="' + i + '" inputmode="numeric"></label>' +
+        '<button class="smr-item__rm" type="button" data-smr-remove="' + i + '" aria-label="' + esc(t("remove", { name: it.name })) + '"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>' +
       '</li>';
     }).join("");
   }
@@ -186,7 +309,7 @@
     var holder = root.querySelector("#smr-turnstile");
     function render() {
       if (!window.turnstile) return;
-      turnstileId = window.turnstile.render(holder, { sitekey: key, theme: "dark", language: "it" });
+      turnstileId = window.turnstile.render(holder, { sitekey: key, theme: "dark", language: LANG });
     }
     if (window.turnstile) render();
     else {
@@ -213,7 +336,7 @@
     form.querySelectorAll("[aria-invalid]").forEach(function (el) { el.removeAttribute("aria-invalid"); });
 
     var items = load();
-    if (!items.length) return showError("Aggiungi almeno un prodotto alla richiesta.");
+    if (!items.length) return showError(t("errEmpty"));
     var fd = new FormData(form);
     var data = {
       nome: String(fd.get("nome") || "").trim(),
@@ -223,16 +346,19 @@
       privacy: fd.get("privacy") === "on",
       sito_web: String(fd.get("sito_web") || ""),
       pagina: location.href,
+      lingua: LANG,
       t: openedAt,
       items: items.map(function (i) { return { product_id: i.productId, variant_id: i.variantId || null, quantity: i.quantity || 1 }; })
     };
-    if (data.nome.length < 2) return showError("Inserisci nome e cognome.", "nome");
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(data.email)) return showError("Inserisci un indirizzo email valido.", "email");
-    if (data.telefono && !/^[+0-9 ()./-]{6,40}$/.test(data.telefono)) return showError("Numero di telefono non valido.", "telefono");
-    if (!data.privacy) return showError("Serve il consenso al trattamento dei dati.", "privacy");
+    var cur = readCurrencyCookie() || currency;
+    if (cur) data.valuta = cur;   // senza: il server usa la stessa regola della pagina (paese)
+    if (data.nome.length < 2) return showError(t("errName"), "nome");
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(data.email)) return showError(t("errEmail"), "email");
+    if (data.telefono && !/^[+0-9 ()./-]{6,40}$/.test(data.telefono)) return showError(t("errPhone"), "telefono");
+    if (!data.privacy) return showError(t("errPrivacy"), "privacy");
     if (siteKey()) {
       data.turnstile = window.turnstile && turnstileId !== null ? window.turnstile.getResponse(turnstileId) : "";
-      if (!data.turnstile) return showError("Completa la verifica anti-spam.");
+      if (!data.turnstile) return showError(t("errTurnstile"));
     }
 
     var btn = form.querySelector(".smr-send");
@@ -245,12 +371,12 @@
     }).then(function (res) {
       return res.json().catch(function () { return {}; }).then(function (body) { return { ok: res.ok, body: body }; });
     }).then(function (r) {
-      if (!r.ok) throw { message: r.body.error || "Invio non riuscito, riprova.", field: r.body.field };
+      if (!r.ok) throw { message: serverMessage(r.body), field: r.body.field };
       try { localStorage.removeItem(KEY); } catch (e2) {}
-      location.href = "/richiesta-inviata?n=" + encodeURIComponent(r.body.numero);
+      location.href = "/" + LANG + "/richiesta-inviata?n=" + encodeURIComponent(r.body.numero);
     }).catch(function (err) {
       var field = err && err.field ? String(err.field).split(".")[0] : null;
-      showError((err && err.message) || "Connessione non riuscita: controlla la rete e riprova.", field && field !== "items" ? field : null);
+      showError((err && err.message) || t("errNetwork"), field && field !== "items" ? field : null);
       if (window.turnstile && turnstileId !== null) window.turnstile.reset(turnstileId);
     }).then(function () {
       btn.disabled = false;
@@ -266,14 +392,14 @@
     var same = items.find(function (i) { return i.productId === item.productId && (i.variantId || null) === (item.variantId || null); });
     if (same) same.quantity = Math.min(99, (same.quantity || 1) + q);
     else {
-      if (items.length >= MAX_ITEMS) { toast("Puoi richiedere al massimo " + MAX_ITEMS + " prodotti per volta."); return; }
+      if (items.length >= MAX_ITEMS) { toast(t("maxItems", { n: MAX_ITEMS })); return; }
       items.push({
         productId: item.productId, variantId: item.variantId || null, name: item.name,
         variantLabel: item.variantLabel || "", image: item.image || "", url: item.url || "", quantity: q
       });
     }
     save(items);
-    toast("Aggiunto alla richiesta: " + item.name);
+    toast(t("added", { name: item.name }));
   }
 
   window.SimeoneRichiesta = { add: add, open: open, close: close, count: function () { return load().length; } };

@@ -285,7 +285,7 @@ const head = `<!doctype html>
 <meta property="og:image" content="https://simeone-motor.vercel.app/img/hero-porsche-og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<link rel="preload" as="image" href="img/hero-porsche.webp" imagesrcset="img/hero-porsche-m.webp 1000w, img/hero-porsche.webp 1774w" imagesizes="(max-width:700px) 122vw, (max-width:1099px) 128vw, 86vw" fetchpriority="high">
+<link rel="preload" as="image" href="/img/hero-porsche.webp" imagesrcset="/img/hero-porsche-m.webp 1000w, /img/hero-porsche.webp 1774w" imagesizes="(max-width:700px) 122vw, (max-width:1099px) 128vw, 86vw" fetchpriority="high">
 <link rel="icon" type="image/png" sizes="64x64" href="/img/favicon-64.png">
 <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -300,6 +300,58 @@ const head = `<!doctype html>
      per frame. Lo scroll nativo del browser è immediato e fluido.
      Interruttore previsto dallo snippet stesso. */
   window.__afLenisOff = true;
+</script>
+<script>
+  /* Lingua e valuta del visitatore.
+     • window.__smCurrency: Promise con "CHF" o "EUR". Prima la scelta
+       esplicita (cookie sm_valuta), poi il paese da cui si collega
+       (/api/geo, memorizzato per la sessione); senza risposta CHF.
+     • click su [data-set-lang]: ricorda la lingua scelta (cookie sm_lang),
+       il link porta poi alla pagina in quella lingua.
+     • click su [data-sm-cur]: ricorda la valuta e avvisa il catalogo
+       con l'evento "sm:valuta", senza ricaricare la pagina. */
+  (function(){
+    var YEAR = 31536000;
+    function setCookie(k, v){ document.cookie = k + "=" + v + "; path=/; max-age=" + YEAR + "; samesite=lax"; }
+    function norm(c){ return c === "EUR" ? "EUR" : "CHF"; }
+    var m = document.cookie.match(/(?:^|; )sm_valuta=(CHF|EUR)(?:;|$)/), p;
+    if (m) p = Promise.resolve(m[1]);
+    else {
+      var s = null;
+      try { s = sessionStorage.getItem("sm_geo_cur"); } catch (e) {}
+      p = (s === "CHF" || s === "EUR") ? Promise.resolve(s)
+        : fetch("/api/geo", { credentials: "same-origin" })
+            .then(function(r){ return r.ok ? r.json() : null; })
+            .then(function(j){
+              var c = norm(j && j.currency);
+              try { sessionStorage.setItem("sm_geo_cur", c); } catch (e) {}
+              return c;
+            })
+            .catch(function(){ return "CHF"; });
+    }
+    window.__smCurrency = p;
+    function paint(c){
+      var bs = document.querySelectorAll("[data-sm-cur]");
+      for (var i = 0; i < bs.length; i++) bs[i].setAttribute("aria-pressed", bs[i].getAttribute("data-sm-cur") === c ? "true" : "false");
+    }
+    p.then(function(c){
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function(){ paint(c); });
+      else paint(c);
+    });
+    document.addEventListener("click", function(e){
+      var t = e.target && e.target.closest ? e.target : null;
+      if (!t) return;
+      var a = t.closest("[data-set-lang]");
+      if (a) { setCookie("sm_lang", a.getAttribute("data-set-lang")); return; }
+      var b = t.closest("[data-sm-cur]");
+      if (!b) return;
+      var c = norm(b.getAttribute("data-sm-cur"));
+      setCookie("sm_valuta", c);
+      window.__smCurrency = Promise.resolve(c);
+      paint(c);
+      window.dispatchEvent(new CustomEvent("sm:valuta", { detail: c }));
+    });
+  })();
 </script>
 <style>
   html{ scroll-behavior:smooth; }

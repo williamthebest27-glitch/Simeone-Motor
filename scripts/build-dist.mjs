@@ -2,14 +2,21 @@
 /* ============================================================
    Build per Vercel → dist/
      • pannello /admin (Vite + React)  → dist/admin
-     • pagina principale index.html (già generata da _build/build.js
-       e versionata), immagini, video e file in pubblico/
+     • home in 4 lingue → dist/{it,de,fr,en}/index.html, ricavate da
+       index.html (generato da _build/build.js e versionato) con le
+       traduzioni in _build/lingue/
+     • pagine semplici per lingua (pubblico/lingue/*.html)
+     • immagini, video e gli altri file in pubblico/
    Le funzioni in api/ le compila Vercel a parte.
    ============================================================ */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
+import { localizzaHome, paginaLingua } from './lib/pagina-lingue.mjs';
+import * as homeDict from '../_build/lingue/home.mjs';
+import { PAGINE } from '../_build/lingue/pagine.mjs';
+import { LANGS } from '../api/_lib/i18n.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(ROOT, 'dist');
@@ -25,10 +32,41 @@ const copy = (from, to = from) => {
   if (!fs.existsSync(src)) throw new Error(`manca ${from}`);
   fs.cpSync(src, path.join(DIST, to), { recursive: true });
 };
-copy('index.html');
 copy('img');
 copy('video');
-for (const f of fs.readdirSync(path.join(ROOT, 'pubblico'))) copy(path.join('pubblico', f), f);
+for (const f of fs.readdirSync(path.join(ROOT, 'pubblico'))) {
+  if (f === 'lingue') continue;
+  copy(path.join('pubblico', f), f);
+}
+
+/* Home in quattro lingue: dist/{it,de,fr,en}/index.html.
+   Nessun dist/index.html: "/" passa da /api/geo, che manda il
+   visitatore alla lingua scelta o a quella del browser. */
+const origin = (process.env.SITE_URL || 'https://simeone-motor.vercel.app').replace(/\/+$/, '');
+const home = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const mancanti = [];
+for (const lang of LANGS) {
+  const { html, missing } = localizzaHome(home, lang, homeDict, { origin, langs: LANGS });
+  missing.forEach(m => mancanti.push(`${lang}: ${m}`));
+  fs.mkdirSync(path.join(DIST, lang), { recursive: true });
+  fs.writeFileSync(path.join(DIST, lang, 'index.html'), html);
+}
+
+/* Pagine semplici per lingua: pubblico/lingue/nome.html → dist/{lingua}/nome.html */
+for (const file of fs.readdirSync(path.join(ROOT, 'pubblico', 'lingue'))) {
+  const name = path.basename(file, '.html');
+  const tpl = fs.readFileSync(path.join(ROOT, 'pubblico', 'lingue', file), 'utf8');
+  for (const lang of LANGS) {
+    const { html, missing } = paginaLingua(tpl, lang, PAGINE[name] || {});
+    missing.forEach(m => mancanti.push(`${lang} ${name}: ${m}`));
+    fs.writeFileSync(path.join(DIST, lang, file), html);
+  }
+}
+if (mancanti.length) {
+  console.error('✗ traduzioni mancanti (aggiungile in _build/lingue/*.mjs):\n  ' + mancanti.join('\n  '));
+  process.exit(1);
+}
+console.log(`✓ home e conferma in ${LANGS.join(', ')} → dist/{lingua}/`);
 
 const size = dir => fs.readdirSync(dir, { withFileTypes: true })
   .reduce((s, e) => s + (e.isDirectory() ? size(path.join(dir, e.name)) : fs.statSync(path.join(dir, e.name)).size), 0);

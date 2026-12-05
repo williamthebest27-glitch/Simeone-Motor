@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Plus, Trash2, Search } from 'lucide-react';
 import { AVAILABILITY } from '../../lib/format';
-import type { Availability, SpecField } from '../../lib/types';
+import type { Availability, SpecField, Translations } from '../../lib/types';
 import { Switch } from '../../ui/kit';
 
 export interface VariantDraft {
@@ -15,6 +15,10 @@ export interface VariantDraft {
   availability: Availability;
   quantity: string;
   active: boolean;
+  /** etichetta e attributi tradotti (dall'import); validi finché la variante non cambia */
+  translations?: Translations;
+  /** etichetta e attributi al caricamento, per capire se la variante è stata modificata */
+  origin?: string;
 }
 
 /** Etichetta leggibile della variante, costruita dai campi tecnici. */

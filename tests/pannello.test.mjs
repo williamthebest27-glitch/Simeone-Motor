@@ -76,7 +76,8 @@ after(async () => {
 
 /* ---------------- sicurezza: ruolo anonimo ---------------- */
 test('anon: nessuna lettura diretta delle tabelle', async () => {
-  for (const t of ['products', 'product_variants', 'categories', 'requests', 'request_items', 'admin_users', 'activity_log', 'product_overview']) {
+  for (const t of ['products', 'product_variants', 'categories', 'requests', 'request_items', 'admin_users', 'activity_log', 'product_overview',
+    'vehicles', 'product_fitments', 'fitment_texts', 'site_settings']) {
     const { data, error } = await anon.from(t).select('*').limit(1);
     assert.ok(error || (data && data.length === 0), `anon legge ${t}`);
   }
@@ -102,6 +103,12 @@ test('utente autenticato non admin: nessun dato e nessuna scrittura', async () =
   assert.equal(p.data?.length || 0, 0);
   const r = await outsider.from('requests').select('id').limit(5);
   assert.equal(r.data?.length || 0, 0);
+  for (const t of ['vehicles', 'product_fitments', 'site_settings']) {
+    const x = await outsider.from(t).select('*').limit(1);
+    assert.equal(x.data?.length || 0, 0, `utente non admin legge ${t}`);
+  }
+  const fx = await outsider.from('product_fitments').delete().neq('vehicle_id', 0).select();
+  assert.equal(fx.data?.length || 0, 0, 'utente non admin non elimina compatibilità');
   const ins = await outsider.from('categories').insert({ name: 'Hack', slug: `hack-${RUN}` });
   assert.ok(ins.error);
   const up = await outsider.storage.from('product-images').upload(`hack-${RUN}.png`, new Blob(['x'], { type: 'image/png' }));
@@ -151,36 +158,113 @@ test('admin: categoria, prodotto, varianti, immagine, pubblicazione e visibilit�
   const bad = await admin.storage.from('product-images').upload(`${prod.data.id}/x.txt`, new Blob(['ciao'], { type: 'text/plain' }));
   assert.ok(bad.error, 'formato non immagine rifiutato dallo storage');
 
-  let cat1 = await api('/api/catalogo');
-  assert.ok(!cat1.body.products.some((p) => p.id === prod.data.id), 'la bozza non è pubblica');
-  assert.equal((await fetch(`${SITE}/prodotti/prodotto-test-${RUN}`)).status, 404);
+  // catalogo paginato: si filtra sulla categoria di prova; gli indirizzi sono per lingua
+  const testItems = async () => (await api(`/api/catalogo?cat=test-${RUN}&per=48`)).body.items;
+  const pageUrl = (lang, seg) => `${SITE}/${lang}/${seg}/prodotto-test-${RUN}`;
+  assert.ok(!(await testItems()).some((p) => p.id === prod.data.id), 'la bozza non è pubblica');
+  assert.equal((await fetch(pageUrl('it', 'prodotti'))).status, 404);
 
   const pub = await admin.from('products').update({ status: 'published' }).eq('id', prod.data.id);
   assert.ifError(pub.error);
-  cat1 = await api('/api/catalogo');
-  const pp = cat1.body.products.find((p) => p.id === prod.data.id);
+  const pp = (await testItems()).find((p) => p.id === prod.data.id);
   assert.ok(pp, 'pubblicato → nel catalogo');
   assert.deepEqual([pp.price.from, pp.price.to, pp.variants.length], [110, 130, 2]);
   assert.ok(!JSON.stringify(pp).includes('cost'), 'prezzo d\'acquisto mai esposto');
-  const page = await fetch(`${SITE}/prodotti/prodotto-test-${RUN}`);
+  const page = await fetch(pageUrl('it', 'prodotti'));
   assert.equal(page.status, 200);
   const html = await page.text();
   assert.match(html, /application\/ld\+json/);
   assert.match(html, new RegExp(`Prodotto test ${RUN}`));
+  // stessa scheda in tedesco; il vecchio indirizzo senza lingua porta alla pagina italiana
+  const de = await fetch(pageUrl('de', 'produkte'));
+  assert.equal(de.status, 200);
+  assert.match(await de.text(), /<html lang="de"/);
+  const old = await fetch(`${SITE}/prodotti/prodotto-test-${RUN}`, { redirect: 'manual' });
+  assert.ok([301, 308].includes(old.status), 'vecchio indirizzo reindirizzato');
+  assert.equal(new URL(old.headers.get('location'), SITE).pathname, `/it/prodotti/prodotto-test-${RUN}`);
 
   await admin.from('products').update({ price_visible: false }).eq('id', prod.data.id);
-  const hidden = (await api('/api/catalogo')).body.products.find((p) => p.id === prod.data.id);
+  const hidden = (await testItems()).find((p) => p.id === prod.data.id);
   assert.equal(hidden.price.visible, false);
   assert.ok(hidden.variants.every((x) => x.price === null), 'prezzo nascosto anche sulle varianti');
 
   await admin.from('categories').update({ active: false }).eq('id', cat.data.id);
-  assert.ok(!(await api('/api/catalogo')).body.products.some((p) => p.id === prod.data.id), 'categoria inattiva → prodotti nascosti');
+  assert.ok(!(await testItems()).some((p) => p.id === prod.data.id), 'categoria inattiva → prodotti nascosti');
 
   const delCat = await admin.from('categories').delete().eq('id', cat.data.id);
   assert.equal(delCat.error?.code, '23503', 'categoria con prodotti non eliminabile');
 
   const log = await admin.from('activity_log').select('summary').eq('entity_id', prod.data.id);
   assert.ok(log.data.some((l) => /pubblicato/i.test(l.summary)), 'attività registrata');
+});
+
+/* ---------------- lingue, compatibilità veicoli e cambio ---------------- */
+test('admin: traduzioni salvate dal pannello compaiono sul sito nella lingua giusta', async () => {
+  const cat = await admin.from('categories').insert({
+    name: `Lingue ${RUN}`, slug: `lingue-${RUN}`,
+    translations: { de: { name: `Sprachen ${RUN}` } },
+    spec_fields: [{ key: 'diametro', label: 'Diametro', labels: { de: 'Durchmesser' }, unit: '"', type: 'number', scope: 'variant', filterable: true }]
+  }).select().single();
+  assert.ifError(cat.error);
+  created.categories.push(cat.data.id);
+
+  const prod = await admin.from('products').insert({
+    category_id: cat.data.id, name: `Cerchio prova ${RUN}`, slug: `cerchio-prova-${RUN}`, price: 200, currency: 'EUR', status: 'published',
+    short_description: 'Descrizione italiana',
+    translations: { de: { name: `Testfelge ${RUN}`, short_description: 'Deutsche Beschreibung' } }
+  }).select().single();
+  assert.ifError(prod.error);
+  created.products.push(prod.data.id);
+
+  const list = async (lang, valuta) => (await api(`/api/catalogo?cat=lingue-${RUN}&lang=${lang}&valuta=${valuta}`)).body;
+  const de = await list('de', 'EUR');
+  const item = de.items.find((p) => p.id === prod.data.id);
+  assert.equal(item?.name, `Testfelge ${RUN}`, 'nome tedesco nel catalogo');
+  assert.equal(item.short, 'Deutsche Beschreibung');
+  assert.equal(item.categoryName, `Sprachen ${RUN}`, 'nome categoria tedesco');
+  assert.deepEqual([item.price.from, item.price.currency], [200, 'EUR'], 'listino EUR mostrato in EUR');
+  // francese senza traduzione: testo italiano, mai vuoto
+  const fr = (await list('fr', 'EUR')).items.find((p) => p.id === prod.data.id);
+  assert.equal(fr?.name, `Cerchio prova ${RUN}`);
+  // in CHF col cambio BCE salvato, arrotondato ai 5 centesimi
+  const chf = await list('it', 'CHF');
+  const ichf = chf.items.find((p) => p.id === prod.data.id);
+  if (chf.rate) {
+    assert.equal(ichf.price.currency, 'CHF');
+    assert.equal(ichf.price.from, Math.round(200 * chf.rate.eurChf * 20) / 20);
+  } else {
+    assert.equal(ichf.price.currency, 'EUR', 'senza cambio resta la valuta del listino');
+  }
+
+  const page = await fetch(`${SITE}/de/produkte/cerchio-prova-${RUN}`);
+  assert.equal(page.status, 200);
+  const html = await page.text();
+  assert.match(html, new RegExp(`Testfelge ${RUN}`));
+  assert.match(html, /hreflang="fr"/);
+
+  // modificando il testo italiano dal pannello resta la traduzione tedesca dei testi
+  const upd = await admin.from('products').update({ name: `Cerchio prova ${RUN} bis` }).eq('id', prod.data.id);
+  assert.ifError(upd.error);
+  const again = (await list('de', 'EUR')).items.find((p) => p.id === prod.data.id);
+  assert.equal(again?.name, `Testfelge ${RUN}`);
+});
+
+test('admin: legge compatibilità veicoli e cambio; i visitatori solo tramite API', async () => {
+  const top = await service.from('product_fitments').select('product_id').limit(1).maybeSingle();
+  if (top.data) {
+    const rows = await admin.from('product_fitments')
+      .select('vehicle_id, vehicles(make, model, year_from, year_to)')
+      .eq('product_id', top.data.product_id).order('vehicle_id').range(0, 999);
+    assert.ifError(rows.error);
+    assert.ok(rows.data.length > 0 && rows.data.every((r) => r.vehicles && r.vehicles.make), 'veicoli annidati leggibili dal pannello');
+  }
+  const fx = await admin.from('site_settings').select('value').eq('key', 'eur_chf').maybeSingle();
+  assert.ifError(fx.error);
+  const geo = await api('/api/geo', { headers: { 'x-vercel-ip-country': 'DE' } });
+  assert.equal(geo.status, 200);
+  assert.equal(geo.body.currency, 'EUR', 'Germania → EUR');
+  const ch = await api('/api/geo', { headers: { 'x-vercel-ip-country': 'CH' } });
+  assert.equal(ch.body.currency, 'CHF', 'Svizzera → CHF');
 });
 
 /* ---------------- richieste dal sito ---------------- */

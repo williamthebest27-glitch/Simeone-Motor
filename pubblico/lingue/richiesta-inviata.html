@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="it">
+<html lang="{{lang}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Richiesta inviata | Imperial Performance</title>
+<title>{{t.title}}</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#050505">
 <link rel="icon" type="image/png" sizes="64x64" href="/img/favicon-64.png">
@@ -16,28 +16,28 @@
 <body class="sm-body">
 <header class="sm-top">
   <div class="sm-top__in">
-    <a class="sm-logo" href="/" aria-label="Imperial Performance — Home"><img src="/img/logo-imperial-200.webp" srcset="/img/logo-imperial-200.webp 200w, /img/logo-imperial-320.webp 320w" sizes="80px" width="200" height="155" alt="Imperial Performance"></a>
-    <nav class="sm-top__nav" aria-label="Navigazione">
-      <a href="/#afs-catalog">Catalogo</a>
-      <a href="/#contatti">Contatti</a>
+    <a class="sm-logo" href="/{{lang}}" aria-label="{{t.homeLabel}}"><img src="/img/logo-imperial-200.webp" srcset="/img/logo-imperial-200.webp 200w, /img/logo-imperial-320.webp 320w" sizes="80px" width="200" height="155" alt="Imperial Performance"></a>
+    <nav class="sm-top__nav" aria-label="{{t.nav}}">
+      <a href="/{{lang}}#afs-catalog">{{t.catalog}}</a>
+      <a href="/{{lang}}#contatti">{{t.contacts}}</a>
     </nav>
   </div>
 </header>
 <main class="sm-main">
   <section class="sm-empty" aria-labelledby="ok-t">
-    <p class="sm-eyebrow">Richiesta inviata</p>
-    <h1 id="ok-t">Grazie, abbiamo ricevuto la tua richiesta.</h1>
-    <p id="ok-num-wrap" hidden>Numero di riferimento</p>
+    <p class="sm-eyebrow">{{t.eyebrow}}</p>
+    <h1 id="ok-t">{{t.heading}}</h1>
+    <p id="ok-num-wrap" hidden>{{t.refNumber}}</p>
     <div class="sm-num" id="ok-num" hidden></div>
     <ol class="sm-steps">
-      <li>Verifichiamo disponibilità e compatibilità con la tua auto.</li>
-      <li>Ti contattiamo via email o telefono con il preventivo.</li>
-      <li>Se ti va bene, concordiamo insieme ordine e consegna.</li>
+      <li>{{t.step1}}</li>
+      <li>{{t.step2}}</li>
+      <li>{{t.step3}}</li>
     </ol>
-    <p>Non è stato effettuato alcun ordine né pagamento.</p>
+    <p>{{t.noOrder}}</p>
     <div class="sm-actions">
-      <a class="sm-btn sm-btn--primary" href="/#afs-catalog">Torna al catalogo</a>
-      <a class="sm-btn" href="/#contatti">Contattaci</a>
+      <a class="sm-btn sm-btn--primary" href="/{{lang}}#afs-catalog">{{t.back}}</a>
+      <a class="sm-btn" href="/{{lang}}#contatti">{{t.contactUs}}</a>
     </div>
   </section>
 </main>

@@ -178,6 +178,19 @@
   .smh-menu.is-open a:nth-child(4){ transition-delay:.12s; } .smh-menu.is-open a:nth-child(5){ transition-delay:.16s; }
   .smh-menu .smh-btn{ margin-top:22px; padding:0 28px; font-size:16px; line-height:1; align-self:flex-start; }
 
+
+  /* ---------- lingua e valuta ---------- */
+  .smh-prefs{ display:flex; align-items:center; gap:10px; }
+  .smh-langs, .smh-cur{ display:flex; align-items:center; padding:3px; border-radius:999px; border:1px solid rgba(255,255,255,.16); background:rgba(14,14,16,.45); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); }
+  .smh-langs a, .smh-cur button{ font:600 11.5px/1 var(--smh-font); letter-spacing:.06em; color:rgba(255,255,255,.62); padding:8px 9px; border-radius:999px; border:0; background:none; cursor:pointer; transition:color .2s, background .2s; }
+  .smh-langs a:hover, .smh-cur button:hover{ color:#fff; }
+  .smh-langs a[aria-current="true"], .smh-cur button[aria-pressed="true"]{ color:#fff; background:rgba(225,6,0,.85); }
+  .smh-prefs--menu{ display:none; }
+  .smh-menu .smh-prefs--menu{ display:flex; flex-wrap:wrap; gap:12px; margin-top:26px; }
+  .smh-menu .smh-langs a{ font:600 13px/1 var(--smh-font); padding:10px 12px; transform:none; opacity:1; }
+  .smh-menu .smh-cur button{ font-size:13px; padding:10px 12px; }
+  @media (max-width:760px){ .smh-actions > .smh-prefs{ display:none; } }
+
   /* ---------- entrate ---------- */
   .smh-rise{ animation:smh-rise 1s var(--smh-ease) both; animation-delay:var(--d, 0s); }
   @keyframes smh-rise{ from{ opacity:0; transform:translateY(22px); } to{ opacity:1; transform:none; } }
@@ -261,13 +274,21 @@
 
     <nav class="smh-nav" aria-label="Navigazione principale">
       <a href="#af-hero" class="is-active" aria-current="page">Home</a>
-      <a href="#afs-hero" data-smh-search>Cerca Veicoli</a>
+      <a href="#afs-vehicle" data-smh-vehicle>Cerca Veicoli</a>
       <a href="#afs-categorie">Reparti</a>
       <a href="#afs-catalog">Catalogo</a>
       <a href="#contatti">Contatti</a>
     </nav>
 
     <div class="smh-actions">
+      <div class="smh-prefs" data-sm-prefs>
+        <nav class="smh-langs" aria-label="Lingua">
+          <a href="/it" hreflang="it" lang="it" data-set-lang="it" title="Italiano">IT</a><a href="/de" hreflang="de" lang="de" data-set-lang="de" title="Deutsch">DE</a><a href="/fr" hreflang="fr" lang="fr" data-set-lang="fr" title="Français">FR</a><a href="/en" hreflang="en" lang="en" data-set-lang="en" title="English">EN</a>
+        </nav>
+        <div class="smh-cur" role="group" aria-label="Valuta dei prezzi">
+          <button type="button" data-sm-cur="CHF" aria-pressed="false">CHF</button><button type="button" data-sm-cur="EUR" aria-pressed="false">EUR</button>
+        </div>
+      </div>
       <button class="smh-icon" type="button" data-smh-search aria-label="Cerca nel catalogo">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
       </button>
@@ -283,13 +304,21 @@
 
   <div class="smh-menu" id="smh-menu" aria-label="Menu">
     <a href="#af-hero">Home</a>
-    <a href="#afs-hero" data-smh-search>Cerca Veicoli</a>
+    <a href="#afs-vehicle" data-smh-vehicle>Cerca Veicoli</a>
     <a href="#afs-categorie">Reparti</a>
     <a href="#afs-catalog">Catalogo</a>
     <a href="#contatti">Contatti</a>
     <a class="smh-btn smh-btn--primary" href="#contatti">Richiedi informazioni
       <svg width="18" height="14" viewBox="0 0 17 14" fill="none" aria-hidden="true"><path d="M1 7h14M10 1.5 15.5 7 10 12.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </a>
+    <div class="smh-prefs smh-prefs--menu">
+      <nav class="smh-langs" aria-label="Lingua">
+        <a href="/it" hreflang="it" lang="it" data-set-lang="it">Italiano</a><a href="/de" hreflang="de" lang="de" data-set-lang="de">Deutsch</a><a href="/fr" hreflang="fr" lang="fr" data-set-lang="fr">Français</a><a href="/en" hreflang="en" lang="en" data-set-lang="en">English</a>
+      </nav>
+      <div class="smh-cur" role="group" aria-label="Valuta dei prezzi">
+        <button type="button" data-sm-cur="CHF" aria-pressed="false">CHF</button><button type="button" data-sm-cur="EUR" aria-pressed="false">EUR</button>
+      </div>
+    </div>
   </div>
 
   <div class="smh-content">

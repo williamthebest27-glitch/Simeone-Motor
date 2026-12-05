@@ -7,9 +7,15 @@
   "regions": ["fra1"],
   "cleanUrls": true,
   "trailingSlash": false,
+  "redirects": [
+    { "source": "/prodotti/:slug", "destination": "/it/prodotti/:slug", "permanent": true },
+    { "source": "/richiesta-inviata", "destination": "/it/richiesta-inviata", "permanent": true }
+  ],
   "rewrites": [
-    { "source": "/prodotti/:slug", "destination": "/api/pagina-prodotto?slug=:slug" },
+    { "source": "/", "destination": "/api/geo?home=1" },
+    { "source": "/:lang(it|de|fr|en)/:seg(prodotti|produkte|produits|products)/:slug", "destination": "/api/pagina-prodotto?lang=:lang&seg=:seg&slug=:slug" },
     { "source": "/sitemap.xml", "destination": "/api/sitemap" },
+    { "source": "/sitemap-:lang(it|de|fr|en).xml", "destination": "/api/sitemap?lang=:lang" },
     { "source": "/robots.txt", "destination": "/api/sitemap?robots=1" },
     { "source": "/admin/:path*", "destination": "/admin" }
   ],
@@ -32,11 +38,15 @@
     },
     {
       "source": "/admin/assets/(.*)",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
     },
     {
       "source": "/api/(.*)",
-      "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex" }
+      ]
     }
   ]
 }

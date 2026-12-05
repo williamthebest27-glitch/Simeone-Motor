@@ -4,9 +4,17 @@ export type RequestStatus = 'new' | 'in_progress' | 'quote_sent' | 'awaiting_rep
 export type AdminRole = 'owner' | 'staff';
 export type Badge = 'new' | 'sale' | 'clearance' | null;
 
+/** Lingue del sito: l'italiano sta nelle colonne, le altre in translations. */
+export type Lang = 'it' | 'de' | 'fr' | 'en';
+export type TransLang = Exclude<Lang, 'it'>;
+/** { de: { name, description, … }, fr: {…}, en: {…} } — chiavi assenti = testo italiano. */
+export type Translations = Partial<Record<TransLang, Record<string, unknown>>>;
+
 export interface SpecField {
   key: string;
   label: string;
+  /** etichetta nelle altre lingue */
+  labels?: Partial<Record<TransLang, string>>;
   unit: string;
   type: 'text' | 'number';
   scope: 'product' | 'variant';
@@ -23,6 +31,7 @@ export interface Category {
   sort_order: number;
   active: boolean;
   spec_fields: SpecField[];
+  translations: Translations;
   created_at: string;
   updated_at: string;
   product_count?: number;
@@ -52,6 +61,7 @@ export interface Product {
   status: ProductStatus;
   published_at: string | null;
   import_key: string | null;
+  translations: Translations;
   created_at: string;
   updated_at: string;
 }
@@ -95,6 +105,7 @@ export interface Variant {
   active: boolean;
   sort_order: number;
   supplier_ref: string | null;
+  translations: Translations;
 }
 
 export interface ProductImage {
@@ -123,6 +134,11 @@ export interface RequestRow {
   closed_at: string | null;
   created_at: string;
   updated_at: string;
+  /** lingua del sito al momento dell'invio */
+  locale: Lang;
+  /** valuta mostrata al cliente e cambio EUR→CHF di quel giorno */
+  display_currency: 'CHF' | 'EUR' | null;
+  exchange_rate: number | null;
 }
 
 export interface RequestOverview {
@@ -153,6 +169,9 @@ export interface RequestItem {
   price_visible: boolean | null;
   quantity: number;
   created_at: string;
+  /** prezzo come l'ha visto il cliente (nella sua valuta) */
+  display_price: number | null;
+  display_currency: string | null;
 }
 
 export interface RequestNote {

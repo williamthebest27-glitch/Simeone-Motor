@@ -1,4 +1,4 @@
-import type { AdminRole, Availability, Badge, ProductStatus, RequestStatus } from './types';
+import type { AdminRole, Availability, Badge, Lang, ProductStatus, RequestStatus } from './types';
 
 export const PRODUCT_STATUS: Record<ProductStatus, string> = {
   draft: 'Bozza',
@@ -50,6 +50,10 @@ export function timeAgo(s: string | null | undefined): string {
   if (abs < 86400 * 7) return relFmt.format(Math.round(diff / 86400), 'day');
   return formatDate(s);
 }
+
+/** Percorso della pagina prodotto sul sito, nella lingua scelta (lo slug è uguale per tutte). */
+export const PRODUCT_SEG: Record<Lang, string> = { it: 'prodotti', de: 'produkte', fr: 'produits', en: 'products' };
+export const productPath = (lang: Lang, slug: string) => `/${lang}/${PRODUCT_SEG[lang]}/${encodeURIComponent(slug)}`;
 
 export function formatPrice(n: number | null | undefined, currency = 'CHF'): string {
   if (n == null || Number.isNaN(Number(n))) return '—';

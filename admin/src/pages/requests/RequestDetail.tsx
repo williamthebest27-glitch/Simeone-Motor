@@ -7,7 +7,8 @@ import { sb, appConfig } from '../../lib/supabase';
 import { useAuth } from '../../lib/auth';
 import { apiFetch } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
-import { formatDateTime, formatPrice, REQUEST_STATUS, REQUEST_STATUS_ORDER, timeAgo } from '../../lib/format';
+import { formatDateTime, formatPrice, productPath, REQUEST_STATUS, REQUEST_STATUS_ORDER, timeAgo } from '../../lib/format';
+import { LANG_NAME } from '../../ui/langTabs';
 import type { RequestEvent, RequestItem, RequestNote, RequestRow, RequestStatus } from '../../lib/types';
 import { ErrorState, Field, PageLoader, RequestBadge, Spinner } from '../../ui/kit';
 import { Modal, useConfirm } from '../../ui/dialog';
@@ -132,6 +133,12 @@ export function RequestDetail() {
   };
   const total = items.reduce((s, it) => s + (it.unit_price != null ? Number(it.unit_price) * it.quantity : 0), 0);
   const currency = items.find((i) => i.currency)?.currency || 'CHF';
+  // prezzo come l'ha visto il cliente, se in una valuta diversa dal listino
+  const shownPrice = (it: RequestItem) =>
+    it.display_price != null && it.display_currency && it.display_currency !== (it.currency || 'CHF') ? { price: Number(it.display_price), cur: it.display_currency } : null;
+  const priced = items.filter((it) => it.unit_price != null);
+  const converted = priced.length > 0 && priced.every((it) => shownPrice(it)?.cur === req.display_currency)
+    ? priced.reduce((s, it) => s + shownPrice(it)!.price * it.quantity, 0) : null;
   const emailCfg = appConfig().email;
 
   return (
@@ -168,19 +175,23 @@ export function RequestDetail() {
                           <b className="block">{it.product_id ? <Link to={`/prodotti/${it.product_id}`}>{it.product_name}</Link> : it.product_name}</b>
                           <small className="muted">{it.variant_label || 'Misura da definire con il cliente'}</small>
                           {!it.product_id && <small className="muted block">Prodotto non più presente nel catalogo</small>}
-                          {p?.status === 'published' && <a className="muted-link small block" href={`/prodotti/${p.slug}`} target="_blank" rel="noreferrer">Pagina sul sito <ExternalLink size={11} /></a>}
+                          {p?.status === 'published' && <a className="muted-link small block" href={productPath('it', p.slug)} target="_blank" rel="noreferrer">Pagina sul sito <ExternalLink size={11} /></a>}
                         </td>
                         <td className="hide-sm mono">{it.sku || '—'}</td>
                         <td className="num strong">{it.quantity}</td>
-                        <td className="num">{it.unit_price != null ? <>{formatPrice(it.unit_price, it.currency || 'CHF')}{it.quantity > 1 && <small className="muted block">tot. {formatPrice(Number(it.unit_price) * it.quantity, it.currency || 'CHF')}</small>}</> : '—'}</td>
+                        <td className="num">{it.unit_price != null ? <>
+                          {formatPrice(it.unit_price, it.currency || 'CHF')}
+                          {it.quantity > 1 && <small className="muted block">tot. {formatPrice(Number(it.unit_price) * it.quantity, it.currency || 'CHF')}</small>}
+                          {shownPrice(it) && <small className="muted block" title="Prezzo mostrato al cliente sul sito, convertito con il cambio del giorno">visto: {formatPrice(shownPrice(it)!.price, shownPrice(it)!.cur)}</small>}
+                        </> : '—'}</td>
                       </tr>
                     );
                   })}
                 </tbody>
-                {total > 0 && <tfoot><tr><td colSpan={2} className="hide-sm" /><td className="num muted">Totale indicativo</td><td className="num strong">{formatPrice(total, currency)}</td></tr></tfoot>}
+                {total > 0 && <tfoot><tr><td colSpan={2} className="hide-sm" /><td className="num muted">Totale indicativo</td><td className="num strong">{formatPrice(total, currency)}{converted != null && <small className="muted block">visto: {formatPrice(converted, req.display_currency!)}</small>}</td></tr></tfoot>}
               </table>
             </div>
-            <p className="card__foot muted small">Prezzi di listino al momento della richiesta: servono come riferimento per il preventivo.</p>
+            <p className="card__foot muted small">Prezzi di listino al momento della richiesta: servono come riferimento per il preventivo.{req.display_currency && req.exchange_rate && items.some((it) => shownPrice(it)) ? ` «Visto» = prezzo mostrato al cliente in ${req.display_currency} (cambio BCE 1 EUR = ${Number(req.exchange_rate).toFixed(4)} CHF).` : ''}</p>
           </section>
 
           <section className="card">
@@ -247,6 +258,8 @@ export function RequestDetail() {
                 <div><dt>Nome</dt><dd className="strong">{req.customer_name}</dd></div>
                 <div><dt>Email</dt><dd className="row-gap"><a href={`mailto:${req.email}`}><Mail size={13} /> {req.email}</a><button className="icon-btn icon-btn--sm" onClick={() => void copy(req.email, 'Indirizzo')} aria-label="Copia email"><Copy size={13} /></button></dd></div>
                 <div><dt>Telefono</dt><dd>{req.phone ? <span className="row-gap"><a href={`tel:${req.phone.replace(/\s+/g, '')}`}><Phone size={13} /> {req.phone}</a><button className="icon-btn icon-btn--sm" onClick={() => void copy(req.phone!, 'Numero')} aria-label="Copia telefono"><Copy size={13} /></button></span> : <span className="muted">Non indicato</span>}</dd></div>
+                <div><dt>Lingua</dt><dd>{LANG_NAME[req.locale] || req.locale}{req.locale !== 'it' && <small className="muted block">Le email automatiche al cliente partono in questa lingua.</small>}</dd></div>
+                {req.display_currency && <div><dt>Valuta sul sito</dt><dd>{req.display_currency}{req.exchange_rate && <small className="muted block">Cambio del giorno: 1 EUR = {Number(req.exchange_rate).toFixed(4)} CHF</small>}</dd></div>}
                 <div><dt>Consenso privacy</dt><dd>{formatDateTime(req.privacy_consent_at)}</dd></div>
                 {req.source_url && <div><dt>Inviata dalla pagina</dt><dd><a className="muted-link small" href={req.source_url} target="_blank" rel="noreferrer">{req.source_url.replace(/^https?:\/\/[^/]+/, '') || '/'}</a></dd></div>}
               </dl>

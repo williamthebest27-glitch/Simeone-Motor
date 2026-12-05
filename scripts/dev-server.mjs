@@ -2,9 +2,11 @@
 /* ============================================================
    Server di sviluppo locale: imita Vercel quanto basta.
      • file statici da dist/ (prima: npm run build)
-     • rewrites, cleanUrls e header da vercel.json
+     • redirects, rewrites, cleanUrls, trailingSlash e header da vercel.json
      • /api/* → stessi handler che girano su Vercel (export GET/POST…)
    Uso:  npm run dev   →  http://localhost:3000
+   Paese simulato per la valuta: variabile DEV_PAESE (es. DE), che
+   diventa l'header x-vercel-ip-country messo da Vercel in produzione.
    ============================================================ */
 import http from 'node:http';
 import fs from 'node:fs';
@@ -22,15 +24,22 @@ const TYPES = {
   '.webp': 'image/webp', '.avif': 'image/avif', '.mp4': 'video/mp4', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.txt': 'text/plain'
 };
 
-/** "/prodotti/:slug" → regex con gruppi nominati */
+/** "/:lang(it|de)/prodotti/:slug" → regex con gruppi nominati (come path-to-regexp) */
 function compile(source) {
-  const re = source
-    .replace(/[.+?^${}()|[\]\\]/g, m => (m === '(' || m === ')' ? m : '\\' + m))
-    .replace(/\/:(\w+)\*/g, '(?:/(?<$1>.*))?')
-    .replace(/:(\w+)/g, '(?<$1>[^/]+)');
+  let re = '';
+  for (const p of source.split(/(\/:\w+\*|:\w+\([^)]*\)|:\w+)/)) {
+    let m;
+    if ((m = p.match(/^\/:(\w+)\*$/))) re += `(?:/(?<${m[1]}>.*))?`;
+    else if ((m = p.match(/^:(\w+)\(([^)]*)\)$/))) re += `(?<${m[1]}>${m[2]})`;
+    else if ((m = p.match(/^:(\w+)$/))) re += `(?<${m[1]}>[^/]+)`;
+    else re += p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
   return new RegExp('^' + re + '$');
 }
 const rewrites = (conf.rewrites || []).map(r => ({ re: compile(r.source), dest: r.destination }));
+const redirects = (conf.redirects || []).map(r => ({ re: compile(r.source), dest: r.destination, status: r.permanent ? 308 : 307 }));
+/** sostituisce :nome nella destinazione con i valori trovati */
+const fill = (dest, m) => dest.replace(/:(\w+)/g, (_, k) => encodeURIComponent(m.groups?.[k] || ''));
 const headerRules = (conf.headers || []).map(h => ({ re: new RegExp('^' + h.source.replace(/\(\.\*\)/g, '.*') + '$'), headers: h.headers }));
 
 function fileFor(pathname) {
@@ -58,6 +67,7 @@ async function runApi(req, res, pathname, search) {
   const headers = new Headers();
   for (const [k, v] of Object.entries(req.headers)) if (v != null) headers.set(k, Array.isArray(v) ? v.join(', ') : v);
   headers.set('x-forwarded-for', req.socket.remoteAddress || '127.0.0.1');
+  if (process.env.DEV_PAESE && !headers.has('x-vercel-ip-country')) headers.set('x-vercel-ip-country', process.env.DEV_PAESE);
   const request = new Request(`http://${req.headers.host}${pathname}${search}`, {
     method: req.method, headers, body: ['GET', 'HEAD'].includes(req.method) ? undefined : body
   });
@@ -77,13 +87,24 @@ http.createServer(async (req, res) => {
 
     if (pathname.startsWith('/api/')) return await runApi(req, res, pathname, url.search);
 
+    // trailingSlash: false → /it/ diventa /it
+    if (conf.trailingSlash === false && pathname.length > 1 && pathname.endsWith('/')) {
+      res.writeHead(308, { location: pathname.replace(/\/+$/, '') + url.search }); res.end(); return;
+    }
+    for (const r of redirects) {
+      const m = pathname.match(r.re);
+      if (!m) continue;
+      const d = new URL(fill(r.dest, m), url);
+      for (const [k, v] of url.searchParams) if (!d.searchParams.has(k)) d.searchParams.set(k, v);
+      res.writeHead(r.status, { location: d.pathname + d.search }); res.end(); return;
+    }
+
     let file = fileFor(pathname);
     if (!file) {
       for (const r of rewrites) {
         const m = pathname.match(r.re);
         if (!m) continue;
-        const dest = r.dest.replace(/:(\w+)/g, (_, k) => encodeURIComponent(m.groups?.[k] || ''));
-        const d = new URL(dest, url);
+        const d = new URL(fill(r.dest, m), url);
         for (const [k, v] of url.searchParams) if (!d.searchParams.has(k)) d.searchParams.set(k, v);
         if (d.pathname.startsWith('/api/')) return await runApi(req, res, d.pathname, d.search);
         file = fileFor(d.pathname);

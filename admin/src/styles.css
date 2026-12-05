@@ -424,6 +424,19 @@ a.cell-prod__name:hover{ text-decoration:underline; }
 .variants__bar{ display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
 .variants__bar .btn{ margin-left:auto; }
 .variants .table-wrap{ max-height:520px; overflow:auto; }
+.fit-wrap{ max-height:420px; overflow:auto; }
+.nowrap{ white-space:nowrap; }
+
+/* schede lingua dei testi (IT / DE / FR / EN) */
+.lang-tabs{ display:inline-flex; gap:2px; padding:3px; border-radius:10px; background:var(--bg-2); border:1px solid var(--line); }
+.lang-tabs__tab{ position:relative; min-width:38px; height:28px; padding:0 9px; border:0; border-radius:7px; background:transparent; color:var(--mute); font:600 12px var(--mono); letter-spacing:.04em; cursor:pointer; transition:background .15s, color .15s; }
+.lang-tabs__tab:hover{ color:var(--text); background:rgba(255,255,255,.04); }
+.lang-tabs__tab.is-active{ background:var(--surface-3); color:#fff; box-shadow:0 0 0 1px var(--line-2) inset; }
+.lang-tabs__dot{ position:absolute; top:4px; right:4px; width:6px; height:6px; border-radius:50%; background:var(--warn); }
+.lang-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+.rate-note{ display:flex; align-items:center; gap:8px; margin:0 0 16px; padding:10px 14px; border-radius:12px; border:1px solid var(--line); background:var(--surface); font-size:13px; color:var(--text-2); }
+.rate-note svg{ flex:none; color:var(--mute); }
+.rate-note b{ color:var(--text); font-weight:600; }
 .copybox{ display:flex; align-items:center; gap:10px; padding:10px; border-radius:12px; background:var(--bg-2); border:1px solid var(--line); }
 .copybox code{ flex:1; min-width:0; font:12.5px var(--mono); color:var(--text-2); overflow-wrap:anywhere; max-height:90px; overflow:auto; }
 

@@ -37,13 +37,17 @@
     }).filter(function (g) { return g.vals.length > 1 && g.vals.length <= 12; });
 
     if (groups.length && rows.length > 6) {
-      var NAMES = { "data-f-diametro": "Diametro", "data-f-larghezza": "Canale", "data-f-foratura": "Foratura" };
-      var UNIT = { "data-f-diametro": '"', "data-f-larghezza": "J" };
+      /* nomi e unità dei campi nella lingua della pagina (dal server) */
+      var FIELDS = P.fields || {};
+      var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
       filterBox.innerHTML = groups.map(function (g) {
-        return '<span class="sm-vfilter__lbl">' + (NAMES[g.attr] || g.attr.replace("data-f-", "")) + '</span>' +
+        var key = g.attr.replace("data-f-", ""), f = FIELDS[key] || {};
+        var unit = f.unit || "";
+        return '<span class="sm-vfilter__lbl">' + esc(f.label || key) + '</span>' +
           g.vals.map(function (v) {
-            var shown = g.attr === "data-f-foratura" ? v.replace(/x/i, "×") : v + (UNIT[g.attr] || "");
-            return '<button type="button" class="sm-chip" data-attr="' + g.attr + '" data-val="' + v.replace(/"/g, "&quot;") + '">' + shown + '</button>';
+            var shown = key === "foratura" ? v.replace(/x/i, "×")
+              : v + (unit === '"' || unit === "J" ? unit : unit ? " " + unit : "");
+            return '<button type="button" class="sm-chip" data-attr="' + g.attr + '" data-val="' + esc(v) + '">' + esc(shown) + '</button>';
           }).join("");
       }).join("");
       filterBox.hidden = false;
@@ -61,6 +65,53 @@
       });
     }
   }
+
+  /* ---------- veicoli compatibili: ricerca nella tabella ---------- */
+  var fitSearch = document.querySelector("[data-fit-search]");
+  var fitTable = document.querySelector("[data-fitments]");
+  if (fitSearch && fitTable) {
+    var fitRows = Array.prototype.slice.call(fitTable.querySelectorAll("tbody tr"));
+    var fitNone = document.querySelector("[data-fit-none]");
+    var norm = function (s) { return String(s || "").toLowerCase().replace(/×/g, "x").normalize("NFD").replace(/[̀-ͯ]/g, ""); };
+    var haystack = fitRows.map(function (r) { return norm(r.getAttribute("data-q")); });
+    var thisYear = new Date().getFullYear();
+    var spans = fitRows.map(function (r) {
+      var m = /^(\d{4})-(\d{4})?$/.exec(r.getAttribute("data-y") || "");
+      return m ? [+m[1], m[2] ? +m[2] : thisYear] : null;
+    });
+    var timer = null;
+    fitSearch.addEventListener("input", function () {
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        var words = norm(fitSearch.value).split(/\s+/).filter(Boolean);
+        var shown = 0;
+        fitRows.forEach(function (r, i) {
+          var ok = words.every(function (w) {
+            if (haystack[i].indexOf(w) !== -1) return true;
+            // anno (es. 2015): il veicolo deve essere in produzione in quell'anno
+            var y = /^(19|20)\d{2}$/.test(w) ? +w : 0;
+            return y > 0 && spans[i] !== null && y >= spans[i][0] && y <= spans[i][1];
+          });
+          r.hidden = !ok;
+          if (ok) shown++;
+        });
+        if (fitNone) fitNone.hidden = shown > 0;
+      }, 120);
+    });
+  }
+
+  /* ---------- lingua e valuta ---------- */
+  var YEAR = 31536000;
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest("[data-set-lang]");
+    if (a) { document.cookie = "sm_lang=" + a.getAttribute("data-set-lang") + "; path=/; max-age=" + YEAR + "; samesite=lax"; return; }
+    var b = e.target.closest("[data-set-currency]");
+    if (!b || b.getAttribute("aria-pressed") === "true") return;
+    var c = b.getAttribute("data-set-currency") === "EUR" ? "EUR" : "CHF";
+    document.cookie = "sm_valuta=" + c + "; path=/; max-age=" + YEAR + "; samesite=lax";
+    try { sessionStorage.setItem("sm_geo_cur", c); } catch (e2) {}
+    location.reload();   // i prezzi sono calcolati dal server nella valuta scelta
+  });
 
   /* ---------- scelta e richiesta ---------- */
   var form = document.querySelector("[data-pick-form]");

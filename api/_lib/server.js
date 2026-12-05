@@ -171,7 +171,7 @@ export async function sendEmail(msg) {
 }
 
 /** Impaginazione minima e sicura per le email. */
-export function emailLayout(title, paragraphs, table) {
+export function emailLayout(title, paragraphs, table, lang = 'it') {
   const rows = (table || []).map(([a, b]) =>
     `<tr><td style="padding:6px 12px 6px 0;color:#6b7280;vertical-align:top">${esc(a)}</td><td style="padding:6px 0;color:#111827">${esc(b)}</td></tr>`).join('');
   // logo ufficiale servito dal sito; senza SITE_URL resta la scritta
@@ -179,7 +179,7 @@ export function emailLayout(title, paragraphs, table) {
   const brand = site
     ? `<img src="${esc(site)}/img/logo-imperial-email.png" width="140" height="109" alt="IMPERIAL PERFORMANCE" style="display:inline-block;border:0;color:#ffffff;font-weight:bold;letter-spacing:.08em">`
     : `IMPERIAL <span style="color:#e10600">PERFORMANCE</span>`;
-  return `<!doctype html><html lang="it"><body style="margin:0;background:#f4f4f5;font-family:Arial,Helvetica,sans-serif">
+  return `<!doctype html><html lang="${esc(lang)}"><body style="margin:0;background:#f4f4f5;font-family:Arial,Helvetica,sans-serif">
 <div style="max-width:600px;margin:0 auto;padding:24px">
   <div style="background:#050505;color:#fff;padding:14px 24px;border-radius:12px 12px 0 0;font-weight:bold;letter-spacing:.08em;text-align:center">${brand}</div>
   <div style="background:#fff;padding:24px;border-radius:0 0 12px 12px;color:#111827;font-size:15px;line-height:1.55">
