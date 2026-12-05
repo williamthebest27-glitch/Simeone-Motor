@@ -283,6 +283,77 @@ function catalogoLive(sez){
       'modulo contatti: voce "' + label + '" → reparto ' + cat);
   }
 
+  // dati reali dall'Impressum di imperial-performance.com: sede, email,
+  // P.IVA. Telefono, WhatsApp e orari erano segnaposto (numero svizzero
+  // inventato): tolti finché non ci sono quelli veri.
+  if(loquace) console.log('\n— CONTATTI REALI (solo Vercel)');
+  const MAPPA = 'Via+Cannata+53%2C+88069+Stalett%C3%AC+CZ%2C+Italia';
+  contatti = sub(contatti,
+    '     ⚠ SOSTITUIRE: cerca i commenti "⚠ SOSTITUIRE" per i dati reali\n     (indirizzo, telefono, email, orari, P.IVA).',
+    '     Sito Vercel: sede, email e P.IVA dall\'Impressum; telefono e orari\n     tolti finché non ci sono quelli veri.',
+    'contatti: intestazione senza segnaposto');
+  contatti = sub(contatti,
+    '        <!-- ⚠ SOSTITUIRE: indirizzo reale dell\'officina (anche nei due link Google Maps) -->',
+    '        <!-- sede (anche nel link "Indicazioni") -->', 'contatti: commento sede');
+  contatti = sub(contatti, '<span class="afc-card__lbl">Officina</span>', '<span class="afc-card__lbl">Sede</span>',
+    'contatti: "Officina" → "Sede"');
+  contatti = sub(contatti, 'href="https://www.google.com/maps/search/?api=1&amp;query=46.0037,8.9511"',
+    'href="https://www.google.com/maps/search/?api=1&amp;query=' + MAPPA + '"', 'contatti: mappa sulla sede');
+  contatti = sub(contatti,
+    '              Via Esempio 12\n              <small>6900 Lugano (TI) &mdash; Svizzera</small>',
+    '              Via Cannata 53\n              <small>88069 Stalett&igrave; (CZ) &mdash; Italia</small>',
+    'contatti: indirizzo Via Cannata 53, Stalettì');
+  contatti = cut(contatti, '        <!-- ⚠ SOSTITUIRE: numero reale, qui e nel link tel: -->', '        <!-- ⚠ SOSTITUIRE: email reale',
+    '', 'contatti: via il numero di telefono inventato');
+  contatti = sub(contatti,
+    '        <!-- ⚠ SOSTITUIRE: email reale, qui e nella costante DESTINATARIO in fondo -->',
+    '        <!-- email: la stessa della costante DESTINATARIO in fondo -->', 'contatti: commento email');
+  contatti = sub(contatti,
+    'href="mailto:info@simeonemotor.ch">\n              info@simeonemotor.ch',
+    'href="mailto:info@imperial-performance.com">\n              info@imperial-performance.com',
+    'contatti: email info@imperial-performance.com');
+  contatti = cut(contatti, '        <!-- ⚠ SOSTITUIRE: orari reali -->', '        <div class="afc-quick" data-afc-rise>',
+    '', 'contatti: via gli orari segnaposto');
+  contatti = cut(contatti, '          <a class="afc-quick__btn" href="tel:+41910000000">', '          <a class="afc-quick__btn"\n             href="https://www.google.com/maps/dir/',
+    '          <a class="afc-quick__btn" href="mailto:info@imperial-performance.com">\n' +
+    '            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">\n' +
+    '              <rect x="3" y="5" width="18" height="14" rx="2.5"/>\n' +
+    '              <path d="m3.8 6.5 8.2 6 8.2-6" stroke-linejoin="round"/>\n' +
+    '            </svg>\n' +
+    '            Scrivici\n' +
+    '          </a>\n',
+    'contatti: "Chiama" e "WhatsApp" (numeri inventati) → "Scrivici"');
+  contatti = sub(contatti, 'destination=46.0037,8.9511', 'destination=' + MAPPA, 'contatti: indicazioni verso la sede');
+  contatti = sub(contatti, '  .afc-quick{ display:grid; grid-template-columns:repeat(3,1fr);',
+    '  .afc-quick{ display:grid; grid-template-columns:repeat(2,1fr);', 'contatti: due azioni rapide');
+  contatti = cut(contatti, '          <!-- ⚠ SOSTITUIRE: quando esiste la pagina privacy', '          <span>Ho letto',
+    '', 'contatti: commento privacy');
+  contatti = sub(contatti, '<b>informativa privacy</b>',
+    '<a href="/it/privacy" target="_blank" rel="noopener"><b>informativa privacy</b></a>',
+    'contatti: link all\'informativa privacy');
+  contatti = sub(contatti,
+    '      <!-- ⚠ SOSTITUIRE: ragione sociale e numero IVA reali -->',
+    '      <!-- dati dell\'Impressum: ditta individuale di Sandro Simeone -->', 'piè di pagina: commento');
+  contatti = sub(contatti,
+    '        <span>IVA CHE-000.000.000</span>\n        <span>Lugano &middot; Svizzera</span>\n      </div>',
+    '        <span>P.IVA IT03980450799</span>\n        <span>Stalett&igrave; (CZ) &middot; Italia</span>\n      </div>\n' +
+    '      <nav class="afc-foot__legal" aria-label="Informazioni legali">\n' +
+    '        <a href="/it/chi-siamo">Chi siamo</a>\n' +
+    '        <a href="/it/impressum">Note legali</a>\n' +
+    '        <a href="/it/privacy">Privacy</a>\n' +
+    '      </nav>',
+    'piè di pagina: P.IVA, sede e link alle pagine legali');
+  contatti = sub(contatti, '\n  /* ==================== REVEAL ====================',
+    '\n  .afc-foot__legal{ display:flex; gap:18px; flex-wrap:wrap; font-family:var(--afc-mono); font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; }\n' +
+    '  .afc-foot__legal a{ color:rgba(255,255,255,.55); transition:color .25s; }\n' +
+    '  .afc-foot__legal a:hover{ color:#fff; }\n' +
+    '\n  /* ==================== REVEAL ====================',
+    'piè di pagina: stile dei link legali');
+  contatti = sub(contatti,
+    '     ⚠ SOSTITUIRE: l\'indirizzo qui sotto con quello reale. */\n  var DESTINATARIO = "info@simeonemotor.ch";',
+    '     Sito Vercel: indirizzo dell\'Impressum. */\n  var DESTINATARIO = "info@imperial-performance.com";',
+    'modulo contatti: destinatario info@imperial-performance.com');
+
   return { ...sez, cerchi, shop, contatti };
 }
 

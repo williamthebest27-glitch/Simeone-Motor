@@ -249,18 +249,12 @@ export const TESTI = {
     fr: 'Vous ne trouvez pas une référence, il vous faut la bonne taille ou vous voulez un devis montage compris&nbsp;? Indiquez-nous le modèle et l&rsquo;année de la voiture&nbsp;: nous vous disons ce qui se monte, combien cela coûte et en combien de temps cela arrive.',
     en: 'Can&rsquo;t find a part number, need the right size or want a quote with fitting included? Tell us your car&rsquo;s model and year: we&rsquo;ll tell you what fits, what it costs and how soon it arrives.'
   },
-  'Officina': { de: 'Werkstatt', fr: 'Atelier', en: 'Workshop' },
-  '6900 Lugano (TI) &mdash; Svizzera': { de: '6900 Lugano (TI) &mdash; Schweiz', fr: '6900 Lugano (TI) &mdash; Suisse', en: '6900 Lugano (TI) &mdash; Switzerland' },
+  'Sede': { de: 'Standort', fr: 'Adresse', en: 'Location' },
+  '88069 Stalett&igrave; (CZ) &mdash; Italia': { de: '88069 Stalett&igrave; (CZ) &mdash; Italien', fr: '88069 Stalett&igrave; (CZ) &mdash; Italie', en: '88069 Stalett&igrave; (CZ) &mdash; Italy' },
   'Telefono': { de: 'Telefon', fr: 'Téléphone', en: 'Phone' },
-  'Lun&ndash;Ven, orari di officina': { de: 'Mo&ndash;Fr, zu Werkstattzeiten', fr: 'Lun&ndash;ven, horaires d’atelier', en: 'Mon&ndash;Fri, workshop hours' },
   'Email': { de: 'E-Mail', fr: 'E-mail', en: 'Email' },
   'Preventivi e disponibilit&agrave; ricambi': { de: 'Angebote und Teileverfügbarkeit', fr: 'Devis et disponibilité des pièces', en: 'Quotes and parts availability' },
-  'Orari': { de: 'Öffnungszeiten', fr: 'Horaires', en: 'Opening hours' },
-  'Luned&igrave; &mdash; Venerd&igrave;': { de: 'Montag &mdash; Freitag', fr: 'Lundi &mdash; vendredi', en: 'Monday &mdash; Friday' },
-  'Sabato': { de: 'Samstag', fr: 'Samedi', en: 'Saturday' },
-  'Domenica': { de: 'Sonntag', fr: 'Dimanche', en: 'Sunday' },
-  'Chiuso': { de: 'Geschlossen', fr: 'Fermé', en: 'Closed' },
-  'Chiama': { de: 'Anrufen', fr: 'Appeler', en: 'Call' },
+  'Scrivici': { de: 'Schreiben Sie uns', fr: 'Écrivez-nous', en: 'Email us' },
   'Indicazioni': { de: 'Route', fr: 'Itinéraire', en: 'Directions' },
   'Richiedi un preventivo': { de: 'Angebot anfordern', fr: 'Demander un devis', en: 'Request a quote' },
   'Risposta entro 24 h': { de: 'Antwort innerhalb von 24 h', fr: 'Réponse sous 24 h', en: 'Reply within 24 h' },
@@ -293,8 +287,12 @@ export const TESTI = {
   'Invia la richiesta': { de: 'Anfrage senden', fr: 'Envoyer la demande', en: 'Send request' },
 
   // ---------- piè di pagina ----------
-  'IVA CHE-000.000.000': { de: 'MWST CHE-000.000.000', fr: 'TVA CHE-000.000.000', en: 'VAT CHE-000.000.000' },
-  'Lugano &middot; Svizzera': { de: 'Lugano &middot; Schweiz', fr: 'Lugano &middot; Suisse', en: 'Lugano &middot; Switzerland' }
+  'P.IVA IT03980450799': { de: 'USt-IdNr. IT03980450799', fr: 'TVA IT03980450799', en: 'VAT IT03980450799' },
+  'Stalett&igrave; (CZ) &middot; Italia': { de: 'Stalett&igrave; (CZ) &middot; Italien', fr: 'Stalett&igrave; (CZ) &middot; Italie', en: 'Stalett&igrave; (CZ) &middot; Italy' },
+  'Informazioni legali': { de: 'Rechtliches', fr: 'Informations légales', en: 'Legal information' },
+  'Chi siamo': { de: 'Über uns', fr: 'Qui sommes-nous', en: 'About us' },
+  'Note legali': { de: 'Impressum', fr: 'Mentions légales', en: 'Legal notice' },
+  'Privacy': { de: 'Datenschutz', fr: 'Confidentialité', en: 'Privacy' }
 };
 
 /** Testi identici in tutte le lingue: non sono traduzioni mancanti. */
@@ -302,7 +300,7 @@ export const UGUALI = new Set([
   'Imperial', 'Performance', 'PERFORMANCE', 'Imperial Performance', 'IP',
   'IT', 'DE', 'FR', 'EN', 'CHF', 'EUR', 'Italiano', 'Deutsch', 'Français', 'English',
   'MTS Technik', 'Keskin', 'MAM', 'Wheelforce', 'WP Wheels', 'Aversus', 'RC Design', 'Brock', 'Mille Miglia',
-  'WhatsApp', 'info@simeonemotor.ch', 'Via Esempio 12', '08:00 &mdash; 18:30', '08:30 &mdash; 12:30', '&copy;',
+  'info@imperial-performance.com', 'Via Cannata 53', '&copy;',
   'website', 'width=device-width, initial-scale=1'
 ]);
 

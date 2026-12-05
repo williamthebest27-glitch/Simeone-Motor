@@ -18,6 +18,13 @@ import { visitorCurrency, eurChf, formatMoney } from './_lib/valuta.js';
 
 const PRIVATE = { 'cache-control': 'private, no-cache', vary: 'Cookie' };
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+/* piè di pagina: [etichetta del menu, Chi siamo, Note legali, Privacy] */
+const LEGALI = {
+  it: ['Informazioni legali', 'Chi siamo', 'Note legali', 'Privacy'],
+  de: ['Rechtliches', 'Über uns', 'Impressum', 'Datenschutz'],
+  fr: ['Informations légales', 'Qui sommes-nous', 'Mentions légales', 'Confidentialité'],
+  en: ['Legal information', 'About us', 'Legal notice', 'Privacy']
+};
 
 export const GET = handle(async (req) => {
   const url = new URL(req.url);
@@ -104,6 +111,11 @@ ${o.body}
   <div class="sm-foot__in">
     <span>© ${new Date().getFullYear()} Imperial Performance</span>
     <span>${esc(t(lang, 'footerNote'))}</span>
+    <nav class="sm-foot__nav" aria-label="${esc(LEGALI[lang][0])}">
+      <a href="/${lang}/chi-siamo">${esc(LEGALI[lang][1])}</a>
+      <a href="/${lang}/impressum">${esc(LEGALI[lang][2])}</a>
+      <a href="/${lang}/privacy">${esc(LEGALI[lang][3])}</a>
+    </nav>
   </div>
 </footer>
 <script src="/assets/richiesta.js" defer></script>

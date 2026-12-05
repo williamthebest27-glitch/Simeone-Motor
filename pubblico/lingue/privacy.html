@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{t.title}}</title>
+<meta name="description" content="{{t.description}}">
+<meta name="theme-color" content="#050505">
+<link rel="icon" type="image/png" sizes="64x64" href="/img/favicon-64.png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/sito.css">
+</head>
+<body class="sm-body">
+<a class="sm-skip" href="#contenuto">{{t.skip}}</a>
+<header class="sm-top">
+  <div class="sm-top__in">
+    <a class="sm-logo" href="/{{lang}}" aria-label="{{t.homeLabel}}"><img src="/img/logo-imperial-200.webp" srcset="/img/logo-imperial-200.webp 200w, /img/logo-imperial-320.webp 320w" sizes="80px" width="200" height="155" alt="Imperial Performance"></a>
+    <nav class="sm-top__nav" aria-label="{{t.nav}}">
+      <a href="/{{lang}}#afs-catalog">{{t.catalog}}</a>
+      <a href="/{{lang}}#contatti">{{t.contacts}}</a>
+    </nav>
+  </div>
+</header>
+<main id="contenuto" class="sm-main">
+  <article class="sm-legal" aria-labelledby="leg-t">
+    <p class="sm-eyebrow">{{t.eyebrow}}</p>
+    <h1 class="sm-title" id="leg-t">{{t.heading}}</h1>
+
+    <div class="sm-card">
+      <address>
+        <b>Imperial Performance</b><br>
+        {{t.kind}}<br>
+        Via Cannata 53<br>
+        88069 Stalettì (CZ)<br>
+        {{t.country}}
+      </address>
+      <dl class="sm-facts">
+        <dt>{{t.ownerLbl}}</dt><dd>Sandro Simeone</dd>
+        <dt>{{t.emailLbl}}</dt><dd><a href="mailto:info@imperial-performance.com">info@imperial-performance.com</a></dd>
+      </dl>
+    </div>
+
+    <h2>{{t.s1h}}</h2>
+    <p>{{t.s1}}</p>
+
+    <h2>{{t.s2h}}</h2>
+    <p>{{t.s2}}<br>Sandro Simeone, Via Cannata 53, 88069 Stalettì (CZ), {{t.country}}<br>
+      {{t.emailLbl}}: <a href="mailto:info@imperial-performance.com">info@imperial-performance.com</a></p>
+
+    <h2>{{t.s3h}}</h2>
+    <p>{{t.s3a}}</p>
+    <p>{{t.s3b}}</p>
+    <p>{{t.s3c}}</p>
+
+    <h2>{{t.s4h}}</h2>
+    <p>{{t.s4a}}</p>
+    <p>{{t.s4b}}</p>
+
+    <h2>{{t.s5h}}</h2>
+    <p>{{t.s5}}</p>
+    <ul class="sm-list">
+      <li>{{t.s5a}}</li>
+      <li>{{t.s5b}}</li>
+      <li>{{t.s5c}}</li>
+      <li>{{t.s5d}}</li>
+    </ul>
+
+    <h2>{{t.s6h}}</h2>
+    <p>{{t.s6}}</p>
+    <ul class="sm-list">
+      <li>{{t.r15}}</li>
+      <li>{{t.r16}}</li>
+      <li>{{t.r17}}</li>
+      <li>{{t.r18}}</li>
+      <li>{{t.r20}}</li>
+      <li>{{t.r7}}</li>
+      <li>{{t.r77}}</li>
+    </ul>
+    <p>{{t.s6b}} <a href="mailto:info@imperial-performance.com">info@imperial-performance.com</a>.</p>
+
+    <h2>{{t.s7h}}</h2>
+    <p>{{t.s7}}</p>
+
+    <h2>{{t.s8h}}</h2>
+    <p>{{t.s8}}</p>
+  </article>
+</main>
+<footer class="sm-foot">
+  <div class="sm-foot__in">
+    <span>© Imperial Performance · {{t.vatShort}} IT03980450799</span>
+    <nav class="sm-foot__nav" aria-label="{{t.legalNav}}">
+      <a href="/{{lang}}/chi-siamo">{{t.aboutLink}}</a>
+      <a href="/{{lang}}/impressum">{{t.imprintLink}}</a>
+      <a href="/{{lang}}/privacy" aria-current="page">{{t.privacyLink}}</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

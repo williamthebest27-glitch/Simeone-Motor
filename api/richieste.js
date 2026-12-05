@@ -68,7 +68,7 @@ export const POST = handle(async (req) => {
   const hash = ipHash(req);
   const { data: allowed, error: rlErr } = await db().rpc('check_rate_limit', { p_ip_hash: hash, p_max: 5, p_window_seconds: 3600 });
   if (rlErr) throw rlErr;
-  if (!allowed) throw new HttpError(429, 'Hai già inviato diverse richieste: riprova tra un\'ora o chiamaci.', { code: 'rate_limit' });
+  if (!allowed) throw new HttpError(429, 'Hai già inviato diverse richieste: riprova tra un\'ora o scrivici a info@imperial-performance.com.', { code: 'rate_limit' });
 
   // stessa variante ripetuta → una riga con quantità sommata
   const merged = new Map();

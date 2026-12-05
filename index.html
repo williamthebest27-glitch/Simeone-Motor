@@ -94,11 +94,11 @@
      livrea e fanali rossi); le ruote sono ridisegnate a parte per girare.
        0,0 – 1,4 s  l'auto passa da sinistra a destra senza fermarsi
                     (un po' più lenta al centro), con la scia rossa
-       1,05 – 1,65 s la scia "scrive" IMPERIAL PERFORMANCE al centro,
+       1,05 – 1,65 s la scia "scrive" il logo ufficiale al centro,
                     che resta a schermo fino all'apertura
        2,6 – 3,0 s  il sipario si alza e appare il sito
      Si vede alla prima visita di ogni sessione. Con "riduci
-     movimento" attivo: solo la scritta e una dissolvenza.
+     movimento" attivo: solo il logo e una dissolvenza.
      ============================================================ -->
 <script>
   (function(){
@@ -166,33 +166,27 @@
     50% { transform:scaleX(.5); opacity:.8; }
     100%{ transform:scaleX(1.6); opacity:1; }
   }
-  /* ---------- scritta finale ---------- */
+  /* ---------- logo finale ---------- */
   .ipl-brand{
     position:absolute; inset:0; display:grid; place-content:center; justify-items:center;
     gap:clamp(10px,1.8vh,18px); padding:0 20px; text-align:center; pointer-events:none;
   }
-  .ipl-word{
-    position:relative; display:flex; align-items:baseline; justify-content:center; gap:.42em;
-    font-size:clamp(22px,4.2vw,64px); line-height:1; text-transform:uppercase; white-space:nowrap;
-    letter-spacing:.2em; padding-left:.2em;
-    clip-path:inset(-20% 100% -20% 0);
+  .ipl-logo{
+    position:relative; width:min(300px, 64vw); line-height:0;
+    clip-path:inset(-12% 112% -12% -12%);
     animation:ipl-write .6s 1.05s cubic-bezier(.65,0,.25,1) both, ipl-settle .9s 1.05s cubic-bezier(.16,1,.3,1) both;
   }
-  .ipl-word b{ font-weight:800; }
-  .ipl-word span{ font-weight:600; color:var(--ipl-red); text-shadow:0 0 28px rgba(225,6,0,.7), 0 0 6px rgba(255,45,35,.45); }
-  @keyframes ipl-write{ to{ clip-path:inset(-20% 0 -20% 0); } }
-  @keyframes ipl-settle{ from{ letter-spacing:.42em; filter:blur(8px); } to{ letter-spacing:.2em; filter:blur(0); } }
-  @media (max-width:600px){
-    .ipl-word{ flex-direction:column; align-items:center; gap:.28em; font-size:clamp(26px,9vw,40px); letter-spacing:.16em; padding-left:.16em; }
-    @keyframes ipl-settle{ from{ letter-spacing:.34em; filter:blur(8px); } to{ letter-spacing:.16em; filter:blur(0); } }
-  }
+  .ipl-logo img{ display:block; width:100%; height:auto; filter:drop-shadow(0 0 26px rgba(225,6,0,.35)); }
+  @keyframes ipl-write{ to{ clip-path:inset(-12% -12% -12% -12%); } }
+  @keyframes ipl-settle{ from{ transform:scale(1.06); filter:blur(8px); } to{ transform:scale(1); filter:blur(0); } }
+  @media (max-width:600px){ .ipl-logo{ width:min(240px, 66vw); } }
   /* la luce che scrive: corre sul bordo della rivelazione */
   .ipl-pen{
-    position:absolute; top:-30%; bottom:-30%; left:0; width:3px; border-radius:3px;
+    position:absolute; top:-8%; bottom:-8%; left:0; width:3px; border-radius:3px;
     background:#fff; box-shadow:0 0 14px 4px rgba(255,45,35,.95), 0 0 40px 10px rgba(225,6,0,.6);
     opacity:0; animation:ipl-pen .6s 1.05s cubic-bezier(.65,0,.25,1) both;
   }
-  @keyframes ipl-pen{ 0%{ left:0; opacity:1; } 90%{ opacity:1; } 100%{ left:100%; opacity:0; } }
+  @keyframes ipl-pen{ 0%{ left:-12%; opacity:1; } 90%{ opacity:1; } 100%{ left:112%; opacity:0; } }
   .ipl-rule{
     width:min(340px, 60vw); height:2px; transform:scaleX(0);
     background:linear-gradient(90deg, transparent, var(--ipl-red), transparent); box-shadow:0 0 14px rgba(255,45,35,.8);
@@ -208,7 +202,7 @@
   @media (prefers-reduced-motion:reduce){
     .ipl *, .ipl *::before, .ipl *::after{ animation:none !important; }
     .ipl-stage, .ipl-pen, .ipl-progress{ display:none; }
-    .ipl-word{ clip-path:none; }
+    .ipl-logo{ clip-path:none; }
     .ipl-rule{ transform:none; }
     .ipl{ transition:opacity .4s; }
     .ipl.is-opening{ transform:none; opacity:0; }
@@ -252,7 +246,7 @@
   </div>
 
   <div class="ipl-brand">
-    <div class="ipl-word"><b>Imperial</b><span>Performance</span><i class="ipl-pen"></i></div>
+    <div class="ipl-logo"><img src="img/logo-imperial-640.webp" width="640" height="478" alt="" decoding="async" fetchpriority="high"><i class="ipl-pen"></i></div>
     <div class="ipl-rule"></div>
   </div>
 
@@ -4255,8 +4249,8 @@ if(!window.__afLenisReady && !window.__afLenisOff
      Nessuna dipendenza esterna: niente GSAP, niente blur, niente
      backdrop-filter. I reveal usano IntersectionObserver + CSS.
 
-     ⚠ SOSTITUIRE: cerca i commenti "⚠ SOSTITUIRE" per i dati reali
-     (indirizzo, telefono, email, orari, P.IVA).
+     Sito Vercel: sede, email e P.IVA dall'Impressum; telefono e orari
+     tolti finché non ci sono quelli veri.
      ============================================================ -->
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -4373,7 +4367,7 @@ if(!window.__afLenisReady && !window.__afLenisOff
   .afc-hours__row--off b{ color:rgba(255,255,255,.4); }
 
   /* azioni rapide */
-  .afc-quick{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:4px; }
+  .afc-quick{ display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-top:4px; }
   .afc-quick__btn{
     display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;
     min-height:82px; padding:14px 8px; border-radius:14px;
@@ -4493,6 +4487,10 @@ if(!window.__afLenisReady && !window.__afLenisOff
     color:rgba(255,255,255,.35); display:flex; gap:18px; flex-wrap:wrap;
   }
 
+  .afc-foot__legal{ display:flex; gap:18px; flex-wrap:wrap; font-family:var(--afc-mono); font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; }
+  .afc-foot__legal a{ color:rgba(255,255,255,.55); transition:color .25s; }
+  .afc-foot__legal a:hover{ color:#fff; }
+
   /* ==================== REVEAL ====================
      Lo stato nascosto si applica SOLO se lo script è partito e ha
      aggiunto .afc--js: se JS non gira, la sezione resta visibile
@@ -4549,7 +4547,7 @@ if(!window.__afLenisReady && !window.__afLenisOff
       <!-- ============ RECAPITI ============ -->
       <aside class="afc-info">
 
-        <!-- ⚠ SOSTITUIRE: indirizzo reale dell'officina (anche nei due link Google Maps) -->
+        <!-- sede (anche nel link "Indicazioni") -->
         <div class="afc-card" data-afc-rise>
           <span class="afc-card__ico" aria-hidden="true">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
@@ -4558,33 +4556,17 @@ if(!window.__afLenisReady && !window.__afLenisOff
             </svg>
           </span>
           <div class="afc-card__body">
-            <span class="afc-card__lbl">Officina</span>
+            <span class="afc-card__lbl">Sede</span>
             <a class="afc-card__val"
-               href="https://www.google.com/maps/search/?api=1&amp;query=46.0037,8.9511"
+               href="https://www.google.com/maps/search/?api=1&amp;query=Via+Cannata+53%2C+88069+Stalett%C3%AC+CZ%2C+Italia"
                target="_blank" rel="noopener">
-              Via Esempio 12
-              <small>6900 Lugano (TI) &mdash; Svizzera</small>
+              Via Cannata 53
+              <small>88069 Stalett&igrave; (CZ) &mdash; Italia</small>
             </a>
           </div>
         </div>
 
-        <!-- ⚠ SOSTITUIRE: numero reale, qui e nel link tel: -->
-        <div class="afc-card" data-afc-rise>
-          <span class="afc-card__ico" aria-hidden="true">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
-              <path d="M5.5 3.5h3l1.6 4-2 1.4a12 12 0 0 0 5 5l1.4-2 4 1.6v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 3.5 5.7a2 2 0 0 1 2-2.2Z" stroke-linejoin="round"/>
-            </svg>
-          </span>
-          <div class="afc-card__body">
-            <span class="afc-card__lbl">Telefono</span>
-            <a class="afc-card__val" href="tel:+41910000000">
-              +41 91 000 00 00
-              <small>Lun&ndash;Ven, orari di officina</small>
-            </a>
-          </div>
-        </div>
-
-        <!-- ⚠ SOSTITUIRE: email reale, qui e nella costante DESTINATARIO in fondo -->
+        <!-- email: la stessa della costante DESTINATARIO in fondo -->
         <div class="afc-card" data-afc-rise>
           <span class="afc-card__ico" aria-hidden="true">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
@@ -4594,48 +4576,23 @@ if(!window.__afLenisReady && !window.__afLenisOff
           </span>
           <div class="afc-card__body">
             <span class="afc-card__lbl">Email</span>
-            <a class="afc-card__val" href="mailto:info@simeonemotor.ch">
-              info@simeonemotor.ch
+            <a class="afc-card__val" href="mailto:info@imperial-performance.com">
+              info@imperial-performance.com
               <small>Preventivi e disponibilit&agrave; ricambi</small>
             </a>
           </div>
         </div>
 
-        <!-- ⚠ SOSTITUIRE: orari reali -->
-        <div class="afc-card" data-afc-rise>
-          <span class="afc-card__ico" aria-hidden="true">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
-              <circle cx="12" cy="12" r="8.5"/>
-              <path d="M12 7.2V12l3.2 2" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-          </span>
-          <div class="afc-card__body">
-            <span class="afc-card__lbl">Orari</span>
-            <div class="afc-hours">
-              <span class="afc-hours__row">Luned&igrave; &mdash; Venerd&igrave; <b>08:00 &mdash; 18:30</b></span>
-              <span class="afc-hours__row">Sabato <b>08:30 &mdash; 12:30</b></span>
-              <span class="afc-hours__row afc-hours__row--off">Domenica <b>Chiuso</b></span>
-            </div>
-          </div>
-        </div>
-
         <div class="afc-quick" data-afc-rise>
-          <a class="afc-quick__btn" href="tel:+41910000000">
+          <a class="afc-quick__btn" href="mailto:info@imperial-performance.com">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-              <path d="M5.5 3.5h3l1.6 4-2 1.4a12 12 0 0 0 5 5l1.4-2 4 1.6v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 3.5 5.7a2 2 0 0 1 2-2.2Z" stroke-linejoin="round"/>
+              <rect x="3" y="5" width="18" height="14" rx="2.5"/>
+              <path d="m3.8 6.5 8.2 6 8.2-6" stroke-linejoin="round"/>
             </svg>
-            Chiama
-          </a>
-          <!-- ⚠ SOSTITUIRE: numero WhatsApp internazionale, senza + e senza spazi -->
-          <a class="afc-quick__btn" href="https://wa.me/41910000000" target="_blank" rel="noopener">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-              <path d="M20.5 11.6a8.4 8.4 0 0 1-12.3 7.4L3.5 20.5l1.6-4.6A8.4 8.4 0 1 1 20.5 11.6Z" stroke-linejoin="round"/>
-              <path d="M9.2 8.4c.5 2.6 2.4 4.6 5 5.2l1-1.4 2 .9v1.6c-3.4.5-7.3-3-7.7-6.7l1.4-.3Z" stroke-linejoin="round"/>
-            </svg>
-            WhatsApp
+            Scrivici
           </a>
           <a class="afc-quick__btn"
-             href="https://www.google.com/maps/dir/?api=1&amp;destination=46.0037,8.9511"
+             href="https://www.google.com/maps/dir/?api=1&amp;destination=Via+Cannata+53%2C+88069+Stalett%C3%AC+CZ%2C+Italia"
              target="_blank" rel="noopener">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
               <path d="m3.5 11.5 17-7.5-7.5 17-2-7.5-7.5-2Z" stroke-linejoin="round"/>
@@ -4708,11 +4665,7 @@ if(!window.__afLenisReady && !window.__afLenisOff
 
         <label class="afc-consent">
           <input type="checkbox" id="afc-privacy" name="privacy" required>
-          <!-- ⚠ SOSTITUIRE: quando esiste la pagina privacy, avvolgi
-               "informativa privacy" in <a href="/privacy"> ... </a>.
-               Per ora è testo semplice: meglio di un link che non porta
-               da nessuna parte. -->
-          <span>Ho letto l&rsquo;<b>informativa privacy</b> e acconsento al trattamento dei dati per essere ricontattato.</span>
+          <span>Ho letto l&rsquo;<a href="/it/privacy" target="_blank" rel="noopener"><b>informativa privacy</b></a> e acconsento al trattamento dei dati per essere ricontattato.</span>
         </label>
 
         <button class="afc-submit" type="submit">
@@ -4734,12 +4687,17 @@ if(!window.__afLenisReady && !window.__afLenisOff
       <a class="afc-foot__logo" href="#af-hero" aria-label="Imperial Performance — inizio pagina">
         <img src="img/logo-imperial-200.webp" srcset="img/logo-imperial-200.webp 200w, img/logo-imperial-320.webp 320w" sizes="120px" width="200" height="155" alt="Imperial Performance" loading="lazy" decoding="async" style="height:84px;width:auto;display:block">
       </a>
-      <!-- ⚠ SOSTITUIRE: ragione sociale e numero IVA reali -->
+      <!-- dati dell'Impressum: ditta individuale di Sandro Simeone -->
       <div class="afc-foot__meta">
         <span>&copy; <span id="afc-anno">2026</span> Imperial Performance</span>
-        <span>IVA CHE-000.000.000</span>
-        <span>Lugano &middot; Svizzera</span>
+        <span>P.IVA IT03980450799</span>
+        <span>Stalett&igrave; (CZ) &middot; Italia</span>
       </div>
+      <nav class="afc-foot__legal" aria-label="Informazioni legali">
+        <a href="/it/chi-siamo">Chi siamo</a>
+        <a href="/it/impressum">Note legali</a>
+        <a href="/it/privacy">Privacy</a>
+      </nav>
     </div>
   </footer>
 </section>
@@ -4777,8 +4735,8 @@ if(!window.__afLenisReady && !window.__afLenisOff
      widget Form di Elementor (o WPForms) e cancella questo blocco <script>.
      Qui, senza backend, la richiesta viene composta e aperta nel client di
      posta dell'utente: funziona ovunque e non manda dati a terzi.
-     ⚠ SOSTITUIRE: l'indirizzo qui sotto con quello reale. */
-  var DESTINATARIO = "info@simeonemotor.ch";
+     Sito Vercel: indirizzo dell'Impressum. */
+  var DESTINATARIO = "info@imperial-performance.com";
 
   var form  = document.getElementById("afc-form");
   var stato = document.getElementById("afc-status");

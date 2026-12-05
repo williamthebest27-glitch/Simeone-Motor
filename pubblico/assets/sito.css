@@ -190,6 +190,29 @@ img{ max-width:100%; display:block; }
 /* ---------- piede ---------- */
 .sm-foot{ border-top:1px solid var(--sm-line); }
 .sm-foot__in{ max-width:var(--sm-maxw); margin:0 auto; padding:22px 24px; display:flex; flex-wrap:wrap; justify-content:space-between; gap:10px; color:var(--sm-mute); font-size:13px; }
+.sm-foot__nav{ display:flex; flex-wrap:wrap; gap:18px; }
+.sm-foot__nav a{ color:var(--sm-mute); text-decoration:none; transition:color .2s; }
+.sm-foot__nav a:hover, .sm-foot__nav a[aria-current="page"]{ color:#fff; }
+
+/* ---------- chi siamo, note legali, privacy ---------- */
+.sm-legal{ max-width:760px; margin:24px auto 0; }
+.sm-legal h2{ margin:40px 0 12px; font-size:21px; font-weight:600; letter-spacing:-.01em; }
+.sm-legal p{ margin:0 0 14px; color:#d2d5da; }
+.sm-legal .sm-lead{ color:#e6e8eb; font-size:18px; }
+.sm-legal .sm-list{ max-width:none; }
+.sm-legal p a, .sm-legal li a, .sm-card a{ color:#fff; text-decoration:underline; text-underline-offset:2px; text-decoration-color:rgba(255,255,255,.35); }
+.sm-legal p a:hover, .sm-legal li a:hover, .sm-card a:hover{ text-decoration-color:var(--sm-red2); }
+.sm-legal .sm-actions{ justify-content:flex-start; margin-top:32px; }
+.sm-card{ margin:22px 0 8px; padding:20px 22px; border:1px solid var(--sm-line); border-radius:18px; background:var(--sm-panel); }
+.sm-card address{ font-style:normal; line-height:1.6; }
+.sm-card > .sm-facts:first-child{ margin-top:0; }
+.sm-facts{ margin:14px 0 0; display:grid; grid-template-columns:max-content 1fr; gap:6px 18px; font-size:15px; }
+.sm-facts dt{ color:var(--sm-mute); }
+.sm-facts dd{ margin:0; overflow-wrap:anywhere; }
+@media (max-width:640px){
+  .sm-facts{ grid-template-columns:1fr; gap:0; }
+  .sm-facts dd{ margin-bottom:10px; }
+}
 
 /* ---------- responsive ---------- */
 @media (max-width:960px){

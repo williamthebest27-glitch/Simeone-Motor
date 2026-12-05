@@ -35,7 +35,7 @@
       empty: "Non hai ancora aggiunto prodotti.", browse: "Sfoglia il catalogo", yourData: "I tuoi dati",
       name: "Nome e cognome *", email: "Email *", phone: "Telefono", message: "Messaggio",
       messagePh: "Es. modello e anno dell’auto, misura attuale, domande sul montaggio…", hp: "Lascia vuoto",
-      consent: "Acconsento al trattamento dei miei dati per ricevere una risposta a questa richiesta. *",
+      consent: "Acconsento al trattamento dei miei dati per ricevere una risposta a questa richiesta", privacyLink: "informativa privacy",
       send: "Invia la richiesta",
       fine: "Ti rispondiamo con disponibilità e preventivo. Inviare la richiesta non è un ordine e non comporta alcun impegno.",
       sizeTbd: "Misura da definire con l’officina", qty: "Quantità", remove: "Rimuovi {name}",
@@ -44,7 +44,7 @@
       errPrivacy: "Serve il consenso al trattamento dei dati.", errMessage: "Il messaggio è troppo lungo.",
       errTurnstile: "Completa la verifica anti-spam.", errTurnstileFail: "Verifica anti-spam non superata: riprova.",
       errTooFast: "Invio troppo rapido: attendi qualche secondo e riprova.",
-      errRate: "Hai già inviato diverse richieste: riprova tra un’ora o chiamaci.",
+      errRate: "Hai già inviato diverse richieste: riprova tra un’ora o scrivici a info@imperial-performance.com.",
       errProduct: "Uno dei prodotti non è più disponibile: aggiorna la pagina e riprova.",
       errVariant: "Una delle misure scelte non è più disponibile: aggiorna la pagina e riprova.",
       errItems: "Elenco prodotti non valido.", errGeneric: "Invio non riuscito, riprova.",
@@ -56,7 +56,7 @@
       empty: "Sie haben noch keine Produkte hinzugefügt.", browse: "Katalog durchsuchen", yourData: "Ihre Angaben",
       name: "Vor- und Nachname *", email: "E-Mail *", phone: "Telefon", message: "Nachricht",
       messagePh: "z. B. Modell und Baujahr des Autos, aktuelle Grösse, Fragen zur Montage…", hp: "Leer lassen",
-      consent: "Ich stimme der Verarbeitung meiner Daten zu, um eine Antwort auf diese Anfrage zu erhalten. *",
+      consent: "Ich stimme der Verarbeitung meiner Daten zu, um eine Antwort auf diese Anfrage zu erhalten", privacyLink: "Datenschutzerklärung",
       send: "Anfrage senden",
       fine: "Wir antworten mit Verfügbarkeit und Angebot. Die Anfrage ist keine Bestellung und unverbindlich.",
       sizeTbd: "Grösse mit der Werkstatt abzuklären", qty: "Menge", remove: "{name} entfernen",
@@ -65,7 +65,7 @@
       errPrivacy: "Die Einwilligung zur Datenverarbeitung ist erforderlich.", errMessage: "Die Nachricht ist zu lang.",
       errTurnstile: "Bitte schliessen Sie die Spam-Prüfung ab.", errTurnstileFail: "Spam-Prüfung nicht bestanden: Bitte erneut versuchen.",
       errTooFast: "Zu schnell gesendet: Bitte warten Sie einige Sekunden und versuchen Sie es erneut.",
-      errRate: "Sie haben bereits mehrere Anfragen gesendet: Versuchen Sie es in einer Stunde erneut oder rufen Sie uns an.",
+      errRate: "Sie haben bereits mehrere Anfragen gesendet: Versuchen Sie es in einer Stunde erneut oder schreiben Sie uns an info@imperial-performance.com.",
       errProduct: "Eines der Produkte ist nicht mehr verfügbar: Laden Sie die Seite neu und versuchen Sie es erneut.",
       errVariant: "Eine der gewählten Grössen ist nicht mehr verfügbar: Laden Sie die Seite neu und versuchen Sie es erneut.",
       errItems: "Ungültige Produktliste.", errGeneric: "Senden fehlgeschlagen, bitte erneut versuchen.",
@@ -77,7 +77,7 @@
       empty: "Vous n’avez encore ajouté aucun produit.", browse: "Parcourir le catalogue", yourData: "Vos coordonnées",
       name: "Nom et prénom *", email: "E-mail *", phone: "Téléphone", message: "Message",
       messagePh: "Ex. modèle et année de la voiture, taille actuelle, questions sur le montage…", hp: "Laisser vide",
-      consent: "J’accepte le traitement de mes données afin de recevoir une réponse à cette demande. *",
+      consent: "J’accepte le traitement de mes données afin de recevoir une réponse à cette demande", privacyLink: "politique de confidentialité",
       send: "Envoyer la demande",
       fine: "Nous vous répondons avec la disponibilité et un devis. Envoyer la demande n’est pas une commande et ne vous engage à rien.",
       sizeTbd: "Taille à définir avec l’atelier", qty: "Quantité", remove: "Retirer {name}",
@@ -86,7 +86,7 @@
       errPrivacy: "Le consentement au traitement des données est nécessaire.", errMessage: "Le message est trop long.",
       errTurnstile: "Veuillez compléter la vérification anti-spam.", errTurnstileFail: "Vérification anti-spam échouée : réessayez.",
       errTooFast: "Envoi trop rapide : attendez quelques secondes et réessayez.",
-      errRate: "Vous avez déjà envoyé plusieurs demandes : réessayez dans une heure ou appelez-nous.",
+      errRate: "Vous avez déjà envoyé plusieurs demandes : réessayez dans une heure ou écrivez-nous à info@imperial-performance.com.",
       errProduct: "L’un des produits n’est plus disponible : actualisez la page et réessayez.",
       errVariant: "L’une des tailles choisies n’est plus disponible : actualisez la page et réessayez.",
       errItems: "Liste de produits non valide.", errGeneric: "Échec de l’envoi, réessayez.",
@@ -98,7 +98,7 @@
       empty: "You haven’t added any products yet.", browse: "Browse the catalogue", yourData: "Your details",
       name: "Full name *", email: "Email *", phone: "Phone", message: "Message",
       messagePh: "E.g. car model and year, current size, fitting questions…", hp: "Leave empty",
-      consent: "I consent to the processing of my data in order to receive a reply to this request. *",
+      consent: "I consent to the processing of my data in order to receive a reply to this request", privacyLink: "privacy policy",
       send: "Send request",
       fine: "We reply with availability and a quote. Sending the request is not an order and involves no commitment.",
       sizeTbd: "Size to be agreed with the workshop", qty: "Quantity", remove: "Remove {name}",
@@ -107,7 +107,7 @@
       errPrivacy: "Consent to data processing is required.", errMessage: "The message is too long.",
       errTurnstile: "Please complete the anti-spam check.", errTurnstileFail: "Anti-spam check failed: please try again.",
       errTooFast: "Sent too quickly: wait a few seconds and try again.",
-      errRate: "You have already sent several requests: try again in an hour or call us.",
+      errRate: "You have already sent several requests: try again in an hour or write to us at info@imperial-performance.com.",
       errProduct: "One of the products is no longer available: refresh the page and try again.",
       errVariant: "One of the chosen sizes is no longer available: refresh the page and try again.",
       errItems: "Invalid product list.", errGeneric: "Sending failed, please try again.",
@@ -188,7 +188,8 @@
           '</div>' +
           '<label class="smr-field"><span>' + esc(t("message")) + '</span><textarea name="messaggio" rows="4" maxlength="5000" placeholder="' + esc(t("messagePh")) + '"></textarea></label>' +
           '<label class="smr-hp" aria-hidden="true">' + esc(t("hp")) + '<input name="sito_web" tabindex="-1" autocomplete="off"></label>' +
-          '<label class="smr-check"><input type="checkbox" name="privacy" required><span>' + esc(t("consent")) + '</span></label>' +
+          '<label class="smr-check"><input type="checkbox" name="privacy" required><span>' + esc(t("consent")) +
+            ' (<a href="/' + LANG + '/privacy" target="_blank" rel="noopener">' + esc(t("privacyLink")) + '</a>). *</span></label>' +
           '<div class="smr-turnstile" id="smr-turnstile"></div>' +
           '<p class="smr-error" id="smr-error" role="alert" hidden></p>' +
           '<button class="smr-send" type="submit">' + esc(t("send")) +

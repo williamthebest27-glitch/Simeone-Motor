@@ -72,6 +72,7 @@ html.smr-lock{ overflow:hidden; }
 .smr-field input:focus, .smr-field textarea:focus{ outline:none; border-color:rgba(255,45,35,.7); box-shadow:0 0 0 3px rgba(225,6,0,.18); }
 .smr-field [aria-invalid="true"]{ border-color:var(--smr-red2); }
 .smr-check{ display:flex; gap:10px; align-items:flex-start; font-size:13px; color:#cfd3d9; line-height:1.45; cursor:pointer; }
+.smr-check a{ color:#fff; text-decoration:underline; text-underline-offset:2px; }
 .smr-check input{ width:18px; height:18px; margin-top:1px; accent-color:var(--smr-red); flex:none; }
 .smr-check input[aria-invalid="true"]{ outline:2px solid var(--smr-red2); outline-offset:2px; }
 .smr-hp{ position:absolute !important; left:-10000px; width:1px; height:1px; overflow:hidden; }

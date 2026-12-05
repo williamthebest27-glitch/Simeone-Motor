@@ -8,7 +8,8 @@
      • sostituisce le frasi elencate dentro gli script;
      • imposta <html lang>, canonical, hreflang, og:url e og:locale;
      • segna la lingua corrente nel selettore (aria-current);
-     • rende assoluti i percorsi delle immagini (img/… → /img/…).
+     • rende assoluti i percorsi delle immagini (img/… → /img/…);
+     • porta i link /it/… (pagine semplici) alla lingua corrente.
    Restituisce anche l'elenco dei testi senza traduzione, così il
    build lo segnala invece di lasciare italiano a metà pagina.
    ============================================================ */
@@ -95,6 +96,8 @@ export function localizzaHome(html, lang, dict, { origin, langs }) {
     .replace(/<html lang="it">/, `<html lang="${lang}">`)
     .replace('</head>', alternates + '\n</head>')
     .replace(new RegExp(`(<a\\b[^>]*\\bdata-set-lang="${lang}")`, 'g'), '$1 aria-current="true"')
+    // link alle pagine semplici (/it/privacy…) → stessa pagina nella lingua corrente
+    .replace(/(\shref=")\/it\//g, `$1/${lang}/`)
     // percorsi assoluti: le pagine stanno in /it, /de… (e /it/ con la barra)
     .replace(/(\s(?:src|href|poster)=")(img|video|assets)\//g, '$1/$2/')
     .replace(/(\s(?:srcset|imagesrcset)=")([^"]*)"/g, (all, pre, list) =>

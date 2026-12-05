@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{t.title}}</title>
+<meta name="description" content="{{t.description}}">
+<meta name="theme-color" content="#050505">
+<link rel="icon" type="image/png" sizes="64x64" href="/img/favicon-64.png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/sito.css">
+</head>
+<body class="sm-body">
+<a class="sm-skip" href="#contenuto">{{t.skip}}</a>
+<header class="sm-top">
+  <div class="sm-top__in">
+    <a class="sm-logo" href="/{{lang}}" aria-label="{{t.homeLabel}}"><img src="/img/logo-imperial-200.webp" srcset="/img/logo-imperial-200.webp 200w, /img/logo-imperial-320.webp 320w" sizes="80px" width="200" height="155" alt="Imperial Performance"></a>
+    <nav class="sm-top__nav" aria-label="{{t.nav}}">
+      <a href="/{{lang}}#afs-catalog">{{t.catalog}}</a>
+      <a href="/{{lang}}#contatti">{{t.contacts}}</a>
+    </nav>
+  </div>
+</header>
+<main id="contenuto" class="sm-main">
+  <article class="sm-legal" aria-labelledby="leg-t">
+    <p class="sm-eyebrow">{{t.eyebrow}}</p>
+    <h1 class="sm-title" id="leg-t">Imperial Performance</h1>
+
+    <p class="sm-lead">{{t.p1}}</p>
+    <p>{{t.p2}}</p>
+    <p>{{t.p3}}</p>
+    <p>{{t.p4}}</p>
+
+    <div class="sm-card">
+      <dl class="sm-facts">
+        <dt>{{t.whereLbl}}</dt><dd>Via Cannata 53 · 88069 Stalettì (CZ) · {{t.country}}</dd>
+        <dt>{{t.emailLbl}}</dt><dd><a href="mailto:info@imperial-performance.com">info@imperial-performance.com</a></dd>
+      </dl>
+    </div>
+
+    <div class="sm-actions">
+      <a class="sm-btn sm-btn--primary" href="/{{lang}}#afs-catalog">{{t.toCatalog}}</a>
+      <a class="sm-btn" href="/{{lang}}#contatti">{{t.contactUs}}</a>
+    </div>
+  </article>
+</main>
+<footer class="sm-foot">
+  <div class="sm-foot__in">
+    <span>© Imperial Performance · {{t.vatShort}} IT03980450799</span>
+    <nav class="sm-foot__nav" aria-label="{{t.legalNav}}">
+      <a href="/{{lang}}/chi-siamo" aria-current="page">{{t.aboutLink}}</a>
+      <a href="/{{lang}}/impressum">{{t.imprintLink}}</a>
+      <a href="/{{lang}}/privacy">{{t.privacyLink}}</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

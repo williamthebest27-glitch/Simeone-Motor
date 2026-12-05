@@ -66,7 +66,7 @@ if (mancanti.length) {
   console.error('✗ traduzioni mancanti (aggiungile in scripts/lingue/*.mjs):\n  ' + mancanti.join('\n  '));
   process.exit(1);
 }
-console.log(`✓ home e conferma in ${LANGS.join(', ')} → dist/{lingua}/`);
+console.log(`✓ home e pagine semplici in ${LANGS.join(', ')} → dist/{lingua}/`);
 
 const size = dir => fs.readdirSync(dir, { withFileTypes: true })
   .reduce((s, e) => s + (e.isDirectory() ? size(path.join(dir, e.name)) : fs.statSync(path.join(dir, e.name)).size), 0);
