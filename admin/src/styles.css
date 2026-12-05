@@ -331,7 +331,7 @@ input[type=checkbox]{ accent-color:var(--red); }
 .bulkbar__actions{ display:flex; flex-wrap:wrap; gap:6px; }
 
 /* ---------- tabelle ---------- */
-.table-wrap{ background:var(--surface); border:1px solid var(--line); border-radius:var(--radius-lg); overflow-x:auto; }
+.table-wrap{ position:relative; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius-lg); overflow-x:auto; }
 .table-wrap--tight{ border-radius:12px; }
 .table-wrap--flat{ border:0; border-radius:0; background:transparent; }
 .table{ width:100%; border-collapse:collapse; }
