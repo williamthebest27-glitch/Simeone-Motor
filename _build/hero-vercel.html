@@ -2,7 +2,7 @@
      HERO — sito Vercel (index.html)
      Sostituisce la hero video delle sezioni Elementor solo sul sito
      statico: sfondo Porsche GT3, navigazione a pillola, titolo,
-     CTA, punti di forza e indice delle sezioni.
+     CTA e punti di forza; parallax allo scorrimento.
      Mantiene id="af-hero": è l'ancora usata dal footer e dalla
      patch di performance (pausa animazioni fuori schermo).
      ============================================================ -->
@@ -55,6 +55,18 @@
     mask-image:linear-gradient(to bottom, #000 45%, transparent 92%);
     user-select:none; pointer-events:none;
     animation:smh-fade 1.8s .2s ease both;
+  }
+
+  /* ---------- parallax allo scorrimento (vedi script in fondo) ----------
+     Si muovono solo contenitori senza animazioni d'entrata proprie:
+     un'animazione con fill "both" vincerebbe sul transform impostato
+     dallo script. .smh-edge copre il bordo basso della foto, che
+     scendendo più lenta della pagina altrimenti verrebbe tagliata netta. */
+  .smh-bg{ transform-origin:70% 70%; will-change:transform; }
+  .smh-mark, .smh-content{ will-change:transform; }
+  .smh-edge{
+    position:absolute; z-index:-1; left:0; right:0; bottom:0; height:34%; pointer-events:none; opacity:0;
+    background:linear-gradient(180deg, rgba(5,5,5,0) 0%, rgba(5,5,5,.78) 55%, var(--smh-ink) 100%);
   }
 
   /* ---------- barra superiore ---------- */
@@ -154,16 +166,6 @@
   .smh-scroll__mouse::after{ content:""; position:absolute; left:50%; top:7px; width:2px; height:7px; margin-left:-1px; border-radius:2px; background:#fff; animation:smh-wheel 1.8s ease-in-out infinite; }
   .smh-scroll svg{ animation:smh-bob 1.8s ease-in-out infinite; }
 
-  /* ---------- indice sezioni ---------- */
-  .smh-steps{
-    position:absolute; z-index:2; right:clamp(18px,3vw,56px); top:50%; transform:translateY(-50%);
-    display:grid; gap:22px; text-align:right;
-  }
-  .smh-steps a{ position:relative; font-size:15px; font-weight:500; color:rgba(255,255,255,.45); letter-spacing:.04em; padding-bottom:6px; transition:color .25s; }
-  .smh-steps a:hover{ color:#fff; }
-  .smh-steps a.is-active{ color:#fff; }
-  .smh-steps a.is-active::after{ content:""; position:absolute; right:0; bottom:-2px; width:30px; height:2px; background:var(--smh-red2); box-shadow:0 0 10px rgba(255,45,35,.8); }
-
   /* ---------- menu mobile ---------- */
   .smh-menu{
     position:fixed; inset:0; z-index:60; display:flex; flex-direction:column; justify-content:center; gap:6px;
@@ -227,7 +229,6 @@
     .smh-bg__img{ width:128vw; right:-20vw; }
     .smh-bg__fade{ background:linear-gradient(180deg, rgba(5,5,5,.9) 0%, rgba(5,5,5,.7) 38%, rgba(5,5,5,.05) 62%, rgba(5,5,5,0) 80%, var(--smh-ink) 100%); }
     .smh-mark{ left:auto; right:-4vw; top:auto; bottom:30vw; font-size:34vw; }
-    .smh-steps{ display:none; }
     /* punti di forza sotto i pulsanti, auto libera in fondo alla hero */
     .smh-features{ position:relative; left:auto; bottom:auto; margin:0 var(--smh-pad) 48vw; }
     .smh-scroll{ display:none; }
@@ -266,6 +267,7 @@
     <span class="smh-bg__fade"></span>
   </div>
   <span class="smh-mark" aria-hidden="true">IP</span>
+  <span class="smh-edge" aria-hidden="true"></span>
 
   <header class="smh-top">
     <a class="smh-logo" href="#af-hero" aria-label="Imperial Performance — inizio pagina">
@@ -361,13 +363,6 @@
     <span aria-hidden="true">Scorri</span>
     <svg width="14" height="9" viewBox="0 0 14 9" fill="none" aria-hidden="true"><path d="m1 1.5 6 6 6-6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
   </a>
-
-  <nav class="smh-steps smh-rise" style="--d:.9s" aria-label="Sezioni della pagina">
-    <a href="#af-hero" class="is-active" aria-current="true" title="Home">01</a>
-    <a href="#servizi-cerchi" title="Cerchi">02</a>
-    <a href="#afs-catalog" title="Catalogo">03</a>
-    <a href="#contatti" title="Contatti">04</a>
-  </nav>
 </section>
 
 <script>
@@ -404,5 +399,44 @@
       if(input) setTimeout(function(){ input.focus({ preventScroll:true }); }, reduce ? 0 : 650);
     });
   });
+
+  /* parallax: scorrendo, l'auto resta indietro (scende più lenta della
+     pagina) e si avvicina appena, la sigla IP sta a metà, testo e punti
+     di forza salgono un filo più svelti e il testo sfuma. Solo transform
+     e opacity, al massimo un aggiornamento per frame, nessun lavoro
+     quando la hero è già passata; spento con "riduci movimento". */
+  if(!reduce){
+    var pxBg = hero.querySelector(".smh-bg"), pxMark = hero.querySelector(".smh-mark"),
+        pxText = hero.querySelector(".smh-content"), pxEdge = hero.querySelector(".smh-edge"),
+        pxFeat = hero.querySelector(".smh-features");
+    var pxTop = 0, pxH = 1, pxLast = -1, pxQueued = false;
+    var pxMeasure = function(){
+      pxTop = hero.getBoundingClientRect().top + window.pageYOffset;
+      pxH = hero.offsetHeight || window.innerHeight || 1;
+      pxLast = -1;
+    };
+    var pxFrame = function(){
+      pxQueued = false;
+      var y = Math.min(Math.max(window.pageYOffset - pxTop, 0), pxH);
+      if(y === pxLast) return;
+      pxLast = y;
+      var p = y / pxH;
+      pxBg.style.transform = "translate3d(0," + (y * .42).toFixed(1) + "px,0) scale(" + (1 + p * .08).toFixed(4) + ")";
+      if(pxMark) pxMark.style.transform = "translate3d(0," + (y * .22).toFixed(1) + "px,0)";
+      if(pxText){
+        pxText.style.transform = "translate3d(0," + (y * -.14).toFixed(1) + "px,0)";
+        pxText.style.opacity = Math.max(0, 1 - Math.max(0, p - .12) * 1.9).toFixed(3);
+      }
+      // i punti di forza hanno un'animazione d'entrata sul transform: si
+      // spostano con la proprietà "translate", che si somma a quella
+      if(pxFeat) pxFeat.style.translate = "0 " + (y * -.08).toFixed(1) + "px";
+      if(pxEdge) pxEdge.style.opacity = Math.min(1, p * 2.2).toFixed(3);
+    };
+    var pxQueue = function(){ if(!pxQueued){ pxQueued = true; requestAnimationFrame(pxFrame); } };
+    pxMeasure(); pxFrame();
+    window.addEventListener("scroll", pxQueue, { passive:true });
+    window.addEventListener("resize", function(){ pxMeasure(); pxQueue(); });
+    window.addEventListener("load", function(){ pxMeasure(); pxQueue(); });
+  }
 })();
 </script>

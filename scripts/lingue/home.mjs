@@ -73,7 +73,6 @@ export const TESTI = {
   'Dedicata': { de: 'Betreuung', fr: 'dédiée', en: 'Support' },
   'Scorri': { de: 'Scrollen', fr: 'Défiler', en: 'Scroll' },
   'Scorri alla sezione successiva': { de: 'Zum nächsten Abschnitt scrollen', fr: 'Aller à la section suivante', en: 'Scroll to the next section' },
-  'Sezioni della pagina': { de: 'Seitenabschnitte', fr: 'Sections de la page', en: 'Page sections' },
 
   // ---------- cerchi in vetrina ----------
   'CERCHI&nbsp;IN&nbsp;LEGA&nbsp;—&nbsp;': { de: 'LEICHTMETALLFELGEN&nbsp;—&nbsp;', fr: 'JANTES&nbsp;EN&nbsp;ALLIAGE&nbsp;—&nbsp;', en: 'ALLOY&nbsp;WHEELS&nbsp;—&nbsp;' },

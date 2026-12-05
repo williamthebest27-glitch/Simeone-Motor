@@ -3,7 +3,9 @@
      Sostituisce i prodotti dimostrativi della sezione shop con
      quelli pubblicati dal pannello /admin (letti da /api/catalogo).
      Il catalogo ha migliaia di prodotti: ricerca, filtri e pagine
-     li gestisce il server, qui arrivano 24 prodotti per volta.
+     li gestisce il server, qui arrivano 9 prodotti per volta e i
+     numeri di pagina in fondo li sostituiscono senza ricaricare.
+     I reparti seguono le categorie attive nel pannello.
      Niente carrello, preferiti, confronto o recensioni: ogni
      prodotto si aggiunge a una richiesta d'acquisto.
      Testi in italiano, tedesco, francese e inglese secondo la
@@ -33,12 +35,75 @@
   @keyframes afs-skel{ to{ background-position:-220% 0; } }
   .afs-loaderr{ grid-column:1/-1; text-align:center; padding:60px 20px; color:var(--afs-grey); }
   .afs-loaderr button{ margin-top:14px; }
-  .afs-more{ grid-column:1/-1; display:grid; justify-items:center; gap:14px; padding:26px 0 6px; }
-  .afs-more[hidden]{ display:none; }
-  .afs-more p{ margin:0; font-family:var(--afs-mono); font-size:11px; letter-spacing:.14em; color:rgba(255,255,255,.45); }
-  .afs-more__bar{ width:min(260px,70%); height:2px; border-radius:2px; background:rgba(255,255,255,.1); overflow:hidden; }
-  .afs-more__bar i{ display:block; height:100%; background:var(--afs-red); }
-  .afs-more .afs-btn.is-loading{ opacity:.6; pointer-events:none; }
+  /* ---------- pagine da 9 prodotti ---------- */
+  .afs-products .afs-prod{ transition:border-color .5s var(--afs-ease), box-shadow .5s var(--afs-ease), transform .5s var(--afs-ease), opacity .3s ease; }
+  .afs-products.is-busy .afs-prod{ opacity:.35; pointer-events:none; }
+  /* schede della stessa altezza in ogni pagina: nome al massimo su 3
+     righe (spazio sempre riservato, il nome intero resta nel title) e
+     una riga per le misure anche quando mancano */
+  .afs-prod__name{ line-height:1.27; min-height:calc(3em * 1.27); display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; line-clamp:3; overflow:hidden; }
+  .afs-prod__fit{ line-height:1.4; min-height:1.4em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .afs-prod__cat{ display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .afs-pager{
+    grid-column:1/-1; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px 24px;
+    margin-top:clamp(8px,1.4vw,18px); padding-top:22px; border-top:1px solid rgba(255,255,255,.08);
+  }
+  .afs-pager[hidden]{ display:none; }
+  .afs-pager__info{ margin:0; font-family:var(--afs-mono); font-size:11px; letter-spacing:.14em; color:rgba(255,255,255,.5); }
+  .afs-pager__nav{ display:flex; align-items:center; gap:6px; }
+  .afs .afs-pager__btn{
+    min-width:42px; height:42px; padding:0 12px; display:inline-grid; place-items:center;
+    border-radius:12px; border:1px solid rgba(255,255,255,.12); background:rgba(255,255,255,.03);
+    font:500 13px/1 var(--afs-mono); letter-spacing:.04em; color:rgba(255,255,255,.75);
+    transition:border-color .25s, background .25s, color .25s;
+  }
+  .afs .afs-pager__btn:hover:not(:disabled){ border-color:rgba(255,90,80,.55); color:#fff; }
+  .afs .afs-pager__btn[aria-current="page"]{
+    border-color:transparent; color:#fff; cursor:default;
+    background:linear-gradient(135deg, var(--afs-red-soft), var(--afs-red)); box-shadow:0 10px 26px -10px rgba(225,6,0,.8);
+  }
+  .afs .afs-pager__btn:disabled{ opacity:.3; cursor:default; }
+  .afs-pager__gap{ min-width:22px; text-align:center; font-family:var(--afs-mono); color:rgba(255,255,255,.35); }
+  @media (max-width:640px){
+    .afs-pager{ justify-content:center; }
+    .afs-pager__info{ width:100%; text-align:center; }
+    .afs .afs-pager__btn{ min-width:36px; height:38px; padding:0 8px; border-radius:10px; }
+    .afs-pager__nav{ gap:4px; }
+  }
+  /* tre colonne fino ai tablet (prima erano due sotto i 1180 px): 3 × 3,
+     senza il nono prodotto da solo sull'ultima riga */
+  @media (max-width:1180px) and (min-width:761px){ .afs-products{ grid-template-columns:repeat(3,1fr); } }
+
+  /* ---------- reparti: solo quelli attivi nel pannello ---------- */
+  .afs-cat[hidden], .afs-chip[hidden]{ display:none !important; }
+  .afs-catgrid[data-n="1"]{ grid-template-columns:1fr; }
+  .afs-catgrid[data-n="2"], .afs-catgrid[data-n="4"]{ grid-template-columns:repeat(2,1fr); }
+  .afs-catgrid[data-n="3"]{ grid-template-columns:repeat(3,1fr); }
+  .afs-catgrid.is-few .afs-cat{ grid-column:auto; grid-row:auto; min-height:clamp(260px,30vw,420px); }
+  .afs-catgrid[data-n="4"] .afs-cat{ min-height:clamp(230px,22vw,320px); }
+  .afs-catgrid.is-few .afs-cat__name{ font-size:clamp(26px,2.6vw,40px); }
+  .afs-catgrid.is-few .afs-cat__icon{ width:62%; max-width:380px; }
+  .afs-catgrid.is-few .afs-cat__desc{ max-height:80px; opacity:1; }
+  @media (max-width:760px){
+    .afs-catgrid[data-n="3"]{ grid-template-columns:1fr; }
+    .afs-catgrid.is-few .afs-cat{ min-height:240px; }
+  }
+  @media (max-width:540px){ .afs-catgrid[data-n]{ grid-template-columns:1fr; } }
+  /* ---------- tendina della ricerca ----------
+     L'entrata animata (data-rise) lascia un transform su barra, chip,
+     pulsanti e numeri: ognuno diventa un livello a sé e, venendo dopo
+     nel codice, veniva disegnato SOPRA la tendina dei suggerimenti.
+     La barra sale sopra i fratelli e la tendina è piena: sotto non
+     traspare nulla. */
+  .afs-search{ z-index:30; }
+  .afs-ac{ background:#0c0d10; box-shadow:0 34px 80px -20px rgba(0,0,0,.95), 0 0 0 1px rgba(255,255,255,.04); }
+  /* a tendina aperta chip, pulsanti e numeri sotto si ritirano: si vedono
+     solo la ricerca e i risultati (!important: l'entrata animata lascia
+     opacity:1 scritto sull'elemento) */
+  .afs-search.is-open ~ .afs-chips, .afs-search.is-open ~ .afs-hero__actions, .afs-search.is-open ~ .afs-stats{
+    opacity:0 !important; visibility:hidden; transition:opacity .2s ease, visibility 0s linear .2s;
+  }
+  .afs-ac__item small{ flex:none; padding-left:12px; }
   .afs-modal__vis img{ width:100%; max-height:420px; object-fit:contain; display:block; }
   .afs-modal__vis .afs-prod__vis--ph{ min-height:280px; }
   .afs-modal__req{ display:grid; grid-template-columns:1fr 92px; gap:10px; width:100%; }
@@ -105,7 +170,9 @@
       emptyCatalog:"Il catalogo è in aggiornamento: torna a trovarci presto o contattaci.",
       results:"Risultati", featured:"In evidenza", department:"Reparto", searchCatalog:"Cerca nel catalogo…",
       phrases:["Cerchi 5×112 — 19\"…","Assetto a ghiera Golf…","Molle ribassate Audi A4…","Kit assetto sportivo BMW…","Cerchi nero opaco…"],
-      shown:"{n} di {t} prodotti", more:"Mostra altri prodotti", noPhoto:"Foto non disponibile",
+      noPhoto:"Foto non disponibile", explore:"Esplora",
+      pager:"Pagine del catalogo", prev:"Pagina precedente", next:"Pagina successiva", pageN:"Pagina {n}", range:"{a}–{b} di {t} prodotti",
+      deptsHead:"Reparti — {n} categorie", deptsHead1:"Reparti — 1 categoria",
       vfTitle:"Cerca per veicolo", vfSub:"Assetti, molle e kit compatibili con la tua auto", vfMake:"Marca", vfModel:"Modello", vfEngine:"Motore",
       vfAnyEngine:"Tutte le motorizzazioni", vfChoose:"Scegli…", vfGo:"Mostra prodotti", vfActive:"Prodotti compatibili con", vfClear:"Rimuovi veicolo",
       vfLoading:"Caricamento…", vfError:"Elenco veicoli non disponibile, riprova.", vfModels:"{n} modelli", vfMore:"varianti", specCount:"Misure",
@@ -122,7 +189,9 @@
       emptyCatalog:"Der Katalog wird aktualisiert: Schauen Sie bald wieder vorbei oder kontaktieren Sie uns.",
       results:"Ergebnisse", featured:"Empfohlen", department:"Abteilung", searchCatalog:"Im Katalog suchen…",
       phrases:["Felgen 5×112 — 19\"…","Gewindefahrwerk Golf…","Tieferlegungsfedern Audi A4…","Sportfahrwerk BMW…","Felgen schwarz matt…"],
-      shown:"{n} von {t} Produkten", more:"Weitere Produkte anzeigen", noPhoto:"Foto nicht verfügbar",
+      noPhoto:"Foto nicht verfügbar", explore:"Entdecken",
+      pager:"Katalogseiten", prev:"Vorherige Seite", next:"Nächste Seite", pageN:"Seite {n}", range:"{a}–{b} von {t} Produkten",
+      deptsHead:"Abteilungen — {n} Kategorien", deptsHead1:"Abteilungen — 1 Kategorie",
       vfTitle:"Suche nach Fahrzeug", vfSub:"Fahrwerke, Federn und Kits passend zu Ihrem Auto", vfMake:"Marke", vfModel:"Modell", vfEngine:"Motor",
       vfAnyEngine:"Alle Motorisierungen", vfChoose:"Wählen…", vfGo:"Produkte anzeigen", vfActive:"Passende Produkte für", vfClear:"Fahrzeug entfernen",
       vfLoading:"Wird geladen…", vfError:"Fahrzeugliste nicht verfügbar, bitte erneut versuchen.", vfModels:"{n} Modelle", vfMore:"Varianten", specCount:"Grössen",
@@ -139,7 +208,9 @@
       emptyCatalog:"Le catalogue est en cours de mise à jour : revenez bientôt ou contactez-nous.",
       results:"Résultats", featured:"À la une", department:"Rayon", searchCatalog:"Rechercher dans le catalogue…",
       phrases:["Jantes 5×112 — 19\"…","Combiné fileté Golf…","Ressorts courts Audi A4…","Kit suspension sport BMW…","Jantes noir mat…"],
-      shown:"{n} sur {t} produits", more:"Afficher plus de produits", noPhoto:"Photo non disponible",
+      noPhoto:"Photo non disponible", explore:"Explorer",
+      pager:"Pages du catalogue", prev:"Page précédente", next:"Page suivante", pageN:"Page {n}", range:"{a}–{b} sur {t} produits",
+      deptsHead:"Rayons — {n} catégories", deptsHead1:"Rayons — 1 catégorie",
       vfTitle:"Recherche par véhicule", vfSub:"Suspensions, ressorts et kits compatibles avec votre voiture", vfMake:"Marque", vfModel:"Modèle", vfEngine:"Moteur",
       vfAnyEngine:"Toutes les motorisations", vfChoose:"Choisir…", vfGo:"Voir les produits", vfActive:"Produits compatibles avec", vfClear:"Retirer le véhicule",
       vfLoading:"Chargement…", vfError:"Liste des véhicules indisponible, réessayez.", vfModels:"{n} modèles", vfMore:"variantes", specCount:"Tailles",
@@ -156,7 +227,9 @@
       emptyCatalog:"The catalogue is being updated: come back soon or contact us.",
       results:"Results", featured:"Featured", department:"Department", searchCatalog:"Search the catalogue…",
       phrases:["Wheels 5×112 — 19\"…","Coilovers Golf…","Lowering springs Audi A4…","Sports suspension kit BMW…","Matt black wheels…"],
-      shown:"{n} of {t} products", more:"Show more products", noPhoto:"Photo not available",
+      noPhoto:"Photo not available", explore:"Explore",
+      pager:"Catalogue pages", prev:"Previous page", next:"Next page", pageN:"Page {n}", range:"{a}–{b} of {t} products",
+      deptsHead:"Departments — {n} categories", deptsHead1:"Departments — 1 category",
       vfTitle:"Search by vehicle", vfSub:"Suspension, springs and kits that fit your car", vfMake:"Make", vfModel:"Model", vfEngine:"Engine",
       vfAnyEngine:"All engines", vfChoose:"Choose…", vfGo:"Show products", vfActive:"Products that fit", vfClear:"Remove vehicle",
       vfLoading:"Loading…", vfError:"Vehicle list not available, please try again.", vfModels:"{n} models", vfMore:"variants", specCount:"Sizes",
@@ -200,18 +273,64 @@
     setTimeout(function(){ t.classList.remove("is-show"); setTimeout(function(){ t.remove(); }, 500); }, 3200);
   }
 
-  /* ---------- "mostra altri" in fondo alla griglia ---------- */
-  var moreEl = document.createElement("div");
-  moreEl.className = "afs-more"; moreEl.hidden = true;
-  moreEl.innerHTML = '<p id="afs-more-txt"></p><span class="afs-more__bar"><i id="afs-more-bar"></i></span>' +
-    '<button class="afs-btn afs-btn--ghost" type="button" id="afs-more-btn">' + esc(S.more) + '</button>';
-  productsEl.appendChild(moreEl);
-  $("#afs-more-btn").addEventListener("click", function(){ load({ append:true }); });
+  /* ---------- pagine: 9 prodotti per volta ----------
+     I numeri in fondo alla griglia sostituiscono i 9 prodotti con
+     quelli della pagina scelta: niente ricarica, la sezione non si
+     allunga. */
+  var PER = 9;
+  var ARROW_L = '<svg width="15" height="12" viewBox="0 0 17 14" fill="none" aria-hidden="true"><path d="M16 7H2M7 1.5 1.5 7 7 12.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var ARROW_R = '<svg width="15" height="12" viewBox="0 0 17 14" fill="none" aria-hidden="true"><path d="M1 7h14M10 1.5 15.5 7 10 12.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var pagerEl = document.createElement("nav");
+  pagerEl.className = "afs-pager"; pagerEl.hidden = true;
+  pagerEl.setAttribute("aria-label", S.pager);
+  productsEl.appendChild(pagerEl);
+  pagerEl.addEventListener("click", function(e){
+    var b = e.target.closest("[data-page]");
+    if(!b || b.disabled) return;
+    var n = +b.getAttribute("data-page");
+    if(n >= 1 && n <= PAGES && n !== PAGE) goToPage(n);
+  });
+  function goToPage(n){
+    // si riparte dall'inizio della griglia, così si vede il primo dei 9 nuovi
+    var bar = root.querySelector(".afs-toolbar") || productsEl;
+    var top = bar.getBoundingClientRect().top;
+    if(top < 0 || top > window.innerHeight * .6) window.scrollTo({ top:top + window.pageYOffset - 24, behavior:reduceMotion ? "auto" : "smooth" });
+    load({ page:n });
+  }
+  /* 1 … 4 5 [6] 7 8 … 729: prima, ultima e le vicine di quella aperta */
+  function pageList(cur, last, span){
+    var from = Math.max(2, cur - span), to = Math.min(last - 1, cur + span);
+    if(cur - span <= 2) to = Math.min(last - 1, span * 2 + 2);
+    if(cur + span >= last - 1) from = Math.max(2, last - span * 2 - 1);
+    if(from === 3) from = 2;
+    if(to === last - 2) to = last - 1;
+    var out = [1];
+    if(from > 2) out.push(null);
+    for(var i = from; i <= to; i++) out.push(i);
+    if(to < last - 1) out.push(null);
+    if(last > 1) out.push(last);
+    return out;
+  }
+  function renderPager(){
+    if(PAGES <= 1 || !TOTAL){ pagerEl.hidden = true; pagerEl.innerHTML = ""; return; }
+    var nfmt = new Intl.NumberFormat(NUMLOC);
+    var span = window.matchMedia("(max-width:640px)").matches ? 1 : 2;
+    var html = '<p class="afs-pager__info">' + esc(fmt(S.range, { a:nfmt.format((PAGE - 1) * PER + 1), b:nfmt.format(Math.min(TOTAL, PAGE * PER)), t:nfmt.format(TOTAL) })) + '</p>'
+      + '<div class="afs-pager__nav">'
+      + '<button class="afs-pager__btn" type="button" data-page="' + (PAGE - 1) + '" aria-label="' + esc(S.prev) + '"' + (PAGE <= 1 ? ' disabled' : '') + '>' + ARROW_L + '</button>';
+    pageList(PAGE, PAGES, span).forEach(function(n){
+      html += n === null ? '<span class="afs-pager__gap" aria-hidden="true">…</span>'
+        : '<button class="afs-pager__btn" type="button" data-page="' + n + '" aria-label="' + esc(fmt(S.pageN, { n:n })) + '"' + (n === PAGE ? ' aria-current="page"' : '') + '>' + n + '</button>';
+    });
+    html += '<button class="afs-pager__btn" type="button" data-page="' + (PAGE + 1) + '" aria-label="' + esc(S.next) + '"' + (PAGE >= PAGES ? ' disabled' : '') + '>' + ARROW_R + '</button></div>';
+    pagerEl.innerHTML = html;
+    pagerEl.hidden = false;
+  }
 
   /* ---------- richiesta al server ---------- */
   function params(page, facets){
     var q = new URLSearchParams();
-    q.set("lang", LANG); q.set("valuta", CUR);
+    q.set("lang", LANG); q.set("valuta", CUR); q.set("per", PER);
     if(state.cat) q.set("cat", state.cat);
     if(state.q) q.set("q", state.q);
     if(state.vehicle) q.set("veicolo", state.vehicle);
@@ -232,35 +351,39 @@
 
   function skeleton(){
     $$(".afs-prod, .afs-skel, .afs-loaderr", productsEl).forEach(function(el){ el.remove(); });
-    for(var i=0;i<6;i++) emptyEl.insertAdjacentHTML("beforebegin", '<div class="afs-skel" aria-hidden="true"></div>');
+    for(var i=0;i<PER;i++) emptyEl.insertAdjacentHTML("beforebegin", '<div class="afs-skel" aria-hidden="true"></div>');
     emptyEl.classList.remove("is-shown");
-    moreEl.hidden = true;
-    if(countEl) countEl.textContent = "…";
+    pagerEl.hidden = true;
   }
 
   /* opts: { facets:true } quando cambia l'insieme di partenza (categoria,
-     testo, veicolo, offerte, valuta); { append:true } per "mostra altri" */
+     testo, veicolo, offerte, valuta); { page:n } per i numeri di pagina.
+     Se ci sono già prodotti a schermo restano, attenuati, finché non
+     arrivano i nuovi: la griglia non cambia altezza durante l'attesa. */
   var firstLoad = true;
   function load(opts){
     opts = opts || {};
     var seq = ++reqSeq;
-    var page = opts.append ? PAGE + 1 : 1;
-    var btn = $("#afs-more-btn");
-    if(opts.append) btn.classList.add("is-loading"); else skeleton();
+    var page = opts.page || 1;
+    var hadCards = !!productsEl.querySelector(".afs-prod");
+    if(hadCards) productsEl.classList.add("is-busy"); else skeleton();
+    if(countEl && !opts.page) countEl.textContent = "…";
     getJSON("/api/catalogo?" + params(page, opts.facets || !FACETS).toString())
       .then(function(data){
         if(seq !== reqSeq) return;
         if(data.facets) applyFacets(data);
         TOTAL = data.total; PAGE = data.page; PAGES = data.pages;
-        if(!opts.append){ ITEMS = []; byId = {}; }
+        ITEMS = []; byId = {};
         data.items.forEach(function(p){ ITEMS.push(p); byId[p.id] = p; });
-        renderProducts(data.items, !!opts.append);
+        renderProducts(data.items, !firstLoad);
         if(firstLoad){ firstLoad = false; fillStats(data.stats); jsonLd(data.items); animateProducts(); }
       })
       .catch(function(){
         if(seq !== reqSeq) return;
-        if(opts.append){ toast(S.unreachable, ""); return; }
-        $$(".afs-skel", productsEl).forEach(function(el){ el.remove(); });
+        productsEl.classList.remove("is-busy");
+        if(opts.page){ toast(S.unreachable, ""); return; }
+        $$(".afs-prod, .afs-skel", productsEl).forEach(function(el){ el.remove(); });
+        pagerEl.hidden = true;
         emptyEl.insertAdjacentHTML("beforebegin", '<div class="afs-loaderr" role="alert"><p>' + esc(S.unreachable) + '</p><button class="afs-btn afs-btn--ghost" type="button" data-retry>' + esc(S.retry) + '</button></div>');
         if(countEl) countEl.textContent = "0";
         var b = $("[data-retry]", productsEl); if(b) b.addEventListener("click", function(){ load({ facets:true }); });
@@ -270,8 +393,7 @@
           countersReady = true;
           runCounters(typeof gsap === "undefined" || reduceMotion);
         }
-      })
-      .then(function(){ btn.classList.remove("is-loading"); });
+      });
   }
 
   /* ---------- filtri ---------- */
@@ -283,7 +405,75 @@
     var pm = Number(FACETS.price_max) || 0;
     PRICE_MAX = pm ? Math.ceil(pm / 50) * 50 : 0;
     if(state.price != null && state.price > PRICE_MAX) state.price = null;
+    if(data.categories) syncDepartments();
     renderFilters();
+  }
+
+  /* ---------- reparti: solo quelli attivi nel pannello ----------
+     Le schede (e i pulsanti rapidi sotto la ricerca) dei reparti
+     disattivati dal pannello spariscono; per un reparto attivo che qui
+     non ha ancora una scheda se ne crea una con nome e descrizione del
+     pannello. "Reparto 01…", il conteggio in alto e la griglia seguono
+     il numero di reparti rimasti. Se il catalogo non risponde la
+     sezione resta com'è. */
+  var catGrid = document.getElementById("afs-catgrid");
+  function cssUrl(u){ return String(u).replace(/["'()\\\s]/g, function(c){ return encodeURIComponent(c); }); }
+  function deptCard(c){
+    return '<a class="afs-cat" data-jump="' + esc(c.slug) + '" href="#afs-catalog">'
+      + '<span class="afs-cat__bg"' + (c.image ? ' style="background:var(--afs-panel) url(\'' + esc(cssUrl(c.image)) + '\') center/cover no-repeat"' : '') + '></span>'
+      + '<span class="afs-cat__icon" aria-hidden="true"><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="3"><circle cx="50" cy="50" r="38"/><circle cx="50" cy="50" r="10"/><path d="M50 12v20M50 68v20M12 50h20M68 50h20"/></svg></span>'
+      + '<span class="afs-cat__scrim"></span><span class="afs-cat__glow"></span><span class="afs-cat__shine"></span>'
+      + '<div class="afs-cat__body"><span class="afs-cat__idx">' + esc(S.department) + ' 00</span>'
+      + '<h3 class="afs-cat__name">' + esc(c.name) + '</h3>'
+      + (c.description ? '<p class="afs-cat__desc">' + esc(c.description) + '</p>' : '')
+      + '<span class="afs-cat__cta">' + esc(S.explore) + '<svg width="15" height="12" viewBox="0 0 17 14" fill="none"><path d="M1 7h14M10 1.5 15.5 7 10 12.5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>'
+      + '</div></a>';
+  }
+  function syncDepartments(){
+    var tops = CATS.filter(function(c){ return !c.parent; });
+    var want = {};
+    tops.forEach(function(c){ want[c.slug] = true; });
+
+    if(catGrid){
+      var have = {};
+      $$(".afs-cat[data-jump]", catGrid).forEach(function(card){
+        var slug = card.getAttribute("data-jump");
+        have[slug] = true;
+        card.hidden = !want[slug];
+      });
+      tops.forEach(function(c){ if(!have[c.slug]) catGrid.insertAdjacentHTML("beforeend", deptCard(c)); });
+      var shown = $$(".afs-cat[data-jump]", catGrid).filter(function(card){ return !card.hidden; });
+      shown.forEach(function(card, i){
+        var idx = card.querySelector(".afs-cat__idx");
+        if(idx) idx.textContent = idx.textContent.replace(/\d+/, (i < 9 ? "0" : "") + (i + 1));
+      });
+      catGrid.setAttribute("data-n", shown.length > 4 ? "many" : String(shown.length));
+      catGrid.classList.toggle("is-few", shown.length > 0 && shown.length <= 4);
+      var head = document.querySelector("#afs-categorie .afs-sec__head .afs-eyebrow");
+      if(head) head.textContent = fmt(shown.length === 1 ? S.deptsHead1 : S.deptsHead, { n:shown.length });
+      var sec = document.getElementById("afs-categorie");
+      if(sec) sec.hidden = !shown.length;
+    }
+
+    var chips = root.querySelector(".afs-chips");
+    if(chips){
+      var haveChip = {};
+      $$(".afs-chip[data-jump]", chips).forEach(function(ch){
+        var slug = ch.getAttribute("data-jump");
+        if(slug === "sale") return;
+        haveChip[slug] = true;
+        ch.hidden = !want[slug];
+      });
+      var saleChip = chips.querySelector('[data-jump="sale"]');
+      tops.forEach(function(c){
+        if(haveChip[c.slug]) return;
+        var b = document.createElement("button");
+        b.className = "afs-chip"; b.type = "button";
+        b.setAttribute("data-jump", c.slug);
+        b.textContent = c.name;
+        chips.insertBefore(b, saleChip);
+      });
+    }
   }
 
   function group(key, title, open, inner){
@@ -445,9 +635,9 @@
   }
   var REQ_ICO = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8l1 3h3v13H4V7h3l1-3Z"/><path d="M12 11v6M9 14h6"/></svg>';
 
-  function cardHTML(p, isNew){
+  function cardHTML(p, isNew, i){
     var url = productUrl(p.slug);
-    return '<article class="afs-prod' + (isNew ? ' is-new' : '') + '" data-id="' + esc(p.id) + '" tabindex="0">'
+    return '<article class="afs-prod' + (isNew ? ' is-new' : '') + '" data-id="' + esc(p.id) + '" tabindex="0"' + (isNew && i ? ' style="animation-delay:' + (i * 45) + 'ms"' : '') + '>'
       + '<div class="afs-prod__media">'
       +   '<div class="afs-prod__vis' + (p.image ? '' : ' afs-prod__vis--ph') + '">' + visual(p) + '</div>'
       +   '<div class="afs-prod__badges">' + badgeHTML(p) + '</div>'
@@ -462,7 +652,7 @@
       + '</div>'
       + '<div class="afs-prod__body">'
       +   '<span class="afs-prod__cat">' + esc(p.categoryName || "") + (p.brand ? ' · ' + esc(p.brand) : '') + '</span>'
-      +   '<h3 class="afs-prod__name"><a href="' + url + '">' + esc(p.name) + '</a></h3>'
+      +   '<h3 class="afs-prod__name" title="' + esc(p.name) + '"><a href="' + url + '">' + esc(p.name) + '</a></h3>'
       +   '<p class="afs-prod__fit">' + esc(fitText(p)) + '</p>'
       +   '<span class="afs-prod__avail afs-prod__avail--' + esc(p.availability) + '">' + esc(S.avail[p.availability] || "") + esc(countLabel(p)) + '</span>'
       +   '<div class="afs-prod__foot"><div class="afs-price-b">' + priceHTML(p) + '</div>'
@@ -471,18 +661,17 @@
       + '</article>';
   }
 
-  function renderProducts(items, append){
-    if(!append) $$(".afs-prod, .afs-skel, .afs-loaderr", productsEl).forEach(function(el){ el.remove(); });
-    emptyEl.insertAdjacentHTML("beforebegin", items.map(function(p){ return cardHTML(p, append); }).join(""));
+  /* i 9 prodotti della pagina prendono il posto dei precedenti */
+  function renderProducts(items, animate){
+    $$(".afs-prod, .afs-skel, .afs-loaderr", productsEl).forEach(function(el){ el.remove(); });
+    productsEl.classList.remove("is-busy");
+    emptyEl.insertAdjacentHTML("beforebegin", items.map(function(p, i){ return cardHTML(p, animate, i); }).join(""));
     if(countEl) countEl.textContent = new Intl.NumberFormat(NUMLOC).format(TOTAL);
-    var none = !append && TOTAL === 0;
+    var none = TOTAL === 0;
     emptyEl.classList.toggle("is-shown", none);
     var noFilters = !state.cat && !state.q && !state.make && !state.vehicle && !state.sale && !state.brands.length && !state.avail.length && !Object.keys(state.attrs).length && state.price == null;
     emptyEl.querySelector("p").textContent = none && noFilters ? S.emptyCatalog : S.empty;
-    var shown = ITEMS.length;
-    moreEl.hidden = TOTAL <= shown;
-    $("#afs-more-txt").textContent = fmt(S.shown, { n:new Intl.NumberFormat(NUMLOC).format(shown), t:new Intl.NumberFormat(NUMLOC).format(TOTAL) });
-    $("#afs-more-bar").style.width = (TOTAL ? Math.min(100, shown / TOTAL * 100) : 0) + "%";
+    renderPager();
     if(window.ScrollTrigger) window.ScrollTrigger.refresh();
   }
 
@@ -604,8 +793,12 @@
     var t = document.getElementById("afs-catalog");
     if(t) t.scrollIntoView({ behavior: reduceMotion || instant ? "auto" : "smooth" });
   }
-  document.querySelectorAll("[data-jump]").forEach(function(el){
-    el.addEventListener("click", function(e){ e.preventDefault(); jumpTo(el.getAttribute("data-jump")); });
+  // delega: vale anche per schede e pulsanti dei reparti creati dopo
+  root.addEventListener("click", function(e){
+    var el = e.target.closest("[data-jump]");
+    if(!el || !root.contains(el)) return;
+    e.preventDefault();
+    jumpTo(el.getAttribute("data-jump"));
   });
 
   /* ---------- cerca veicolo: Marca → Modello → Motore ---------- */
