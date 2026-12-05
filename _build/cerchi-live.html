@@ -66,9 +66,10 @@
       var p = pick[i];
       if(!p){ card.style.display = "none"; return; }
       var url = "/" + LANG + "/" + SEG + "/" + encodeURIComponent(p.slug);
-      var dia = p.variants.map(function(v){ return parseFloat(v.attributes.diametro); }).filter(function(n){ return !isNaN(n); });
+      var dia = [];
+      p.variants.forEach(function(v){ String(v.attributes.diametro || "").split(", ").forEach(function(x){ var n = parseFloat(x); if(!isNaN(n)) dia.push(n); }); });
       var pcd = [];
-      p.variants.forEach(function(v){ var f = v.attributes.foratura ? String(v.attributes.foratura).replace(/x/i, "×") : null; if(f && pcd.indexOf(f) === -1) pcd.push(f); });
+      p.variants.forEach(function(v){ String(v.attributes.foratura || "").split(", ").forEach(function(x){ var f = x ? x.replace(/x/gi, "×") : null; if(f && pcd.indexOf(f) === -1) pcd.push(f); }); });
       var meta = [];
       if(dia.length){ var mn = Math.min.apply(null, dia), mx = Math.max.apply(null, dia); meta.push(mn === mx ? mn + '"' : mn + '"–' + mx + '"'); }
       if(pcd.length) meta.push(pcd.slice(0, 2).join(" · ") + (pcd.length > 2 ? " +" + (pcd.length - 2) : ""));

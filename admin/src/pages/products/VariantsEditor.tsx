@@ -33,7 +33,7 @@ export function variantLabel(fields: SpecField[], attrs: Record<string, string |
   for (const f of fields) {
     if (used.has(f.key) || !has(f.key) || ['foro_centrale', 'peso'].includes(f.key)) continue;
     const v = String(attrs[f.key]);
-    if (f.key === 'foratura') parts.push(v.replace(/x/i, '×'));
+    if (f.key === 'foratura') parts.push(v.replace(/x/gi, '×'));
     else if (f.key === 'et') parts.push(`ET${v}`);
     else parts.push(f.unit && f.unit !== '"' && f.unit !== 'J' ? `${v} ${f.unit}` : `${v}${f.unit || ''}`);
     used.add(f.key);

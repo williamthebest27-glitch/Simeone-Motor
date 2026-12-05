@@ -314,8 +314,13 @@ async function loadFitments(productId, variants, lang) {
 export function formatSpec(value, field) {
   if (value == null || value === '') return '';
   let v = String(value);
-  if (field?.key === 'foratura') v = v.replace(/x/i, '×');
+  if (field?.key === 'foratura') v = v.replace(/x/gi, '×');
   const unit = field?.unit || '';
   if (!unit) return v;
-  return unit === '"' || unit === 'J' ? `${v}${unit}` : `${v} ${unit}`;
+  const conUnita = s => (unit === '"' || unit === 'J' ? `${s}${unit}` : `${s} ${unit}`);
+  // un elenco ("19, 20" = set con due diametri) prende l'unità su ogni valore
+  return LISTA_ATTR.has(field?.key) ? v.split(', ').map(conUnita).join(', ') : conUnita(v);
 }
+
+/** Attributi che possono contenere più valori separati da ", ". */
+export const LISTA_ATTR = new Set(['foratura', 'diametro', 'larghezza', 'foro_centrale']);

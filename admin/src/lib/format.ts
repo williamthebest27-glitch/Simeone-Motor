@@ -93,10 +93,15 @@ export function likeTerm(q: string): string {
   return `%${q.trim().toLowerCase().replace(/[%_\\]/g, (m) => '\\' + m)}%`;
 }
 
+/** Attributi che possono contenere più valori separati da ", ". */
+export const LISTA_ATTR = new Set(['foratura', 'diametro', 'larghezza', 'foro_centrale']);
+
 export function formatSpecValue(v: unknown, unit = '', key = ''): string {
   if (v == null || v === '') return '';
   let s = String(v);
-  if (key === 'foratura') s = s.replace(/x/i, '×');
+  if (key === 'foratura') s = s.replace(/x/gi, '×');
   if (!unit) return s;
-  return unit === '"' || unit === 'J' ? `${s}${unit}` : `${s} ${unit}`;
+  const conUnita = (t: string) => (unit === '"' || unit === 'J' ? `${t}${unit}` : `${t} ${unit}`);
+  // un elenco ("19, 20" = set con due diametri) prende l'unità su ogni valore
+  return LISTA_ATTR.has(key) ? s.split(', ').map(conUnita).join(', ') : conUnita(s);
 }

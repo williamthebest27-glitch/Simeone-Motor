@@ -20,7 +20,10 @@ export const COLORI = {
   Cromato:   { de: 'Chrom',     fr: 'Chromé',     en: 'Chrome' },
   Titanio:   { de: 'Titan',     fr: 'Titane',     en: 'Titanium' },
   Palladio:  { de: 'Palladium', fr: 'Palladium',  en: 'Palladium' },
-  Grezzo:    { de: 'Roh',       fr: 'Brut',       en: 'Raw' }
+  Grezzo:    { de: 'Roh',       fr: 'Brut',       en: 'Raw' },
+  Blu:       { de: 'Blau',      fr: 'Bleu',       en: 'Blue' },
+  Rosso:     { de: 'Rot',       fr: 'Rouge',      en: 'Red' },
+  Viola:     { de: 'Violett',   fr: 'Violet',     en: 'Purple' }
 };
 
 /* ---------- finiture italiane già usate nel catalogo ---------- */
@@ -128,19 +131,26 @@ export function descrizioneCerchio({ brand, model, fin, n, diametri, forature })
   const multi = diametri.length > 1;
   const pcd = forature.join(', ');
   const one = forature.length === 1;
+  // molte forature (cerchi da forare): numero e intervallo invece dell'elenco
+  const tante = forature.length > 6;
+  const srt = [...forature].sort((x, y) => x.localeCompare(y, 'en', { numeric: true }));
+  const [p1, p2] = [srt[0], srt.at(-1)];
+  // i nomi commerciali (stessa prima parola in italiano e in inglese, es. "Hyper Gray, bordo diamantato") restano con le maiuscole
+  const prima = s => String(s || '').split(/[ ,]/)[0];
+  const min = s => (fin.it && prima(fin.it) === prima(fin.en) ? s : s.toLowerCase());
   return {
-    it: `Cerchio in lega ${brand} ${model}${fin.it ? `, finitura ${fin.it.toLowerCase()}` : ''}. `
+    it: `Cerchio in lega ${brand} ${model}${fin.it ? `, finitura ${min(fin.it)}` : ''}. `
       + `${n} ${n === 1 ? 'misura disponibile' : 'misure disponibili'} ${multi ? `da ${a}" a ${b}"` : `in ${a}"`}`
-      + (pcd ? `, ${one ? 'foratura' : 'forature'} ${pcd}.` : '.'),
+      + (tante ? `, ${forature.length} forature da ${p1} a ${p2}.` : pcd ? `, ${one ? 'foratura' : 'forature'} ${pcd}.` : '.'),
     de: `Leichtmetallfelge ${brand} ${model}${fin.de ? `, Ausführung ${fin.de}` : ''}. `
       + `${n} ${n === 1 ? 'Grösse' : 'Grössen'} lieferbar ${multi ? `von ${a}" bis ${b}"` : `in ${a}"`}`
-      + (pcd ? `, ${one ? 'Lochkreis' : 'Lochkreise'} ${pcd}.` : '.'),
-    fr: `Jante en alliage ${brand} ${model}${fin.fr ? `, finition ${fin.fr.toLowerCase()}` : ''}. `
+      + (tante ? `, ${forature.length} Lochkreise von ${p1} bis ${p2}.` : pcd ? `, ${one ? 'Lochkreis' : 'Lochkreise'} ${pcd}.` : '.'),
+    fr: `Jante en alliage ${brand} ${model}${fin.fr ? `, finition ${min(fin.fr)}` : ''}. `
       + `${n} ${n === 1 ? 'taille disponible' : 'tailles disponibles'} ${multi ? `de ${a}" à ${b}"` : `en ${a}"`}`
-      + (pcd ? `, ${one ? 'entraxe' : 'entraxes'} ${pcd}.` : '.'),
-    en: `${brand} ${model} alloy wheel${fin.en ? `, ${fin.en.toLowerCase()} finish` : ''}. `
+      + (tante ? `, ${forature.length} entraxes de ${p1} à ${p2}.` : pcd ? `, ${one ? 'entraxe' : 'entraxes'} ${pcd}.` : '.'),
+    en: `${brand} ${model} alloy wheel${fin.en ? `, ${min(fin.en)} finish` : ''}. `
       + `${n} ${n === 1 ? 'size' : 'sizes'} available ${multi ? `from ${a}" to ${b}"` : `in ${a}"`}`
-      + (pcd ? `, ${one ? 'bolt pattern' : 'bolt patterns'} ${pcd}.` : '.')
+      + (tante ? `, ${forature.length} bolt patterns from ${p1} to ${p2}.` : pcd ? `, ${one ? 'bolt pattern' : 'bolt patterns'} ${pcd}.` : '.')
   };
 }
 

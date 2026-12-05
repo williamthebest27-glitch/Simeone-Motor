@@ -502,10 +502,18 @@
   function opt(groupKey, value, label, count, sub, checked){
     return '<label class="afs-opt' + (sub ? ' afs-opt--sub' : '') + (checked ? ' is-checked' : '') + '"><input type="checkbox" data-group="' + esc(groupKey) + '" value="' + esc(value) + '"' + (checked ? ' checked' : '') + '><span class="afs-opt__dot"></span>' + esc(label) + (count != null ? '<small>' + count + '</small>' : '') + '</label>';
   }
+  /* campi che possono contenere un elenco "a, b" (cerchi da forare, set misti) */
+  var LIST_KEYS = { foratura: 1, diametro: 1, larghezza: 1, foro_centrale: 1 };
+  /* taglie in ordine di misura (XS, S, M, L, XL, 2XL, 3XL) invece che alfabetico */
+  var SIZES = ["XXS", "XS", "S", "S/M", "M", "L", "L/XL", "XL", "XXL", "2XL", "XXXL", "3XL"];
+  function sizeRank(v){ var i = SIZES.indexOf(String(v).split(" ")[0].toUpperCase()); return i < 0 ? 99 : i; }
+  function splitList(key, v){ return v == null || v === "" ? [] : LIST_KEYS[key] ? String(v).split(", ") : [String(v)]; }
   function fieldLabel(f, v){
-    if(f.key === "foratura") return String(v).replace(/x/i, "×");
-    if(f.unit === '"' || f.unit === "J") return v + f.unit;
-    return f.unit ? v + " " + f.unit : String(v);
+    var s = String(v);
+    if(f.key === "foratura") s = s.replace(/x/gi, "×");
+    if(!f.unit) return s;
+    var unit = function(t){ return f.unit === '"' || f.unit === "J" ? t + f.unit : t + " " + f.unit; };
+    return LIST_KEYS[f.key] ? s.split(", ").map(unit).join(", ") : unit(s);
   }
   /* campi filtrabili: quelli della categoria scelta, o di tutte */
   function filterFields(){
@@ -537,7 +545,9 @@
       var vals = ((FACETS.attributes || {})[f.key] || []).slice();
       var sel = state.attrs[f.key] || [];
       if(vals.length < 2 && !sel.length) return;
-      vals.sort(function(a, b){ var na = parseFloat(a.value), nb = parseFloat(b.value); return isNaN(na) || isNaN(nb) || f.key === "foratura" ? String(a.label).localeCompare(String(b.label), LANG, { numeric:true }) : na - nb; });
+      vals.sort(function(a, b){
+        if(f.key === "taglia"){ var ta = sizeRank(a.value), tb = sizeRank(b.value); if(ta !== tb) return ta - tb; }
+        var na = parseFloat(a.value), nb = parseFloat(b.value); return isNaN(na) || isNaN(nb) || f.key === "foratura" ? String(a.label).localeCompare(String(b.label), LANG, { numeric:true }) : na - nb; });
       var key = "f:" + f.key;
       html += group(key, f.label, openGroups[key] != null ? openGroups[key] : i < 2, vals.map(function(v){ return opt(key, v.value, fieldLabel(f, v.label), v.count, false, sel.indexOf(String(v.value)) > -1); }).join(""));
     });
@@ -615,13 +625,14 @@
   function fitText(p){
     var fields = FIELDS_BY_CAT[p.category] || [];
     var parts = [];
-    var dia = p.variants.map(function(v){ return parseFloat(v.attributes.diametro); }).filter(function(n){ return !isNaN(n); });
+    var dia = [];
+    p.variants.forEach(function(v){ splitList("diametro", v.attributes.diametro).forEach(function(x){ var n = parseFloat(x); if(!isNaN(n)) dia.push(n); }); });
     if(dia.length){
       var mn = Math.min.apply(null, dia), mx = Math.max.apply(null, dia);
       parts.push(mn === mx ? mn + '"' : mn + '"–' + mx + '"');
     }
     var pcd = {};
-    p.variants.forEach(function(v){ if(v.attributes.foratura) pcd[String(v.attributes.foratura).replace(/x/i, "×")] = 1; });
+    p.variants.forEach(function(v){ splitList("foratura", v.attributes.foratura).forEach(function(x){ pcd[x.replace(/x/gi, "×")] = 1; }); });
     var pl = Object.keys(pcd);
     if(pl.length) parts.push(pl.length > 3 ? pl.slice(0, 3).join(", ") + " +" + (pl.length - 3) : pl.join(", "));
     if(!parts.length) fields.filter(function(f){ return f.scope !== "variant"; }).slice(0, 2).forEach(function(f){

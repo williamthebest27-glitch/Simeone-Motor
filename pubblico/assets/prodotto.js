@@ -29,9 +29,15 @@
       .map(function (a) { return a.name; })
       .filter(function (n) { return n.indexOf("data-f-") === 0; }) : [];
     var active = {};
+    /* campi che possono contenere un elenco "a, b" (cerchio da forare, set misto) */
+    var LIST = { "data-f-foratura": 1, "data-f-diametro": 1, "data-f-larghezza": 1, "data-f-foro_centrale": 1 };
+    var valuesOf = function (r, attr) {
+      var v = r.getAttribute(attr);
+      return !v ? [] : LIST[attr] ? v.split(", ") : [v];
+    };
     var groups = keys.map(function (attr) {
       var vals = [];
-      rows.forEach(function (r) { var v = r.getAttribute(attr); if (v && vals.indexOf(v) === -1) vals.push(v); });
+      rows.forEach(function (r) { valuesOf(r, attr).forEach(function (v) { if (vals.indexOf(v) === -1) vals.push(v); }); });
       vals.sort(function (a, b) { var na = parseFloat(a), nb = parseFloat(b); return isNaN(na) || isNaN(nb) ? a.localeCompare(b) : na - nb; });
       return { attr: attr, vals: vals };
     }).filter(function (g) { return g.vals.length > 1 && g.vals.length <= 12; });
@@ -45,7 +51,7 @@
         var unit = f.unit || "";
         return '<span class="sm-vfilter__lbl">' + esc(f.label || key) + '</span>' +
           g.vals.map(function (v) {
-            var shown = key === "foratura" ? v.replace(/x/i, "×")
+            var shown = key === "foratura" ? v.replace(/x/gi, "×")
               : v + (unit === '"' || unit === "J" ? unit : unit ? " " + unit : "");
             return '<button type="button" class="sm-chip" data-attr="' + g.attr + '" data-val="' + esc(v) + '">' + esc(shown) + '</button>';
           }).join("");
@@ -59,7 +65,7 @@
           x.classList.toggle("is-on", active[a] === x.getAttribute("data-val"));
         });
         rows.forEach(function (r) {
-          var ok = Object.keys(active).every(function (k) { return !active[k] || r.getAttribute(k) === active[k]; });
+          var ok = Object.keys(active).every(function (k) { return !active[k] || valuesOf(r, k).indexOf(active[k]) !== -1; });
           r.hidden = !ok;
         });
       });
