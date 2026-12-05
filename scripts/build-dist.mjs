@@ -4,7 +4,7 @@
      • pannello /admin (Vite + React)  → dist/admin
      • home in 4 lingue → dist/{it,de,fr,en}/index.html, ricavate da
        index.html (generato da _build/build.js e versionato) con le
-       traduzioni in _build/lingue/
+       traduzioni in scripts/lingue/ (fuori da _build, che Vercel non riceve)
      • pagine semplici per lingua (pubblico/lingue/*.html)
      • immagini, video e gli altri file in pubblico/
    Le funzioni in api/ le compila Vercel a parte.
@@ -14,8 +14,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
 import { localizzaHome, paginaLingua } from './lib/pagina-lingue.mjs';
-import * as homeDict from '../_build/lingue/home.mjs';
-import { PAGINE } from '../_build/lingue/pagine.mjs';
+import * as homeDict from './lingue/home.mjs';
+import { PAGINE } from './lingue/pagine.mjs';
 import { LANGS } from '../api/_lib/i18n.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -63,7 +63,7 @@ for (const file of fs.readdirSync(path.join(ROOT, 'pubblico', 'lingue'))) {
   }
 }
 if (mancanti.length) {
-  console.error('✗ traduzioni mancanti (aggiungile in _build/lingue/*.mjs):\n  ' + mancanti.join('\n  '));
+  console.error('✗ traduzioni mancanti (aggiungile in scripts/lingue/*.mjs):\n  ' + mancanti.join('\n  '));
   process.exit(1);
 }
 console.log(`✓ home e conferma in ${LANGS.join(', ')} → dist/{lingua}/`);

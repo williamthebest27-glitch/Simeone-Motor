@@ -4,7 +4,7 @@
    /it, /de, /fr, /en:
      • traduce i nodi di testo e gli attributi visibili
        (alt, title, aria-label, placeholder, meta content, data-suffix)
-       con la tabella _build/lingue/home.mjs; i value dei campi no;
+       con la tabella scripts/lingue/home.mjs; i value dei campi no;
      • sostituisce le frasi elencate dentro gli script;
      • imposta <html lang>, canonical, hreflang, og:url e og:locale;
      • segna la lingua corrente nel selettore (aria-current);
