@@ -106,15 +106,25 @@
   .afs-ac__item small{ flex:none; padding-left:12px; }
   .afs-modal__vis img{ width:100%; max-height:420px; object-fit:contain; display:block; }
   .afs-modal__vis .afs-prod__vis--ph{ min-height:280px; }
-  .afs-modal__req{ display:grid; grid-template-columns:1fr 92px; gap:10px; width:100%; }
-  .afs-modal__req label{ display:grid; gap:6px; font-family:var(--afs-mono); font-size:9.5px; letter-spacing:.16em; text-transform:uppercase; color:rgba(255,255,255,.45); }
-  .afs-modal__req select, .afs-modal__req input{ height:46px; padding:0 12px; border-radius:12px; border:1px solid rgba(255,255,255,.14); background:#0a0b0d; color:#fff; font:14px var(--afs-font); width:100%; }
+  /* minmax(0,…) e min-width:0: una misura lunga nella tendina
+     ("9.5×19" · 5×112 · ET45 — € 298,17") non deve allargare la scheda;
+     su mobile la spingeva fuori dallo schermo e tagliava i pulsanti */
+  .afs-modal__req{ display:grid; grid-template-columns:minmax(0,1fr) 92px; gap:10px; width:100%; }
+  .afs-modal__req label{ display:grid; gap:6px; min-width:0; font-family:var(--afs-mono); font-size:9.5px; letter-spacing:.16em; text-transform:uppercase; color:rgba(255,255,255,.45); }
+  .afs-modal__req select, .afs-modal__req input{ height:46px; padding:0 12px; border-radius:12px; border:1px solid rgba(255,255,255,.14); background:#0a0b0d; color:#fff; font:14px var(--afs-font); width:100%; min-width:0; text-overflow:ellipsis; }
+  @media (max-width:860px){ .afs-modal__card{ grid-template-columns:minmax(0,1fr); } }
   .afs-modal__req select:focus, .afs-modal__req input:focus{ outline:none; border-color:rgba(255,45,35,.7); }
   .afs-modal__actions{ display:flex; flex-wrap:wrap; gap:10px; width:100%; align-items:center; }
   .afs-modal__actions .afs-btn{ flex:1; justify-content:center; }
   .afs-modal__more{ color:rgba(255,255,255,.7); font-size:13.5px; text-decoration:underline; text-underline-offset:3px; }
   .afs-modal__more:hover{ color:#fff; }
   .afs-modal__note{ width:100%; margin:0; font-size:12px; color:rgba(255,255,255,.45); }
+  /* telefono: pulsante su una riga sola, a tutta larghezza; il link alla
+     scheda completa sotto, centrato (accanto andava a capo in 3 righe) */
+  @media (max-width:520px){
+    .afs-modal__actions .afs-btn{ flex:1 1 100%; white-space:nowrap; }
+    .afs-modal__more{ margin:2px auto 0; padding:6px 0; }
+  }
 
   /* ---------- cerca veicolo ---------- */
   .afs-vf{

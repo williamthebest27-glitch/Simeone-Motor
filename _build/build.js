@@ -339,8 +339,10 @@ function catalogoLive(sez){
     '        <span>P.IVA IT03980450799</span>\n        <span>Stalett&igrave; (CZ) &middot; Italia</span>\n      </div>\n' +
     '      <nav class="afc-foot__legal" aria-label="Informazioni legali">\n' +
     '        <a href="/it/chi-siamo">Chi siamo</a>\n' +
-    '        <a href="/it/impressum">Note legali</a>\n' +
+    '        <a href="/it/termini">Termini</a>\n' +
     '        <a href="/it/privacy">Privacy</a>\n' +
+    '        <a href="/it/cookie">Cookie</a>\n' +
+    '        <a href="/it/impressum">Note legali</a>\n' +
     '      </nav>',
     'piè di pagina: P.IVA, sede e link alle pagine legali');
   contatti = sub(contatti, '\n  /* ==================== REVEAL ====================',
@@ -382,7 +384,8 @@ const head = `<!doctype html>
 <meta property="og:image" content="https://simeone-motor.vercel.app/img/hero-porsche-og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<link rel="preload" as="image" href="/img/hero-porsche.webp" imagesrcset="/img/hero-porsche-m.webp 1000w, /img/hero-porsche.webp 1774w" imagesizes="(max-width:700px) 122vw, (max-width:1099px) 128vw, 86vw" fetchpriority="high">
+<link rel="preload" as="image" href="/img/hero-porsche.webp" imagesrcset="/img/hero-porsche-m.webp 1000w, /img/hero-porsche.webp 1774w" imagesizes="(max-width:1099px) 128vw, 86vw" media="(min-width:701px)" fetchpriority="high">
+<link rel="preload" as="image" href="/img/hero-gt3-m.webp" imagesrcset="/img/hero-gt3-m-720.webp 720w, /img/hero-gt3-m.webp 1086w" imagesizes="104vw" media="(max-width:700px)" fetchpriority="high">
 <link rel="icon" type="image/png" sizes="64x64" href="/img/favicon-64.png">
 <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -391,6 +394,7 @@ const head = `<!doctype html>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="/assets/richiesta.css">
 <script src="/assets/richiesta.js" defer></script>
+<script src="/assets/cookie.js" defer></script>
 <script>
   /* PERF — niente smooth scroll JS: lo snippet dello shop avviava Lenis
      con lerp 0.1, cioè la pagina insegue la rotella muovendosi del 10%

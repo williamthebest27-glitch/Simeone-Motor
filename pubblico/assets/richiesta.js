@@ -37,7 +37,7 @@
       messagePh: "Es. modello e anno dell’auto, misura attuale, domande sul montaggio…", hp: "Lascia vuoto",
       consent: "Acconsento al trattamento dei miei dati per ricevere una risposta a questa richiesta", privacyLink: "informativa privacy",
       send: "Invia la richiesta",
-      fine: "Ti rispondiamo con disponibilità e preventivo. Inviare la richiesta non è un ordine e non comporta alcun impegno.",
+      fine: "Ti rispondiamo con disponibilità e preventivo. Inviare la richiesta non è un ordine e non comporta alcun impegno.", termsLink: "Termini e condizioni",
       sizeTbd: "Misura da definire con l’officina", qty: "Quantità", remove: "Rimuovi {name}",
       errEmpty: "Aggiungi almeno un prodotto alla richiesta.", errName: "Inserisci nome e cognome.",
       errEmail: "Inserisci un indirizzo email valido.", errPhone: "Numero di telefono non valido.",
@@ -58,7 +58,7 @@
       messagePh: "z. B. Modell und Baujahr des Autos, aktuelle Grösse, Fragen zur Montage…", hp: "Leer lassen",
       consent: "Ich stimme der Verarbeitung meiner Daten zu, um eine Antwort auf diese Anfrage zu erhalten", privacyLink: "Datenschutzerklärung",
       send: "Anfrage senden",
-      fine: "Wir antworten mit Verfügbarkeit und Angebot. Die Anfrage ist keine Bestellung und unverbindlich.",
+      fine: "Wir antworten mit Verfügbarkeit und Angebot. Die Anfrage ist keine Bestellung und unverbindlich.", termsLink: "AGB",
       sizeTbd: "Grösse mit der Werkstatt abzuklären", qty: "Menge", remove: "{name} entfernen",
       errEmpty: "Fügen Sie der Anfrage mindestens ein Produkt hinzu.", errName: "Bitte geben Sie Vor- und Nachnamen ein.",
       errEmail: "Bitte geben Sie eine gültige E-Mail-Adresse ein.", errPhone: "Ungültige Telefonnummer.",
@@ -79,7 +79,7 @@
       messagePh: "Ex. modèle et année de la voiture, taille actuelle, questions sur le montage…", hp: "Laisser vide",
       consent: "J’accepte le traitement de mes données afin de recevoir une réponse à cette demande", privacyLink: "politique de confidentialité",
       send: "Envoyer la demande",
-      fine: "Nous vous répondons avec la disponibilité et un devis. Envoyer la demande n’est pas une commande et ne vous engage à rien.",
+      fine: "Nous vous répondons avec la disponibilité et un devis. Envoyer la demande n’est pas une commande et ne vous engage à rien.", termsLink: "Conditions générales",
       sizeTbd: "Taille à définir avec l’atelier", qty: "Quantité", remove: "Retirer {name}",
       errEmpty: "Ajoutez au moins un produit à la demande.", errName: "Indiquez votre nom et prénom.",
       errEmail: "Indiquez une adresse e-mail valide.", errPhone: "Numéro de téléphone non valide.",
@@ -100,7 +100,7 @@
       messagePh: "E.g. car model and year, current size, fitting questions…", hp: "Leave empty",
       consent: "I consent to the processing of my data in order to receive a reply to this request", privacyLink: "privacy policy",
       send: "Send request",
-      fine: "We reply with availability and a quote. Sending the request is not an order and involves no commitment.",
+      fine: "We reply with availability and a quote. Sending the request is not an order and involves no commitment.", termsLink: "Terms and conditions",
       sizeTbd: "Size to be agreed with the workshop", qty: "Quantity", remove: "Remove {name}",
       errEmpty: "Add at least one product to the request.", errName: "Please enter your full name.",
       errEmail: "Please enter a valid email address.", errPhone: "Invalid phone number.",
@@ -195,7 +195,7 @@
           '<button class="smr-send" type="submit">' + esc(t("send")) +
             '<svg width="17" height="14" viewBox="0 0 17 14" fill="none" aria-hidden="true"><path d="M1 7h14M10 1.5 15.5 7 10 12.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
           '</button>' +
-          '<p class="smr-fine">' + esc(t("fine")) + '</p>' +
+          '<p class="smr-fine">' + esc(t("fine")) + ' <a href="/' + LANG + '/termini" target="_blank" rel="noopener">' + esc(t("termsLink")) + '</a></p>' +
         '</form>' +
       '</div>' +
     '</aside>' +

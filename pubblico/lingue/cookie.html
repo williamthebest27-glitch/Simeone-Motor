@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{t.title}}</title>
+<meta name="description" content="{{t.description}}">
+<meta name="theme-color" content="#050505">
+<link rel="icon" type="image/png" sizes="64x64" href="/img/favicon-64.png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/sito.css">
+<script src="/assets/cookie.js" defer></script>
+</head>
+<body class="sm-body">
+<a class="sm-skip" href="#contenuto">{{t.skip}}</a>
+<header class="sm-top">
+  <div class="sm-top__in">
+    <a class="sm-logo" href="/{{lang}}" aria-label="{{t.homeLabel}}"><img src="/img/logo-imperial-200.webp" srcset="/img/logo-imperial-200.webp 200w, /img/logo-imperial-320.webp 320w" sizes="80px" width="200" height="155" alt="Imperial Performance"></a>
+    <nav class="sm-top__nav" aria-label="{{t.nav}}">
+      <a href="/{{lang}}#afs-catalog">{{t.catalog}}</a>
+      <a href="/{{lang}}#contatti">{{t.contacts}}</a>
+    </nav>
+  </div>
+</header>
+<main id="contenuto" class="sm-main">
+  <article class="sm-legal" aria-labelledby="leg-t">
+    <p class="sm-eyebrow">{{t.eyebrow}}</p>
+    <h1 class="sm-title" id="leg-t">{{t.heading}}</h1>
+    <p class="sm-lead">{{t.lead}}</p>
+
+    <h2>{{t.c1h}}</h2>
+    <p>{{t.c1}}</p>
+
+    <h2>{{t.c2h}}</h2>
+    <p>{{t.c2}}</p>
+    <table class="sm-cktable">
+      <caption class="sm-cktable__cap">{{t.tableCap}}</caption>
+      <thead>
+        <tr><th scope="col">{{t.thName}}</th><th scope="col">{{t.thType}}</th><th scope="col">{{t.thPurpose}}</th><th scope="col">{{t.thDuration}}</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row"><code>sm_lang</code></th><td data-label="{{t.thType}}">Cookie</td><td data-label="{{t.thPurpose}}">{{t.ckLang}}</td><td data-label="{{t.thDuration}}">{{t.d12m}}</td></tr>
+        <tr><th scope="row"><code>sm_valuta</code></th><td data-label="{{t.thType}}">Cookie</td><td data-label="{{t.thPurpose}}">{{t.ckCur}}</td><td data-label="{{t.thDuration}}">{{t.d12m}}</td></tr>
+        <tr><th scope="row"><code>sm-richiesta-v1</code></th><td data-label="{{t.thType}}">localStorage</td><td data-label="{{t.thPurpose}}">{{t.ckReq}}</td><td data-label="{{t.thDuration}}">{{t.dPersist}}</td></tr>
+        <tr><th scope="row"><code>ip-cookie</code></th><td data-label="{{t.thType}}">localStorage</td><td data-label="{{t.thPurpose}}">{{t.ckBanner}}</td><td data-label="{{t.thDuration}}">{{t.dPersist}}</td></tr>
+        <tr><th scope="row"><code>sm_geo_cur</code></th><td data-label="{{t.thType}}">sessionStorage</td><td data-label="{{t.thPurpose}}">{{t.ckGeo}}</td><td data-label="{{t.thDuration}}">{{t.dSession}}</td></tr>
+        <tr><th scope="row"><code>ip-intro</code></th><td data-label="{{t.thType}}">sessionStorage</td><td data-label="{{t.thPurpose}}">{{t.ckIntro}}</td><td data-label="{{t.thDuration}}">{{t.dSession}}</td></tr>
+      </tbody>
+    </table>
+    <p>{{t.c2b}}</p>
+
+    <h2>{{t.c3h}}</h2>
+    <p>{{t.c3}}</p>
+
+    <h2>{{t.c4h}}</h2>
+    <p>{{t.c4}}</p>
+    <ul class="sm-list">
+      <li>{{t.c4a}}</li>
+      <li>{{t.c4b}}</li>
+      <li>{{t.c4c}}</li>
+      <li>{{t.c4d}}</li>
+    </ul>
+    <p>{{t.c4e}}</p>
+
+    <h2>{{t.c5h}}</h2>
+    <p>{{t.c5}}</p>
+
+    <h2>{{t.c6h}}</h2>
+    <p>{{t.c6}}</p>
+
+    <h2>{{t.c7h}}</h2>
+    <p>{{t.c7}} <a href="mailto:info@imperial-performance.com">info@imperial-performance.com</a>.</p>
+    <p>{{t.c7b}} <a href="/{{lang}}/privacy">{{t.privacyFull}}</a>.</p>
+    <p class="sm-updated">{{t.updated}}</p>
+  </article>
+</main>
+<footer class="sm-foot">
+  <div class="sm-foot__in">
+    <span>© Imperial Performance · {{t.vatShort}} IT03980450799</span>
+    <nav class="sm-foot__nav" aria-label="{{t.legalNav}}">
+      <a href="/{{lang}}/chi-siamo">{{t.aboutLink}}</a>
+      <a href="/{{lang}}/termini">{{t.termsLink}}</a>
+      <a href="/{{lang}}/privacy">{{t.privacyLink}}</a>
+      <a href="/{{lang}}/cookie" aria-current="page">{{t.cookieLink}}</a>
+      <a href="/{{lang}}/impressum">{{t.imprintLink}}</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

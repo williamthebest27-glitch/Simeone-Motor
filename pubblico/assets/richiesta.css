@@ -90,6 +90,7 @@ html.smr-lock{ overflow:hidden; }
 .smr-send.is-loading svg{ animation:smr-spin .8s linear infinite; }
 @keyframes smr-spin{ to{ transform:rotate(360deg); } }
 .smr-fine{ margin:0; font-size:12.5px; color:var(--smr-mute); line-height:1.5; }
+.smr-fine a{ color:#fff; text-decoration:underline; text-underline-offset:2px; white-space:nowrap; }
 .smr-sr{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
 
 .smr-toast{
@@ -107,6 +108,8 @@ html.smr-lock{ overflow:hidden; }
   .smr-item__qty{ grid-column:2; justify-self:start; }
   .smr-item__rm{ grid-row:1; grid-column:3; }
   .smr-fab span{ display:none; }
+  /* l'avviso sta sopra il pulsante tondo, non lo sfiora */
+  .smr-toast{ bottom:80px; }
 }
 @media (prefers-reduced-motion:reduce){
   .smr-panel, .smr-scrim, .smr-toast, .smr-fab{ transition:none; }

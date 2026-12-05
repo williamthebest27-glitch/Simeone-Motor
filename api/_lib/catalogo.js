@@ -70,6 +70,28 @@ export function categoryOut(c, lang, count = 0) {
   };
 }
 
+/* ---------- filtri: un solo calcolo per combinazione ----------
+   catalog_facets è la query più pesante (tutto il catalogo). In
+   produzione bastavano pochi calcoli insieme per superare lo
+   statement_timeout di 8 s (errore 57014 → 500). Le richieste uguali
+   che arrivano insieme, o entro 60 s, sulla stessa istanza aspettano
+   lo stesso calcolo; un errore non resta in memoria. */
+const FACETS_TTL = 60_000;
+const facetsMemo = /** @type {Map<string, { at: number, p: Promise<any> }>} */ (new Map());
+
+/** @param {Record<string, unknown>} args */
+function cachedFacets(args) {
+  const key = JSON.stringify(args);
+  const hit = facetsMemo.get(key);
+  if (hit && Date.now() - hit.at < FACETS_TTL) return hit.p;
+  const forget = () => { if (facetsMemo.get(key)?.p === p) facetsMemo.delete(key); };
+  const p = Promise.resolve(db().rpc('catalog_facets', args))
+    .then(r => { if (r.error) forget(); return r; }, e => { forget(); throw e; });
+  facetsMemo.set(key, { at: Date.now(), p });
+  if (facetsMemo.size > 200) facetsMemo.delete(/** @type {string} */ (facetsMemo.keys().next().value));
+  return p;
+}
+
 /* ---------- prodotti ---------- */
 /** Attributi tradotti sopra quelli italiani (solo per mostrarli). */
 function localAttrs(row, lang) {
@@ -167,7 +189,7 @@ export async function searchCatalog(f, ctx) {
       p_sort: f.sort || 'rel',
       p_limit: per, p_offset: (page - 1) * per
     }),
-    f.facets ? db().rpc('catalog_facets', { ...common, ...money }) : Promise.resolve(null)
+    f.facets ? cachedFacets({ ...common, ...money }) : Promise.resolve(null)
   ]);
   if (res.error) throw res.error;
   if (facets?.error) throw facets.error;

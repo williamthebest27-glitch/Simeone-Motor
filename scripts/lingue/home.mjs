@@ -292,7 +292,9 @@ export const TESTI = {
   'Informazioni legali': { de: 'Rechtliches', fr: 'Informations légales', en: 'Legal information' },
   'Chi siamo': { de: 'Über uns', fr: 'Qui sommes-nous', en: 'About us' },
   'Note legali': { de: 'Impressum', fr: 'Mentions légales', en: 'Legal notice' },
-  'Privacy': { de: 'Datenschutz', fr: 'Confidentialité', en: 'Privacy' }
+  'Privacy': { de: 'Datenschutz', fr: 'Confidentialité', en: 'Privacy' },
+  'Termini': { de: 'AGB', fr: 'Conditions', en: 'Terms' },
+  'Cookie': { de: 'Cookies', fr: 'Cookies', en: 'Cookies' }
 };
 
 /** Testi identici in tutte le lingue: non sono traduzioni mancanti. */

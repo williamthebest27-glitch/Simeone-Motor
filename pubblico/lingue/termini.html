@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{t.title}}</title>
+<meta name="description" content="{{t.description}}">
+<meta name="theme-color" content="#050505">
+<link rel="icon" type="image/png" sizes="64x64" href="/img/favicon-64.png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/sito.css">
+<script src="/assets/cookie.js" defer></script>
+</head>
+<body class="sm-body">
+<a class="sm-skip" href="#contenuto">{{t.skip}}</a>
+<header class="sm-top">
+  <div class="sm-top__in">
+    <a class="sm-logo" href="/{{lang}}" aria-label="{{t.homeLabel}}"><img src="/img/logo-imperial-200.webp" srcset="/img/logo-imperial-200.webp 200w, /img/logo-imperial-320.webp 320w" sizes="80px" width="200" height="155" alt="Imperial Performance"></a>
+    <nav class="sm-top__nav" aria-label="{{t.nav}}">
+      <a href="/{{lang}}#afs-catalog">{{t.catalog}}</a>
+      <a href="/{{lang}}#contatti">{{t.contacts}}</a>
+    </nav>
+  </div>
+</header>
+<main id="contenuto" class="sm-main">
+  <article class="sm-legal" aria-labelledby="leg-t">
+    <p class="sm-eyebrow">{{t.eyebrow}}</p>
+    <h1 class="sm-title" id="leg-t">{{t.heading}}</h1>
+    <p class="sm-lead">{{t.lead}}</p>
+
+    <div class="sm-card">
+      <address>
+        <b>Imperial Performance</b><br>
+        {{t.kind}} · Sandro Simeone<br>
+        Via Cannata 53<br>
+        88069 Stalettì (CZ)<br>
+        {{t.country}}
+      </address>
+      <dl class="sm-facts">
+        <dt>{{t.vatLbl}}</dt><dd>IT03980450799</dd>
+        <dt>{{t.emailLbl}}</dt><dd><a href="mailto:info@imperial-performance.com">info@imperial-performance.com</a></dd>
+      </dl>
+    </div>
+
+    <h2>{{t.t1h}}</h2>
+    <p>{{t.t1}}</p>
+
+    <h2>{{t.t2h}}</h2>
+    <p>{{t.t2}}</p>
+
+    <h2>{{t.t3h}}</h2>
+    <p>{{t.t3}}</p>
+
+    <h2>{{t.t4h}}</h2>
+    <p>{{t.t4}}</p>
+
+    <h2>{{t.t5h}}</h2>
+    <p>{{t.t5a}}</p>
+    <p>{{t.t5b}}</p>
+
+    <h2>{{t.t6h}}</h2>
+    <p>{{t.t6}}</p>
+
+    <h2>{{t.t7h}}</h2>
+    <p>{{t.t7a}}</p>
+    <p>{{t.t7b}}</p>
+
+    <h2 id="recesso">{{t.t8h}}</h2>
+    <p>{{t.t8a}}</p>
+    <p>{{t.t8b}}</p>
+    <p>{{t.t8c}}</p>
+    <p>{{t.t8d}}</p>
+    <p>{{t.t8e}}</p>
+
+    <section class="sm-card sm-form" aria-labelledby="modulo-recesso">
+      <h3 id="modulo-recesso">{{t.fH}}</h3>
+      <p>{{t.fIntro}}</p>
+      <ul class="sm-form__list">
+        <li class="is-filled"><span><b>{{t.fTo}}</b> Imperial Performance, Via Cannata 53, 88069 Stalettì (CZ), {{t.country}} — <a href="mailto:info@imperial-performance.com">info@imperial-performance.com</a></span></li>
+        <li><span>{{t.f1}}</span></li>
+        <li><span>{{t.f2}}</span></li>
+        <li><span>{{t.f3}}</span></li>
+        <li><span>{{t.f4}}</span></li>
+        <li><span>{{t.f5}}</span></li>
+        <li><span>{{t.f6}}</span></li>
+      </ul>
+      <p class="sm-form__note">{{t.fNote}}</p>
+    </section>
+
+    <h2>{{t.t9h}}</h2>
+    <p>{{t.t9}}</p>
+
+    <h2>{{t.t10h}}</h2>
+    <p>{{t.t10}}</p>
+
+    <h2>{{t.t11h}}</h2>
+    <p>{{t.t11a}}</p>
+    <p>{{t.t11b}}</p>
+    <p>{{t.t11c}}</p>
+
+    <h2>{{t.t12h}}</h2>
+    <p>{{t.t12}}</p>
+
+    <h2>{{t.t13h}}</h2>
+    <p>{{t.t13}}</p>
+
+    <h2>{{t.t14h}}</h2>
+    <p>{{t.t14}}</p>
+
+    <h2>{{t.t15h}}</h2>
+    <p>{{t.t15}}</p>
+
+    <h2>{{t.t16h}}</h2>
+    <p>{{t.t16}} <a href="/{{lang}}/privacy">{{t.privacyFull}}</a>.</p>
+
+    <h2>{{t.t17h}}</h2>
+    <p>{{t.t17}}</p>
+
+    <h2>{{t.t18h}}</h2>
+    <p>{{t.t18}}</p>
+  </article>
+</main>
+<footer class="sm-foot">
+  <div class="sm-foot__in">
+    <span>© Imperial Performance · {{t.vatShort}} IT03980450799</span>
+    <nav class="sm-foot__nav" aria-label="{{t.legalNav}}">
+      <a href="/{{lang}}/chi-siamo">{{t.aboutLink}}</a>
+      <a href="/{{lang}}/termini" aria-current="page">{{t.termsLink}}</a>
+      <a href="/{{lang}}/privacy">{{t.privacyLink}}</a>
+      <a href="/{{lang}}/cookie">{{t.cookieLink}}</a>
+      <a href="/{{lang}}/impressum">{{t.imprintLink}}</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

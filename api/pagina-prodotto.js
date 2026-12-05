@@ -18,12 +18,13 @@ import { visitorCurrency, eurChf, formatMoney } from './_lib/valuta.js';
 
 const PRIVATE = { 'cache-control': 'private, no-cache', vary: 'Cookie' };
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-/* piè di pagina: [etichetta del menu, Chi siamo, Note legali, Privacy] */
+/* piè di pagina: etichetta del menu e pagine legali (stesso ordine delle pagine semplici) */
+const LEGALI_PAGINE = ['chi-siamo', 'termini', 'privacy', 'cookie', 'impressum'];
 const LEGALI = {
-  it: ['Informazioni legali', 'Chi siamo', 'Note legali', 'Privacy'],
-  de: ['Rechtliches', 'Über uns', 'Impressum', 'Datenschutz'],
-  fr: ['Informations légales', 'Qui sommes-nous', 'Mentions légales', 'Confidentialité'],
-  en: ['Legal information', 'About us', 'Legal notice', 'Privacy']
+  it: ['Informazioni legali', 'Chi siamo', 'Termini', 'Privacy', 'Cookie', 'Note legali'],
+  de: ['Rechtliches', 'Über uns', 'AGB', 'Datenschutz', 'Cookies', 'Impressum'],
+  fr: ['Informations légales', 'Qui sommes-nous', 'Conditions', 'Confidentialité', 'Cookies', 'Mentions légales'],
+  en: ['Legal information', 'About us', 'Terms', 'Privacy', 'Cookies', 'Legal notice']
 };
 
 export const GET = handle(async (req) => {
@@ -112,14 +113,13 @@ ${o.body}
     <span>© ${new Date().getFullYear()} Imperial Performance</span>
     <span>${esc(t(lang, 'footerNote'))}</span>
     <nav class="sm-foot__nav" aria-label="${esc(LEGALI[lang][0])}">
-      <a href="/${lang}/chi-siamo">${esc(LEGALI[lang][1])}</a>
-      <a href="/${lang}/impressum">${esc(LEGALI[lang][2])}</a>
-      <a href="/${lang}/privacy">${esc(LEGALI[lang][3])}</a>
+      ${LEGALI_PAGINE.map((p, i) => `<a href="/${lang}/${p}">${esc(LEGALI[lang][i + 1])}</a>`).join('\n      ')}
     </nav>
   </div>
 </footer>
 <script src="/assets/richiesta.js" defer></script>
 <script src="/assets/prodotto.js" defer></script>
+<script src="/assets/cookie.js" defer></script>
 </body>
 </html>`;
 }

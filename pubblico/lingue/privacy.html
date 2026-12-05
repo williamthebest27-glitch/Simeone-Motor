@@ -12,6 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/sito.css">
+<script src="/assets/cookie.js" defer></script>
 </head>
 <body class="sm-body">
 <a class="sm-skip" href="#contenuto">{{t.skip}}</a>
@@ -67,6 +68,7 @@
       <li>{{t.s5c}}</li>
       <li>{{t.s5d}}</li>
     </ul>
+    <p>{{t.s5more}} <a href="/{{lang}}/cookie">{{t.cookieFull}}</a>.</p>
 
     <h2>{{t.s6h}}</h2>
     <p>{{t.s6}}</p>
@@ -93,8 +95,10 @@
     <span>© Imperial Performance · {{t.vatShort}} IT03980450799</span>
     <nav class="sm-foot__nav" aria-label="{{t.legalNav}}">
       <a href="/{{lang}}/chi-siamo">{{t.aboutLink}}</a>
-      <a href="/{{lang}}/impressum">{{t.imprintLink}}</a>
+      <a href="/{{lang}}/termini">{{t.termsLink}}</a>
       <a href="/{{lang}}/privacy" aria-current="page">{{t.privacyLink}}</a>
+      <a href="/{{lang}}/cookie">{{t.cookieLink}}</a>
+      <a href="/{{lang}}/impressum">{{t.imprintLink}}</a>
     </nav>
   </div>
 </footer>

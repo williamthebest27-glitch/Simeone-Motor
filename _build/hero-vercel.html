@@ -3,6 +3,9 @@
      Sostituisce la hero video delle sezioni Elementor solo sul sito
      statico: sfondo Porsche GT3, navigazione a pillola, titolo,
      CTA e punti di forza; parallax allo scorrimento.
+     Su mobile (fino a 700 px): foto verticale dedicata (GT3 RS tra le
+     luci rosse), testo in alto, auto in basso, punti di forza sui
+     riflessi, freccia rossa; nessun parallax.
      Mantiene id="af-hero": è l'ancora usata dal footer e dalla
      patch di performance (pausa animazioni fuori schermo).
      ============================================================ -->
@@ -155,6 +158,7 @@
   .smh-features li:first-child{ padding-left:0; }
   .smh-features li + li{ border-left:1px solid rgba(255,255,255,.2); }
   .smh-features svg{ color:#fff; opacity:.92; }
+  .smh-ico-check{ display:none; } /* su mobile lo scudo ha la spunta, come nel mockup */
 
   /* ---------- scorri ---------- */
   .smh-scroll{
@@ -220,9 +224,10 @@
       border:1px solid rgba(255,255,255,.18); background:rgba(14,14,16,.45); cursor:pointer;
       -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); position:relative; z-index:70;
     }
-    .smh-burger span{ display:block; width:20px; height:2px; background:#fff; border-radius:2px; transition:transform .35s var(--smh-ease); }
+    .smh-burger span{ display:block; width:20px; height:2px; background:#fff; border-radius:2px; transition:transform .35s var(--smh-ease), opacity .2s; }
+    .smh-burger span:nth-child(3){ display:none; } /* terza linea solo su mobile */
     .smh-burger[aria-expanded="true"] span:first-child{ transform:translateY(4px) rotate(45deg); }
-    .smh-burger[aria-expanded="true"] span:last-child{ transform:translateY(-4px) rotate(-45deg); }
+    .smh-burger[aria-expanded="true"] span:nth-child(2){ transform:translateY(-4px) rotate(-45deg); }
   }
   @media (max-width:1099px){
     .smh-content{ margin:0; padding-top:clamp(56px,10vh,110px); padding-bottom:30px; max-width:760px; }
@@ -252,6 +257,71 @@
   @media (max-width:380px){
     .smh-features li{ font-size:11px; }
   }
+
+  /* ---------- mobile: foto verticale, come il mockup ----------
+     La foto (3:4) sta in fondo alla hero, larga quanto lo schermo:
+     l'auto occupa la fascia tra l'80% e il 44% della larghezza
+     sopra il bordo basso. Il padding sotto i pulsanti tiene il
+     testo sempre sopra il tetto; i punti di forza e la freccia
+     scendono in fondo, sopra i riflessi. Nessun parallax. */
+  @media (max-width:700px){
+    .smh-bg, .smh-content{ will-change:auto; }
+    .smh-bg__img{
+      left:-2vw; right:auto; bottom:0; width:104vw; filter:none; transform-origin:50% 70%;
+      -webkit-mask-image:linear-gradient(to bottom, transparent 0%, #000 14%);
+      mask-image:linear-gradient(to bottom, transparent 0%, #000 14%);
+      -webkit-mask-composite:source-over; mask-composite:add;
+    }
+    .smh-bg__fade{
+      background:
+        linear-gradient(90deg, rgba(5,5,5,.6) 0%, rgba(5,5,5,.25) 55%, rgba(5,5,5,0) 85%),
+        linear-gradient(180deg, rgba(5,5,5,.35) 0%, rgba(5,5,5,0) 28%, rgba(5,5,5,0) 76%, rgba(5,5,5,.5) 90%, var(--smh-ink) 100%);
+    }
+    .smh-bg__glow, .smh-mark, .smh-edge{ display:none; }
+
+    .smh-burger{ width:44px; height:44px; gap:6px; border:0; background:none; -webkit-backdrop-filter:none; backdrop-filter:none; }
+    .smh-burger span{ width:26px; height:2.5px; }
+    .smh-burger span:nth-child(3){ display:block; }
+    .smh-burger[aria-expanded="true"] span:first-child{ transform:translateY(8.5px) rotate(45deg); }
+    .smh-burger[aria-expanded="true"] span:nth-child(2){ transform:none; opacity:0; }
+    .smh-burger[aria-expanded="true"] span:nth-child(3){ transform:translateY(-8.5px) rotate(-45deg); }
+    .smh-icon svg{ width:25px; height:25px; }
+
+    .smh-content{ padding-top:26px; padding-bottom:calc(80vw - 96px); }
+    /* pulsanti affiancati (in italiano da 375 px in su); se le parole
+       sono troppo lunghe vanno a capo e prendono tutta la riga */
+    .smh-cta{ flex-direction:row; flex-wrap:wrap; align-items:center; gap:10px; }
+    .smh-cta .smh-btn{ height:50px; padding:0 14px; gap:7px; font-size:13px; flex:1 1 auto; }
+    .smh-cta .smh-btn--primary svg:first-child{ width:20px; height:20px; }
+    .smh-cta .smh-btn--primary svg:last-child{ width:15px; }
+    .smh-cta .smh-btn--outline svg{ width:19px; height:19px; }
+
+    .smh-features{
+      margin:auto var(--smh-pad) 0; display:grid; grid-template-columns:repeat(3,1fr); align-items:stretch;
+    }
+    .smh-features li, .smh-features li:first-child{
+      flex-direction:column; align-items:center; justify-content:flex-start; gap:10px;
+      padding:2px 6px; text-align:center; font-size:13.5px; font-weight:600; line-height:1.2; color:#fff;
+    }
+    .smh-features svg{ width:30px; height:30px; color:var(--smh-red2); opacity:1; filter:drop-shadow(0 0 8px rgba(255,45,35,.55)); }
+    .smh-ico-star{ display:none; }
+    .smh-ico-check{ display:inline; }
+
+    .smh-scroll{
+      display:grid; position:relative; left:auto; bottom:auto; transform:none; align-self:center;
+      margin:16px 0 max(12px, env(safe-area-inset-bottom)); padding:8px 14px;
+    }
+    .smh-scroll > span{ display:none; }
+    .smh-scroll svg{ width:28px; height:18px; color:var(--smh-red2); filter:drop-shadow(0 0 6px rgba(255,45,35,.85)); }
+  }
+  @media (max-width:380px){
+    .smh-features li, .smh-features li:first-child{ font-size:12px; }
+    .smh-cta{ gap:8px; }
+    .smh-cta .smh-btn{ padding:0 12px; gap:6px; font-size:12.5px; }
+    .smh-cta .smh-btn--primary svg:first-child{ width:18px; height:18px; }
+    .smh-cta .smh-btn--primary svg:last-child{ width:14px; }
+    .smh-cta .smh-btn--outline svg{ width:17px; height:17px; }
+  }
   @media (prefers-reduced-motion:reduce){
     .smh *, .smh *::before, .smh *::after{ animation:none !important; transition:none !important; }
   }
@@ -259,10 +329,15 @@
 
 <section class="smh" id="af-hero" aria-labelledby="smh-title">
   <div class="smh-bg" aria-hidden="true">
-    <img class="smh-bg__img" src="img/hero-porsche.webp"
-         srcset="img/hero-porsche-m.webp 1000w, img/hero-porsche.webp 1774w"
-         sizes="(max-width:700px) 122vw, (max-width:1099px) 128vw, 86vw"
-         width="1774" height="887" alt="" fetchpriority="high" decoding="async">
+    <picture>
+      <source media="(max-width:700px)"
+              srcset="img/hero-gt3-m-720.webp 720w, img/hero-gt3-m.webp 1086w"
+              sizes="104vw" width="1086" height="1448">
+      <img class="smh-bg__img" src="img/hero-porsche.webp"
+           srcset="img/hero-porsche-m.webp 1000w, img/hero-porsche.webp 1774w"
+           sizes="(max-width:1099px) 128vw, 86vw"
+           width="1774" height="887" alt="" fetchpriority="high" decoding="async">
+    </picture>
     <span class="smh-bg__glow"></span>
     <span class="smh-bg__fade"></span>
   </div>
@@ -299,7 +374,7 @@
         <svg width="18" height="14" viewBox="0 0 17 14" fill="none" aria-hidden="true"><path d="M1 7h14M10 1.5 15.5 7 10 12.5" stroke="#ff2d23" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </a>
       <button class="smh-burger" id="smh-burger" type="button" aria-expanded="false" aria-controls="smh-menu" aria-label="Apri il menu">
-        <span></span><span></span>
+        <span></span><span></span><span></span>
       </button>
     </div>
   </header>
@@ -345,7 +420,7 @@
 
   <ul class="smh-features smh-rise" style="--d:.8s" aria-label="Punti di forza">
     <li>
-      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.6c0 4.6 3.2 8.2 7.5 9.4 4.3-1.2 7.5-4.8 7.5-9.4V6Z"/><path d="m12 8.5.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3Z" fill="currentColor" stroke="none"/></svg>
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.6c0 4.6 3.2 8.2 7.5 9.4 4.3-1.2 7.5-4.8 7.5-9.4V6Z"/><path class="smh-ico-star" d="m12 8.5.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3Z" fill="currentColor" stroke="none"/><path class="smh-ico-check" d="m8.6 11.9 2.4 2.4 4.6-4.8" stroke-linecap="round"/></svg>
       <span>Veicoli<br>Selezionati</span>
     </li>
     <li>
@@ -404,12 +479,21 @@
      pagina) e si avvicina appena, la sigla IP sta a metà, testo e punti
      di forza salgono un filo più svelti e il testo sfuma. Solo transform
      e opacity, al massimo un aggiornamento per frame, nessun lavoro
-     quando la hero è già passata; spento con "riduci movimento". */
+     quando la hero è già passata; spento con "riduci movimento" e su
+     mobile (fino a 700 px), dove la hero resta ferma. */
   if(!reduce){
     var pxBg = hero.querySelector(".smh-bg"), pxMark = hero.querySelector(".smh-mark"),
         pxText = hero.querySelector(".smh-content"), pxEdge = hero.querySelector(".smh-edge"),
         pxFeat = hero.querySelector(".smh-features");
+    var pxMobile = window.matchMedia("(max-width:700px)");
     var pxTop = 0, pxH = 1, pxLast = -1, pxQueued = false;
+    var pxReset = function(){
+      pxBg.style.transform = "";
+      if(pxMark) pxMark.style.transform = "";
+      if(pxText){ pxText.style.transform = ""; pxText.style.opacity = ""; }
+      if(pxFeat) pxFeat.style.translate = "";
+      if(pxEdge) pxEdge.style.opacity = "";
+    };
     var pxMeasure = function(){
       pxTop = hero.getBoundingClientRect().top + window.pageYOffset;
       pxH = hero.offsetHeight || window.innerHeight || 1;
@@ -417,6 +501,7 @@
     };
     var pxFrame = function(){
       pxQueued = false;
+      if(pxMobile.matches){ if(pxLast !== -2){ pxReset(); pxLast = -2; } return; }
       var y = Math.min(Math.max(window.pageYOffset - pxTop, 0), pxH);
       if(y === pxLast) return;
       pxLast = y;
@@ -437,6 +522,8 @@
     window.addEventListener("scroll", pxQueue, { passive:true });
     window.addEventListener("resize", function(){ pxMeasure(); pxQueue(); });
     window.addEventListener("load", function(){ pxMeasure(); pxQueue(); });
+    var pxSwitch = function(){ pxMeasure(); pxQueue(); };
+    if(pxMobile.addEventListener) pxMobile.addEventListener("change", pxSwitch); else pxMobile.addListener(pxSwitch);
   }
 })();
 </script>

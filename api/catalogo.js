@@ -15,6 +15,11 @@
 
    Cache CDN 60 s per combinazione di parametri: le modifiche dal
    pannello compaiono sul sito entro un minuto, senza deploy.
+   Con facets=1 (il calcolo pesante dei filtri) la CDN, passati i
+   60 s, continua a servire la copia che ha fino a un giorno e la
+   rinnova in background: nessun visitatore aspetta il calcolo e un
+   rinnovo fallito non arriva al sito. Le modifiche compaiono dalla
+   visita successiva al rinnovo.
    ============================================================ */
 import { handle, json, env, HttpError } from './_lib/server.js';
 import { searchCatalog, catalogStats, categoryOut, fieldsOf } from './_lib/catalogo.js';
@@ -86,5 +91,6 @@ export const GET = handle(async (req) => {
       config: { turnstileSiteKey: env('TURNSTILE_SITE_KEY') || null }
     });
   }
-  return json(body, 200, { 'cache-control': 'public, max-age=0, s-maxage=60, stale-while-revalidate=300' });
+  const swr = wantFacets ? 86400 : 300;
+  return json(body, 200, { 'cache-control': `public, max-age=0, s-maxage=60, stale-while-revalidate=${swr}` });
 });
