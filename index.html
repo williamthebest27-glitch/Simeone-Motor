@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Imperial Performance — Ricambi e performance auto</title>
-<meta name="description" content="Cerchi in lega, scarichi sportivi, chip tuning, freni e assetti. Catalogo di ricambi e accessori auto: scegli il prodotto e richiedi disponibilità e preventivo.">
+<meta name="description" content="Cerchi in lega e assetti sportivi: molle, kit assetto e assetti a ghiera. Catalogo di ricambi e accessori auto: scegli il prodotto e richiedi disponibilità e preventivo.">
 <meta name="theme-color" content="#050505">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Imperial Performance — Ricambi e performance auto">
 <meta property="og:site_name" content="Imperial Performance">
-<meta property="og:description" content="Catalogo completo di ricambi auto: cerchi, terminali di scarico, impianti frenanti, sospensioni, componenti motore e accessori.">
+<meta property="og:description" content="Catalogo di cerchi in lega e assetti sportivi: molle ribassate, kit assetto, assetti a ghiera e accessori.">
 <meta property="og:image" content="https://simeone-motor.vercel.app/img/hero-porsche-og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -2752,7 +2752,7 @@ if(!window.__afGsapReady){
       </h1>
 
       <p class="afs-hero__sub" data-rise>
-        Cerchi, scarichi, chip, freni e assetti selezionati dai migliori marchi al mondo.
+        Cerchi in lega e assetti sportivi selezionati dai migliori marchi.
         Prezzi trasparenti e montaggio incluso: scegli il prodotto e inviaci una richiesta.
       </p>
 
@@ -2821,16 +2821,15 @@ if(!window.__afGsapReady){
   <div class="afs-brands" aria-hidden="true">
     <div class="afs-brands__track" id="afs-brands">
       <!-- duplicato via JS per loop continuo -->
-      <span class="afs-brands__item">Brabus</span>
-      <span class="afs-brands__item">Akrapovič</span>
-      <span class="afs-brands__item">OZ Racing</span>
-      <span class="afs-brands__item">Brembo</span>
-      <span class="afs-brands__item">Bilstein</span>
-      <span class="afs-brands__item">KW Suspension</span>
-      <span class="afs-brands__item">Öhlins</span>
-      <span class="afs-brands__item">BC Forged</span>
-      <span class="afs-brands__item">Milltek</span>
-      <span class="afs-brands__item">Michelin</span>
+      <span class="afs-brands__item">MTS Technik</span>
+      <span class="afs-brands__item">Keskin</span>
+      <span class="afs-brands__item">MAM</span>
+      <span class="afs-brands__item">Wheelforce</span>
+      <span class="afs-brands__item">WP Wheels</span>
+      <span class="afs-brands__item">Aversus</span>
+      <span class="afs-brands__item">RC Design</span>
+      <span class="afs-brands__item">Brock</span>
+      <span class="afs-brands__item">Mille Miglia</span>
     </div>
   </div>
 
@@ -2850,7 +2849,7 @@ if(!window.__afGsapReady){
         <span class="afs-mask"><span class="afs-lineIn">Ogni componente,</span></span>
         <span class="afs-mask"><span class="afs-lineIn">un <span class="afs-grad">reparto dedicato.</span></span></span>
       </h2>
-      <p class="afs-sec__sub" data-rise>Dalla ruota al software motore: naviga per reparto e trova solo ciò che è compatibile con la tua auto.</p>
+      <p class="afs-sec__sub" data-rise>Dai cerchi alle sospensioni: naviga per reparto e trova solo ciò che è compatibile con la tua auto.</p>
     </div>
 
     <div class="afs-catgrid" id="afs-catgrid">
@@ -3564,7 +3563,22 @@ if(!window.__afLenisReady && !window.__afLenisOff
     PRICE_MAX = pm ? Math.ceil(pm / 50) * 50 : 0;
     if(state.price != null && state.price > PRICE_MAX) state.price = null;
     if(data.categories) syncDepartments();
+    if(!state.cat && !state.q && !state.make && !state.vehicle && !state.sale) syncBrands(FACETS.brands);
     renderFilters();
+  }
+
+  /* ---------- striscia dei marchi: quelli pubblicati nel catalogo ----------
+     In ordine di prodotti; ripetuti finché la metà della striscia (che
+     scorre del 50%) è abbastanza lunga da non lasciare buchi. */
+  var brandsTrack = document.getElementById("afs-brands"), brandsDone = false;
+  function syncBrands(list){
+    if(brandsDone || !brandsTrack || !list || !list.length) return;
+    brandsDone = true;
+    var names = list.slice().sort(function(a, b){ return b.count - a.count; }).slice(0, 14).map(function(b){ return b.value; });
+    var half = [];
+    while(half.length < 10) half = half.concat(names);
+    var html = half.map(function(n){ return '<span class="afs-brands__item">' + esc(n) + '</span>'; }).join("");
+    brandsTrack.innerHTML = html + html;
   }
 
   /* ---------- reparti: solo quelli attivi nel pannello ----------
@@ -3612,6 +3626,9 @@ if(!window.__afLenisReady && !window.__afLenisOff
       var sec = document.getElementById("afs-categorie");
       if(sec) sec.hidden = !shown.length;
     }
+
+    // modulo contatti, "Di cosa hai bisogno": via le voci dei reparti spenti
+    $$("#afc-reparto option[data-cat]", document).forEach(function(o){ if(!want[o.getAttribute("data-cat")]) o.remove(); });
 
     var chips = root.querySelector(".afs-chips");
     if(chips){
@@ -4665,12 +4682,12 @@ if(!window.__afLenisReady && !window.__afLenisOff
           <div class="afc-field afc-field--full">
             <label for="afc-reparto">Di cosa hai bisogno</label>
             <select class="afc-input" id="afc-reparto" name="reparto">
-              <option value="Cerchi in lega">Cerchi in lega</option>
-              <option value="Marmitte sportive">Marmitte sportive</option>
-              <option value="Chip tuning">Chip tuning</option>
-              <option value="Pneumatici">Pneumatici</option>
-              <option value="Impianto frenante">Impianto frenante</option>
-              <option value="Assetto e sospensioni">Assetto e sospensioni</option>
+              <option value="Cerchi in lega" data-cat="cerchi">Cerchi in lega</option>
+              <option value="Marmitte sportive" data-cat="marmitte">Marmitte sportive</option>
+              <option value="Chip tuning" data-cat="chip">Chip tuning</option>
+              <option value="Pneumatici" data-cat="pneumatici">Pneumatici</option>
+              <option value="Impianto frenante" data-cat="freni">Impianto frenante</option>
+              <option value="Assetto e sospensioni" data-cat="assetti">Assetto e sospensioni</option>
               <option value="Altro">Altro &mdash; non lo so</option>
             </select>
           </div>

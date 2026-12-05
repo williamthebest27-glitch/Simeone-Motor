@@ -25,15 +25,15 @@ export const TESTI = {
     fr: 'Imperial Performance — Pièces auto et performance',
     en: 'Imperial Performance — Car parts and performance'
   },
-  'Cerchi in lega, scarichi sportivi, chip tuning, freni e assetti. Catalogo di ricambi e accessori auto: scegli il prodotto e richiedi disponibilità e preventivo.': {
-    de: 'Leichtmetallfelgen, Sportauspuffanlagen, Chiptuning, Bremsen und Fahrwerke. Katalog für Autoteile und Zubehör: Produkt wählen und Verfügbarkeit und Angebot anfragen.',
-    fr: 'Jantes en alliage, échappements sport, reprogrammation, freins et suspensions. Catalogue de pièces et accessoires auto : choisissez le produit et demandez disponibilité et devis.',
-    en: 'Alloy wheels, sports exhausts, chip tuning, brakes and suspension. Car parts and accessories catalogue: choose the product and request availability and a quote.'
+  'Cerchi in lega e assetti sportivi: molle, kit assetto e assetti a ghiera. Catalogo di ricambi e accessori auto: scegli il prodotto e richiedi disponibilità e preventivo.': {
+    de: 'Leichtmetallfelgen und Sportfahrwerke: Federn, Fahrwerkskits und Gewindefahrwerke. Katalog für Autoteile und Zubehör: Produkt wählen und Verfügbarkeit und Angebot anfragen.',
+    fr: 'Jantes en alliage et suspensions sport : ressorts, kits suspension et combinés filetés. Catalogue de pièces et accessoires auto : choisissez le produit et demandez disponibilité et devis.',
+    en: 'Alloy wheels and sports suspension: springs, suspension kits and coilovers. Car parts and accessories catalogue: choose the product and request availability and a quote.'
   },
-  'Catalogo completo di ricambi auto: cerchi, terminali di scarico, impianti frenanti, sospensioni, componenti motore e accessori.': {
-    de: 'Kompletter Autoteile-Katalog: Felgen, Endrohre, Bremsanlagen, Fahrwerke, Motorkomponenten und Zubehör.',
-    fr: 'Catalogue complet de pièces auto : jantes, embouts d’échappement, systèmes de freinage, suspensions, composants moteur et accessoires.',
-    en: 'Complete car parts catalogue: wheels, exhaust tips, braking systems, suspension, engine components and accessories.'
+  'Catalogo di cerchi in lega e assetti sportivi: molle ribassate, kit assetto, assetti a ghiera e accessori.': {
+    de: 'Katalog für Leichtmetallfelgen und Sportfahrwerke: Tieferlegungsfedern, Fahrwerkskits, Gewindefahrwerke und Zubehör.',
+    fr: 'Catalogue de jantes en alliage et de suspensions sport : ressorts courts, kits suspension, combinés filetés et accessoires.',
+    en: 'Alloy wheels and sports suspension catalogue: lowering springs, suspension kits, coilovers and accessories.'
   },
 
   // ---------- testata e menu ----------
@@ -101,10 +101,10 @@ export const TESTI = {
   'Il tuo reparto': { de: 'Ihre eigene', fr: 'Votre écurie', en: 'Your own' },
   'corse': { de: 'Rennabteilung', fr: 'de course', en: 'race shop' },
   ', online.': { de: ', online.', fr: ', en ligne.', en: ', online.' },
-  'Cerchi, scarichi, chip, freni e assetti selezionati dai migliori marchi al mondo. Prezzi trasparenti e montaggio incluso: scegli il prodotto e inviaci una richiesta.': {
-    de: 'Felgen, Auspuffanlagen, Chiptuning, Bremsen und Fahrwerke der besten Marken der Welt. Transparente Preise und Montage inklusive: Wählen Sie das Produkt und senden Sie uns eine Anfrage.',
-    fr: 'Jantes, échappements, reprogrammation, freins et suspensions sélectionnés parmi les meilleures marques au monde. Prix transparents et montage inclus : choisissez le produit et envoyez-nous une demande.',
-    en: 'Wheels, exhausts, chip tuning, brakes and suspension from the world’s best brands. Transparent prices and fitting included: choose the product and send us a request.'
+  'Cerchi in lega e assetti sportivi selezionati dai migliori marchi. Prezzi trasparenti e montaggio incluso: scegli il prodotto e inviaci una richiesta.': {
+    de: 'Leichtmetallfelgen und Sportfahrwerke der besten Marken. Transparente Preise und Montage inklusive: Wählen Sie das Produkt und senden Sie uns eine Anfrage.',
+    fr: 'Jantes en alliage et suspensions sport sélectionnées parmi les meilleures marques. Prix transparents et montage inclus : choisissez le produit et envoyez-nous une demande.',
+    en: 'Alloy wheels and sports suspension from the best brands. Transparent prices and fitting included: choose the product and send us a request.'
   },
   'Cerca': { de: 'Suchen', fr: 'Rechercher', en: 'Search' },
   'Cerca prodotti': { de: 'Produkte suchen', fr: 'Rechercher des produits', en: 'Search products' },
@@ -130,10 +130,10 @@ export const TESTI = {
   'Ogni componente,': { de: 'Jede Komponente,', fr: 'Chaque composant,', en: 'Every component,' },
   'un': { de: 'eine', fr: 'un', en: 'a' },
   'reparto dedicato.': { de: 'eigene Abteilung.', fr: 'rayon dédié.', en: 'dedicated department.' },
-  'Dalla ruota al software motore: naviga per reparto e trova solo ciò che è compatibile con la tua auto.': {
-    de: 'Vom Rad bis zur Motorsoftware: Stöbern Sie nach Abteilung und finden Sie nur, was zu Ihrem Auto passt.',
-    fr: 'De la roue au logiciel moteur : naviguez par rayon et trouvez uniquement ce qui est compatible avec votre voiture.',
-    en: 'From wheels to engine software: browse by department and find only what fits your car.'
+  'Dai cerchi alle sospensioni: naviga per reparto e trova solo ciò che è compatibile con la tua auto.': {
+    de: 'Von Felgen bis Fahrwerk: Stöbern Sie nach Abteilung und finden Sie nur, was zu Ihrem Auto passt.',
+    fr: 'Des jantes aux suspensions : naviguez par rayon et trouvez uniquement ce qui est compatible avec votre voiture.',
+    en: 'From wheels to suspension: browse by department and find only what fits your car.'
   },
   ...Object.fromEntries(Array.from({ length: 11 }, (_, i) => {
     const n = String(i + 1).padStart(2, '0');
@@ -301,7 +301,7 @@ export const TESTI = {
 export const UGUALI = new Set([
   'Imperial', 'Performance', 'PERFORMANCE', 'Imperial Performance', 'IP',
   'IT', 'DE', 'FR', 'EN', 'CHF', 'EUR', 'Italiano', 'Deutsch', 'Français', 'English',
-  'Brabus', 'Akrapovič', 'OZ Racing', 'Brembo', 'Bilstein', 'KW Suspension', 'Öhlins', 'BC Forged', 'Milltek', 'Michelin',
+  'MTS Technik', 'Keskin', 'MAM', 'Wheelforce', 'WP Wheels', 'Aversus', 'RC Design', 'Brock', 'Mille Miglia',
   'WhatsApp', 'info@simeonemotor.ch', 'Via Esempio 12', '08:00 &mdash; 18:30', '08:30 &mdash; 12:30', '&copy;',
   'website', 'width=device-width, initial-scale=1'
 ]);

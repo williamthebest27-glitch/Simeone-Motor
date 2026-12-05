@@ -194,6 +194,25 @@ function catalogoLive(sez){
     '        Prezzi trasparenti e montaggio incluso: scegli il prodotto e inviaci una richiesta.',
     'hero: niente promessa di consegna in 48 ore');
 
+  // testi allineati ai reparti attivi (cerchi e assetti): niente scarichi,
+  // chip, freni né marchi che il catalogo non tratta
+  shop = sub(shop,
+    '        Cerchi, scarichi, chip, freni e assetti selezionati dai migliori marchi al mondo.',
+    '        Cerchi in lega e assetti sportivi selezionati dai migliori marchi.',
+    'hero: solo i reparti attivi');
+  shop = sub(shop,
+    'Dalla ruota al software motore: naviga per reparto e trova solo ciò che è compatibile con la tua auto.',
+    'Dai cerchi alle sospensioni: naviga per reparto e trova solo ciò che è compatibile con la tua auto.',
+    'reparti: sottotitolo senza "software motore"');
+  // marchi veri del catalogo (in ordine di prodotti); catalogo-live.html
+  // li riallinea poi con quelli pubblicati
+  shop = sub(shop,
+    ['Brabus', 'Akrapovič', 'OZ Racing', 'Brembo', 'Bilstein', 'KW Suspension', 'Öhlins', 'BC Forged', 'Milltek', 'Michelin']
+      .map(b => '      <span class="afs-brands__item">' + b + '</span>\n').join(''),
+    ['MTS Technik', 'Keskin', 'MAM', 'Wheelforce', 'WP Wheels', 'Aversus', 'RC Design', 'Brock', 'Mille Miglia']
+      .map(b => '      <span class="afs-brands__item">' + b + '</span>\n').join(''),
+    'striscia marchi: i marchi del catalogo');
+
   shop = sub(shop,
     '        <div class="afs-stat"><b data-count="12400" data-suffix="+">0</b><span>Prodotti a stock</span></div>\n' +
     '        <div class="afs-stat"><b data-count="48" data-suffix="h">0</b><span>Consegna express</span></div>\n' +
@@ -256,6 +275,13 @@ function catalogoLive(sez){
     'piè di pagina: logo ufficiale Imperial Performance');
   contatti = sub(contatti, '<span id="afc-anno">2026</span> Simeone Motor</span>', '<span id="afc-anno">2026</span> Imperial Performance</span>',
     'piè di pagina: ragione sociale');
+  // "Di cosa hai bisogno": ogni voce sa a quale reparto corrisponde, così
+  // catalogo-live.html toglie quelle dei reparti disattivati nel pannello
+  for(const [label, cat] of [['Cerchi in lega', 'cerchi'], ['Marmitte sportive', 'marmitte'], ['Chip tuning', 'chip'],
+    ['Pneumatici', 'pneumatici'], ['Impianto frenante', 'freni'], ['Assetto e sospensioni', 'assetti']]){
+    contatti = sub(contatti, '<option value="' + label + '">', '<option value="' + label + '" data-cat="' + cat + '">',
+      'modulo contatti: voce "' + label + '" → reparto ' + cat);
+  }
 
   return { ...sez, cerchi, shop, contatti };
 }
@@ -276,12 +302,12 @@ const head = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Imperial Performance — Ricambi e performance auto</title>
-<meta name="description" content="Cerchi in lega, scarichi sportivi, chip tuning, freni e assetti. Catalogo di ricambi e accessori auto: scegli il prodotto e richiedi disponibilità e preventivo.">
+<meta name="description" content="Cerchi in lega e assetti sportivi: molle, kit assetto e assetti a ghiera. Catalogo di ricambi e accessori auto: scegli il prodotto e richiedi disponibilità e preventivo.">
 <meta name="theme-color" content="#050505">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Imperial Performance — Ricambi e performance auto">
 <meta property="og:site_name" content="Imperial Performance">
-<meta property="og:description" content="Catalogo completo di ricambi auto: cerchi, terminali di scarico, impianti frenanti, sospensioni, componenti motore e accessori.">
+<meta property="og:description" content="Catalogo di cerchi in lega e assetti sportivi: molle ribassate, kit assetto, assetti a ghiera e accessori.">
 <meta property="og:image" content="https://simeone-motor.vercel.app/img/hero-porsche-og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">

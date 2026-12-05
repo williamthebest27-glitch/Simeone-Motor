@@ -406,7 +406,22 @@
     PRICE_MAX = pm ? Math.ceil(pm / 50) * 50 : 0;
     if(state.price != null && state.price > PRICE_MAX) state.price = null;
     if(data.categories) syncDepartments();
+    if(!state.cat && !state.q && !state.make && !state.vehicle && !state.sale) syncBrands(FACETS.brands);
     renderFilters();
+  }
+
+  /* ---------- striscia dei marchi: quelli pubblicati nel catalogo ----------
+     In ordine di prodotti; ripetuti finché la metà della striscia (che
+     scorre del 50%) è abbastanza lunga da non lasciare buchi. */
+  var brandsTrack = document.getElementById("afs-brands"), brandsDone = false;
+  function syncBrands(list){
+    if(brandsDone || !brandsTrack || !list || !list.length) return;
+    brandsDone = true;
+    var names = list.slice().sort(function(a, b){ return b.count - a.count; }).slice(0, 14).map(function(b){ return b.value; });
+    var half = [];
+    while(half.length < 10) half = half.concat(names);
+    var html = half.map(function(n){ return '<span class="afs-brands__item">' + esc(n) + '</span>'; }).join("");
+    brandsTrack.innerHTML = html + html;
   }
 
   /* ---------- reparti: solo quelli attivi nel pannello ----------
@@ -454,6 +469,9 @@
       var sec = document.getElementById("afs-categorie");
       if(sec) sec.hidden = !shown.length;
     }
+
+    // modulo contatti, "Di cosa hai bisogno": via le voci dei reparti spenti
+    $$("#afc-reparto option[data-cat]", document).forEach(function(o){ if(!want[o.getAttribute("data-cat")]) o.remove(); });
 
     var chips = root.querySelector(".afs-chips");
     if(chips){
