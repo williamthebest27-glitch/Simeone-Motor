@@ -115,11 +115,13 @@ ${o.body}
     <nav class="sm-foot__nav" aria-label="${esc(LEGALI[lang][0])}">
       ${LEGALI_PAGINE.map((p, i) => `<a href="/${lang}/${p}">${esc(LEGALI[lang][i + 1])}</a>`).join('\n      ')}
     </nav>
+    <span class="sm-credit">${esc(t(lang, 'credit'))} <a href="https://lyamflow.com" target="_blank" rel="noopener">LyamFlow</a></span>
   </div>
 </footer>
 <script src="/assets/richiesta.js" defer></script>
 <script src="/assets/prodotto.js" defer></script>
 <script src="/assets/cookie.js" defer></script>
+<script src="/assets/whatsapp.js" defer></script>
 </body>
 </html>`;
 }

@@ -17,6 +17,7 @@ const COMUNI = {
   catalog: { it: 'Catalogo', de: 'Katalog', fr: 'Catalogue', en: 'Catalogue' },
   contacts: { it: 'Contatti', de: 'Kontakt', fr: 'Contact', en: 'Contact' },
   legalNav: { it: 'Informazioni legali', de: 'Rechtliches', fr: 'Informations légales', en: 'Legal information' },
+  credit: { it: 'Sito realizzato da', de: 'Website erstellt von', fr: 'Site réalisé par', en: 'Website by' },
   aboutLink: { it: 'Chi siamo', de: 'Über uns', fr: 'Qui sommes-nous', en: 'About us' },
   imprintLink: { it: 'Note legali', de: 'Impressum', fr: 'Mentions légales', en: 'Legal notice' },
   privacyLink: { it: 'Privacy', de: 'Datenschutz', fr: 'Confidentialité', en: 'Privacy' },
@@ -403,6 +404,12 @@ export const PAGINE = {
       fr: 'Conserve la devise proposée selon le pays depuis lequel vous vous connectez, pour ne pas la recalculer à chaque page.',
       en: 'Keeps the currency suggested for the country you connect from, so it is not worked out again on every page.'
     },
+    ckWa: {
+      it: 'Dopo l’invio di una richiesta tiene prodotti, nome e messaggio per il pulsante «Invia anche su WhatsApp» della pagina di conferma, se scegli di usarlo.',
+      de: 'Behält nach dem Senden einer Anfrage Produkte, Name und Nachricht für die Schaltfläche «Auch per WhatsApp senden» auf der Bestätigungsseite, falls Sie sie nutzen möchten.',
+      fr: 'Après l’envoi d’une demande, conserve les produits, le nom et le message pour le bouton « Envoyer aussi sur WhatsApp » de la page de confirmation, si vous choisissez de l’utiliser.',
+      en: 'After you send a request, keeps the products, your name and message for the “Also send on WhatsApp” button on the confirmation page, if you choose to use it.'
+    },
     ckIntro: {
       it: 'Fa vedere l’animazione iniziale una sola volta per visita.',
       de: 'Sorgt dafür, dass die Startanimation nur einmal pro Besuch gezeigt wird.',
@@ -784,6 +791,13 @@ export const PAGINE = {
       en: 'Thank you, we have received your request.'
     },
     refNumber: { it: 'Numero di riferimento', de: 'Referenznummer', fr: 'Numéro de référence', en: 'Reference number' },
+    waText: {
+      it: 'Vuoi mandarla anche su WhatsApp? Si apre un messaggio già scritto con i prodotti della richiesta: decidi tu se inviarlo.',
+      de: 'Möchten Sie die Anfrage auch per WhatsApp senden? Es öffnet sich eine fertige Nachricht mit den Produkten Ihrer Anfrage – Sie entscheiden, ob Sie sie senden.',
+      fr: 'Vous souhaitez aussi l’envoyer sur WhatsApp ? Un message déjà rédigé avec les produits de votre demande s’ouvre : c’est vous qui décidez de l’envoyer.',
+      en: 'Would you like to send it on WhatsApp too? A ready-made message with the products in your request opens: you decide whether to send it.'
+    },
+    waButton: { it: 'Invia anche su WhatsApp', de: 'Auch per WhatsApp senden', fr: 'Envoyer aussi sur WhatsApp', en: 'Also send on WhatsApp' },
     step1: {
       it: 'Verifichiamo disponibilità e compatibilità con la tua auto.',
       de: 'Wir prüfen Verfügbarkeit und Kompatibilität mit Ihrem Auto.',

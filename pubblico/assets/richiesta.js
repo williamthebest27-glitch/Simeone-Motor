@@ -374,6 +374,14 @@
     }).then(function (r) {
       if (!r.ok) throw { message: serverMessage(r.body), field: r.body.field };
       try { localStorage.removeItem(KEY); } catch (e2) {}
+      // per il pulsante "Invia anche su WhatsApp" della pagina di conferma
+      // (whatsapp.js): resta solo in questa scheda e solo per questa richiesta
+      try {
+        sessionStorage.setItem("sm-richiesta-wa", JSON.stringify({
+          n: r.body.numero, nome: data.nome, messaggio: data.messaggio.slice(0, 600),
+          items: items.map(function (i) { return { name: i.name, variant: i.variantLabel || "", qty: i.quantity || 1 }; })
+        }));
+      } catch (e3) {}
       location.href = "/" + LANG + "/richiesta-inviata?n=" + encodeURIComponent(r.body.numero);
     }).catch(function (err) {
       var field = err && err.field ? String(err.field).split(".")[0] : null;

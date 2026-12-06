@@ -291,6 +291,7 @@ export const TESTI = {
   'Informazioni legali': { de: 'Rechtliches', fr: 'Informations légales', en: 'Legal information' },
   'Chi siamo': { de: 'Über uns', fr: 'Qui sommes-nous', en: 'About us' },
   'Note legali': { de: 'Impressum', fr: 'Mentions légales', en: 'Legal notice' },
+  'Sito realizzato da': { de: 'Website erstellt von', fr: 'Site réalisé par', en: 'Website by' },
   'Privacy': { de: 'Datenschutz', fr: 'Confidentialité', en: 'Privacy' },
   'Termini': { de: 'AGB', fr: 'Conditions', en: 'Terms' },
   'Cookie': { de: 'Cookies', fr: 'Cookies', en: 'Cookies' }
@@ -301,7 +302,7 @@ export const UGUALI = new Set([
   'Imperial', 'Performance', 'PERFORMANCE', 'Imperial Performance', 'IP',
   'IT', 'DE', 'FR', 'EN', 'CHF', 'EUR', 'Italiano', 'Deutsch', 'Français', 'English',
   'MTS Technik', 'Keskin', 'MAM', 'Wheelforce', 'WP Wheels', 'Aversus', 'RC Design', 'Brock', 'Mille Miglia',
-  'info@imperial-performance.com', 'Via Cannata 53', '&copy;',
+  'info@imperial-performance.com', 'Via Cannata 53', '&copy;', 'LyamFlow',
   'website', 'width=device-width, initial-scale=1'
 ]);
 

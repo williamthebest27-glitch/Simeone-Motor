@@ -24,6 +24,7 @@
 <link rel="stylesheet" href="/assets/richiesta.css">
 <script src="/assets/richiesta.js" defer></script>
 <script src="/assets/cookie.js" defer></script>
+<script src="/assets/whatsapp.js" defer></script>
 <script>
   /* PERF — niente smooth scroll JS: lo snippet dello shop avviava Lenis
      con lerp 0.1, cioè la pagina insegue la rotella muovendosi del 10%
@@ -4685,6 +4686,11 @@ if(!window.__afLenisReady && !window.__afLenisOff
   .afc-foot__legal a{ color:rgba(255,255,255,.55); transition:color .25s; }
   .afc-foot__legal a:hover{ color:#fff; }
 
+  .afc-foot__credit{ flex-basis:100%; margin:0; padding-top:18px; border-top:1px solid var(--afc-border-soft); font-size:12.5px; letter-spacing:.02em; color:rgba(255,255,255,.4); text-align:center; }
+  .afc-foot__credit a{ color:rgba(255,255,255,.75); text-decoration:underline; text-underline-offset:3px; text-decoration-color:rgba(255,255,255,.25); transition:color .25s, text-decoration-color .25s; }
+  .afc-foot__credit a:hover{ color:#fff; text-decoration-color:var(--afc-red); }
+  @media (max-width:640px){ .afc-foot__credit{ text-align:left; } }
+
   /* ==================== REVEAL ====================
      Lo stato nascosto si applica SOLO se lo script è partito e ha
      aggiunto .afc--js: se JS non gira, la sezione resta visibile
@@ -4894,6 +4900,7 @@ if(!window.__afLenisReady && !window.__afLenisOff
         <a href="/it/cookie">Cookie</a>
         <a href="/it/impressum">Note legali</a>
       </nav>
+      <p class="afc-foot__credit">Sito realizzato da <a href="https://lyamflow.com" target="_blank" rel="noopener">LyamFlow</a></p>
     </div>
   </footer>
 </section>

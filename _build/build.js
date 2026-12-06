@@ -351,6 +351,18 @@ function catalogoLive(sez){
     '  .afc-foot__legal a:hover{ color:#fff; }\n' +
     '\n  /* ==================== REVEAL ====================',
     'piè di pagina: stile dei link legali');
+  // firma di chi ha realizzato il sito (solo Vercel)
+  contatti = sub(contatti, '        <a href="/it/impressum">Note legali</a>\n      </nav>\n',
+    '        <a href="/it/impressum">Note legali</a>\n      </nav>\n' +
+    '      <p class="afc-foot__credit">Sito realizzato da <a href="https://lyamflow.com" target="_blank" rel="noopener">LyamFlow</a></p>\n',
+    'piè di pagina: "Sito realizzato da LyamFlow"');
+  contatti = sub(contatti, '\n  /* ==================== REVEAL ====================',
+    '\n  .afc-foot__credit{ flex-basis:100%; margin:0; padding-top:18px; border-top:1px solid var(--afc-border-soft); font-size:12.5px; letter-spacing:.02em; color:rgba(255,255,255,.4); text-align:center; }\n' +
+    '  .afc-foot__credit a{ color:rgba(255,255,255,.75); text-decoration:underline; text-underline-offset:3px; text-decoration-color:rgba(255,255,255,.25); transition:color .25s, text-decoration-color .25s; }\n' +
+    '  .afc-foot__credit a:hover{ color:#fff; text-decoration-color:var(--afc-red); }\n' +
+    '  @media (max-width:640px){ .afc-foot__credit{ text-align:left; } }\n' +
+    '\n  /* ==================== REVEAL ====================',
+    'piè di pagina: stile della firma LyamFlow');
   contatti = sub(contatti,
     '     ⚠ SOSTITUIRE: l\'indirizzo qui sotto con quello reale. */\n  var DESTINATARIO = "info@simeonemotor.ch";',
     '     Sito Vercel: indirizzo dell\'Impressum. */\n  var DESTINATARIO = "info@imperial-performance.com";',
@@ -395,6 +407,7 @@ const head = `<!doctype html>
 <link rel="stylesheet" href="/assets/richiesta.css">
 <script src="/assets/richiesta.js" defer></script>
 <script src="/assets/cookie.js" defer></script>
+<script src="/assets/whatsapp.js" defer></script>
 <script>
   /* PERF — niente smooth scroll JS: lo snippet dello shop avviava Lenis
      con lerp 0.1, cioè la pagina insegue la rotella muovendosi del 10%
