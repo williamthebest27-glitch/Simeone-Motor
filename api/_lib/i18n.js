@@ -78,7 +78,7 @@ const T = {
     notFoundH1: 'Prodotto non disponibile', notFoundText: "Il prodotto potrebbe essere stato rimosso dal catalogo o l'indirizzo non è corretto.",
     backToCatalog: 'Torna al catalogo', error404: 'Errore 404',
     seoFallback: '{name} — {category}. Richiedi disponibilità e preventivo a Imperial Performance.',
-    currencyNote: 'Prezzi in {cur}', currency: 'Valuta', language: 'Lingua',
+    currencyNote: 'Prezzi in {cur}, IVA inclusa', currency: 'Valuta', language: 'Lingua',
     fitTitle: 'Veicoli compatibili', fitSearch: 'Cerca il tuo veicolo (marca, modello, motore, codice)…',
     fitVehicles: '{n} versioni di veicolo', fitNoMatch: 'Nessun veicolo corrisponde alla ricerca.',
     fitEngine: 'Motore', fitYears: 'Anni', fitPower: 'Potenza', fitBody: 'Carrozzeria', fitType: 'Tipo',
@@ -104,7 +104,7 @@ const T = {
     notFoundH1: 'Produkt nicht verfügbar', notFoundText: 'Das Produkt wurde möglicherweise aus dem Katalog entfernt oder die Adresse ist falsch.',
     backToCatalog: 'Zurück zum Katalog', error404: 'Fehler 404',
     seoFallback: '{name} — {category}. Verfügbarkeit und Angebot bei Imperial Performance anfragen.',
-    currencyNote: 'Preise in {cur}', currency: 'Währung', language: 'Sprache',
+    currencyNote: 'Preise in {cur}, inkl. MWST', currency: 'Währung', language: 'Sprache',
     fitTitle: 'Passende Fahrzeuge', fitSearch: 'Fahrzeug suchen (Marke, Modell, Motor, Code)…',
     fitVehicles: '{n} Fahrzeugversionen', fitNoMatch: 'Kein Fahrzeug entspricht der Suche.',
     fitEngine: 'Motor', fitYears: 'Baujahre', fitPower: 'Leistung', fitBody: 'Karosserie', fitType: 'Typ',
@@ -130,7 +130,7 @@ const T = {
     notFoundH1: 'Produit non disponible', notFoundText: "Le produit a peut-être été retiré du catalogue ou l'adresse n'est pas correcte.",
     backToCatalog: 'Retour au catalogue', error404: 'Erreur 404',
     seoFallback: '{name} — {category}. Demandez disponibilité et devis à Imperial Performance.',
-    currencyNote: 'Prix en {cur}', currency: 'Devise', language: 'Langue',
+    currencyNote: 'Prix en {cur}, TVA incluse', currency: 'Devise', language: 'Langue',
     fitTitle: 'Véhicules compatibles', fitSearch: 'Cherchez votre véhicule (marque, modèle, moteur, code)…',
     fitVehicles: '{n} versions de véhicule', fitNoMatch: 'Aucun véhicule ne correspond à la recherche.',
     fitEngine: 'Moteur', fitYears: 'Années', fitPower: 'Puissance', fitBody: 'Carrosserie', fitType: 'Type',
@@ -156,7 +156,7 @@ const T = {
     notFoundH1: 'Product not available', notFoundText: 'The product may have been removed from the catalogue or the address is incorrect.',
     backToCatalog: 'Back to the catalogue', error404: 'Error 404',
     seoFallback: '{name} — {category}. Ask Imperial Performance for availability and a quote.',
-    currencyNote: 'Prices in {cur}', currency: 'Currency', language: 'Language',
+    currencyNote: 'Prices in {cur}, incl. VAT', currency: 'Currency', language: 'Language',
     fitTitle: 'Compatible vehicles', fitSearch: 'Find your vehicle (make, model, engine, code)…',
     fitVehicles: '{n} vehicle versions', fitNoMatch: 'No vehicle matches your search.',
     fitEngine: 'Engine', fitYears: 'Years', fitPower: 'Power', fitBody: 'Body', fitType: 'Type',
@@ -235,25 +235,25 @@ const MAIL = {
     subject: 'Abbiamo ricevuto la tua richiesta {n}', title: 'Richiesta {n} ricevuta', hello: 'Ciao {name},',
     body: 'abbiamo ricevuto la tua richiesta. Ti risponderemo al più presto con disponibilità e preventivo: non è stato effettuato alcun ordine né pagamento.',
     textBody: 'abbiamo ricevuto la tua richiesta {n}. Ti risponderemo al più presto con disponibilità e preventivo.',
-    summary: 'Riepilogo', priceNote: 'Prezzi indicativi in {cur}: il preventivo definitivo arriverà con la nostra risposta.'
+    summary: 'Riepilogo', priceNote: 'Prezzi indicativi in {cur}, IVA inclusa: il preventivo definitivo arriverà con la nostra risposta.'
   },
   de: {
     subject: 'Wir haben Ihre Anfrage {n} erhalten', title: 'Anfrage {n} erhalten', hello: 'Guten Tag {name},',
     body: 'wir haben Ihre Anfrage erhalten. Wir melden uns so bald wie möglich mit Verfügbarkeit und Angebot: Es wurde weder eine Bestellung noch eine Zahlung ausgelöst.',
     textBody: 'wir haben Ihre Anfrage {n} erhalten. Wir melden uns so bald wie möglich mit Verfügbarkeit und Angebot.',
-    summary: 'Übersicht', priceNote: 'Richtpreise in {cur}: Das verbindliche Angebot erhalten Sie mit unserer Antwort.'
+    summary: 'Übersicht', priceNote: 'Richtpreise in {cur}, inkl. MWST: Das verbindliche Angebot erhalten Sie mit unserer Antwort.'
   },
   fr: {
     subject: 'Nous avons bien reçu votre demande {n}', title: 'Demande {n} reçue', hello: 'Bonjour {name},',
     body: "nous avons bien reçu votre demande. Nous vous répondrons au plus vite avec disponibilité et devis : aucune commande ni aucun paiement n'a été effectué.",
     textBody: 'nous avons bien reçu votre demande {n}. Nous vous répondrons au plus vite avec disponibilité et devis.',
-    summary: 'Récapitulatif', priceNote: 'Prix indicatifs en {cur} : le devis définitif suivra avec notre réponse.'
+    summary: 'Récapitulatif', priceNote: 'Prix indicatifs en {cur}, TVA incluse : le devis définitif suivra avec notre réponse.'
   },
   en: {
     subject: 'We have received your request {n}', title: 'Request {n} received', hello: 'Hello {name},',
     body: 'we have received your request. We will get back to you as soon as possible with availability and a quote: no order or payment has been made.',
     textBody: 'we have received your request {n}. We will get back to you as soon as possible with availability and a quote.',
-    summary: 'Summary', priceNote: 'Indicative prices in {cur}: the final quote will follow with our reply.'
+    summary: 'Summary', priceNote: 'Indicative prices in {cur}, incl. VAT: the final quote will follow with our reply.'
   }
 };
 

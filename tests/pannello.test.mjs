@@ -168,8 +168,14 @@ test('admin: categoria, prodotto, varianti, immagine, pubblicazione e visibilit�
   assert.ifError(pub.error);
   const pp = (await testItems()).find((p) => p.id === prod.data.id);
   assert.ok(pp, 'pubblicato → nel catalogo');
-  assert.deepEqual([pp.price.from, pp.price.to, pp.variants.length], [110, 130, 2]);
+  // prezzo per il cliente: listino + 22% (marca non tra Aversus, Mille Miglia, WP Wheels)
+  assert.deepEqual([pp.price.from, pp.price.to, pp.variants.length], [134.2, 158.6, 2]);
   assert.ok(!JSON.stringify(pp).includes('cost'), 'prezzo d\'acquisto mai esposto');
+  // Aversus, Mille Miglia, WP Wheels: prezzo del listino com'è (anche scritti in altro modo)
+  await admin.from('products').update({ brand: 'WP-Wheels' }).eq('id', prod.data.id);
+  const wp = (await testItems()).find((p) => p.id === prod.data.id);
+  assert.deepEqual([wp.price.from, wp.price.to], [110, 130], 'marca a prezzo di listino');
+  await admin.from('products').update({ brand: '' }).eq('id', prod.data.id);
   const page = await fetch(pageUrl('it', 'prodotti'));
   assert.equal(page.status, 200);
   const html = await page.text();
@@ -222,7 +228,7 @@ test('admin: traduzioni salvate dal pannello compaiono sul sito nella lingua giu
   assert.equal(item?.name, `Testfelge ${RUN}`, 'nome tedesco nel catalogo');
   assert.equal(item.short, 'Deutsche Beschreibung');
   assert.equal(item.categoryName, `Sprachen ${RUN}`, 'nome categoria tedesco');
-  assert.deepEqual([item.price.from, item.price.currency], [200, 'EUR'], 'listino EUR mostrato in EUR');
+  assert.deepEqual([item.price.from, item.price.currency], [244, 'EUR'], 'listino EUR + 22% mostrato in EUR');
   // francese senza traduzione: testo italiano, mai vuoto
   const fr = (await list('fr', 'EUR')).items.find((p) => p.id === prod.data.id);
   assert.equal(fr?.name, `Cerchio prova ${RUN}`);
@@ -231,7 +237,7 @@ test('admin: traduzioni salvate dal pannello compaiono sul sito nella lingua giu
   const ichf = chf.items.find((p) => p.id === prod.data.id);
   if (chf.rate) {
     assert.equal(ichf.price.currency, 'CHF');
-    assert.equal(ichf.price.from, Math.round(200 * chf.rate.eurChf * 20) / 20);
+    assert.equal(ichf.price.from, Math.round(244 * chf.rate.eurChf * 20) / 20);
   } else {
     assert.equal(ichf.price.currency, 'EUR', 'senza cambio resta la valuta del listino');
   }

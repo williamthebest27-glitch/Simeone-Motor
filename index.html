@@ -3335,6 +3335,7 @@ if(!window.__afLenisReady && !window.__afLenisOff
   .afs-prod.is-new{ animation:afs-in .6s var(--afs-ease) both; }
   @keyframes afs-in{ from{ opacity:0; transform:translateY(24px); } }
   .afs-price-b em{ font-style:normal; font-size:12px; color:rgba(255,255,255,.5); }
+  .afs-modal__price .afs-vat{ font-style:normal; font-size:12px; letter-spacing:.02em; color:rgba(255,255,255,.5); }
   .afs-price-b .afs-price-ask{ font-size:15px; font-weight:600; color:#fff; }
   .afs-fgroup__inner small{ margin-left:auto; font-family:var(--afs-mono); font-size:10px; color:rgba(255,255,255,.35); }
   .afs-opt--sub{ padding-left:18px; }
@@ -3484,7 +3485,7 @@ if(!window.__afLenisReady && !window.__afLenisOff
   var S = ({
     it:{ avail:{ in_stock:"Disponibile", on_order:"Su ordinazione", unavailable:"Non disponibile" },
       category:"Categoria", brand:"Marca", price:"Prezzo", availability:"Disponibilità", upTo:"fino a", maxPrice:"Prezzo massimo",
-      onRequestIncluded:"Prodotti con prezzo su richiesta sempre inclusi.", priceOnRequest:"Prezzo su richiesta", from:"da",
+      onRequestIncluded:"Prodotti con prezzo su richiesta sempre inclusi.", priceOnRequest:"Prezzo su richiesta", from:"da", vatIncl:"IVA inclusa",
       sale:"Offerta", clearance:"Liquidazione", isNew:"Novità", share:"Condividi", preview:"Anteprima", details:"Dettagli",
       request:"Richiedi", addToRequest:"Aggiungi alla richiesta", linkCopied:"Link copiato", loadingForm:"Il modulo di richiesta si sta caricando.",
       wait:"Un momento…", sizes:"misure", size1:"misura", versions:"versioni", version1:"versione", dontKnow:"Non so, consigliatemi voi",
@@ -3503,7 +3504,7 @@ if(!window.__afLenisReady && !window.__afLenisOff
       versionsCount:"Versioni", prodsFor:"{n} prodotti" },
     de:{ avail:{ in_stock:"Verfügbar", on_order:"Auf Bestellung", unavailable:"Nicht verfügbar" },
       category:"Kategorie", brand:"Marke", price:"Preis", availability:"Verfügbarkeit", upTo:"bis", maxPrice:"Höchstpreis",
-      onRequestIncluded:"Produkte mit Preis auf Anfrage sind immer enthalten.", priceOnRequest:"Preis auf Anfrage", from:"ab",
+      onRequestIncluded:"Produkte mit Preis auf Anfrage sind immer enthalten.", priceOnRequest:"Preis auf Anfrage", from:"ab", vatIncl:"inkl. MWST",
       sale:"Angebot", clearance:"Abverkauf", isNew:"Neu", share:"Teilen", preview:"Vorschau", details:"Details",
       request:"Anfragen", addToRequest:"Zur Anfrage hinzufügen", linkCopied:"Link kopiert", loadingForm:"Das Anfrageformular wird geladen.",
       wait:"Einen Moment…", sizes:"Grössen", size1:"Grösse", versions:"Ausführungen", version1:"Ausführung", dontKnow:"Weiss nicht, bitte beraten Sie mich",
@@ -3522,7 +3523,7 @@ if(!window.__afLenisReady && !window.__afLenisOff
       versionsCount:"Ausführungen", prodsFor:"{n} Produkte" },
     fr:{ avail:{ in_stock:"Disponible", on_order:"Sur commande", unavailable:"Non disponible" },
       category:"Catégorie", brand:"Marque", price:"Prix", availability:"Disponibilité", upTo:"jusqu’à", maxPrice:"Prix maximum",
-      onRequestIncluded:"Les produits avec prix sur demande sont toujours inclus.", priceOnRequest:"Prix sur demande", from:"dès",
+      onRequestIncluded:"Les produits avec prix sur demande sont toujours inclus.", priceOnRequest:"Prix sur demande", from:"dès", vatIncl:"TVA incluse",
       sale:"Promo", clearance:"Liquidation", isNew:"Nouveauté", share:"Partager", preview:"Aperçu", details:"Détails",
       request:"Demander", addToRequest:"Ajouter à la demande", linkCopied:"Lien copié", loadingForm:"Le formulaire de demande se charge.",
       wait:"Un instant…", sizes:"tailles", size1:"taille", versions:"versions", version1:"version", dontKnow:"Je ne sais pas, conseillez-moi",
@@ -3541,7 +3542,7 @@ if(!window.__afLenisReady && !window.__afLenisOff
       versionsCount:"Versions", prodsFor:"{n} produits" },
     en:{ avail:{ in_stock:"In stock", on_order:"On order", unavailable:"Unavailable" },
       category:"Category", brand:"Brand", price:"Price", availability:"Availability", upTo:"up to", maxPrice:"Maximum price",
-      onRequestIncluded:"Products with price on request are always included.", priceOnRequest:"Price on request", from:"from",
+      onRequestIncluded:"Products with price on request are always included.", priceOnRequest:"Price on request", from:"from", vatIncl:"incl. VAT",
       sale:"Sale", clearance:"Clearance", isNew:"New", share:"Share", preview:"Quick view", details:"Details",
       request:"Request", addToRequest:"Add to request", linkCopied:"Link copied", loadingForm:"The request form is loading.",
       wait:"One moment…", sizes:"sizes", size1:"size", versions:"versions", version1:"version", dontKnow:"I'm not sure, please advise me",
@@ -4097,7 +4098,7 @@ if(!window.__afLenisReady && !window.__afLenisOff
     specs.unshift([S.availability, S.avail[p.availability] || ""]);
     if(p.variants.length > 1) specs.splice(1, 0, [isWheel(p) ? S.specCount : S.versionsCount, String(p.variants.length)]);
     $("#afs-modal-specs").innerHTML = specs.slice(0, 6).map(function(s){ return '<div class="afs-modal__spec"><span>' + esc(s[0]) + '</span><b>' + esc(s[1]) + '</b></div>'; }).join("");
-    $("#afs-modal-price").innerHTML = p.price.visible ? (p.price.from !== p.price.to ? '<s style="text-decoration:none">' + esc(S.from) + '</s>' : '') + '<b>' + esc(money(p.price.from, p.price.currency)) + '</b>' : '<b style="font-size:20px">' + esc(S.priceOnRequest) + '</b>';
+    $("#afs-modal-price").innerHTML = p.price.visible ? (p.price.from !== p.price.to ? '<s style="text-decoration:none">' + esc(S.from) + '</s>' : '') + '<b>' + esc(money(p.price.from, p.price.currency)) + '</b><em class="afs-vat">' + esc(S.vatIncl) + '</em>' : '<b style="font-size:20px">' + esc(S.priceOnRequest) + '</b>';
 
     var sel = $("#afs-modal-variant"), selWrap = $("#afs-modal-variant-wrap");
     if(p.variants.length){

@@ -5,11 +5,13 @@
    una per una: il prezzo d'acquisto (cost_price), le bozze e i
    dati interni non escono mai da qui.
    Ogni testo esce nella lingua richiesta (italiano se manca la
-   traduzione) e ogni prezzo nella valuta del visitatore.
+   traduzione) e ogni prezzo nella valuta del visitatore, già come
+   prezzo per il cliente IVA inclusa (vedi prezzi.js).
    ============================================================ */
 import { db, storageUrl } from './server.js';
 import { normLang, tr } from './i18n.js';
 import { convert } from './valuta.js';
+import { prezzoCliente, testoIvaInclusa } from './prezzi.js';
 
 /** @typedef {{ lang: string, currency?: string | null, rate?: number | null }} Ctx */
 
@@ -109,11 +111,13 @@ function localAttrs(row, lang) {
 export function shapeProduct(p, cat, ctx) {
   const lang = normLang(ctx.lang);
   const want = ctx.currency || p.currency;
-  // prezzi convertiti solo se c'è un cambio valido; altrimenti valuta del listino
-  const conv = n => (n == null ? null : convert(Number(n), p.currency, want, ctx.rate ?? null));
+  // prezzo per il cliente (listino o listino + 22%, secondo la marca), poi
+  // convertito solo se c'è un cambio valido; altrimenti valuta del listino
+  const cliente = n => prezzoCliente(Number(n), p.brand, p.currency);
+  const conv = n => convert(cliente(n), p.currency, want, ctx.rate ?? null);
   const canConvert = want === p.currency || Boolean(ctx.rate);
   const currency = canConvert ? want : p.currency;
-  const money = n => (n == null ? null : canConvert ? conv(n) : Number(n));
+  const money = n => (n == null ? null : canConvert ? conv(n) : cliente(n));
 
   const variants = (p.product_variants || [])
     .filter(v => v.active)
@@ -146,7 +150,7 @@ export function shapeProduct(p, cat, ctx) {
     category: cat?.slug || null,
     categoryName: cat ? tr(cat, 'name', lang) : null,
     parentCategory: cat?.parent?.slug || null,
-    short: tr(p, 'short_description', lang),
+    short: testoIvaInclusa(tr(p, 'short_description', lang)),
     attributes: localAttrs(p, lang),
     specs: Array.isArray(specsT) && specsT.length ? specsT : (Array.isArray(p.specs) ? p.specs : []),
     badge: p.badge,
@@ -238,7 +242,7 @@ export async function loadProduct(slug, ctx) {
       ...product,
       description: tr(data, 'description', lang),
       seoTitle: tr(data, 'seo_title', lang),
-      seoDescription: tr(data, 'seo_description', lang)
+      seoDescription: testoIvaInclusa(tr(data, 'seo_description', lang))
     },
     category: {
       slug: cat.slug, name: tr(cat, 'name', lang),
