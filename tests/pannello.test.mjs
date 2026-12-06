@@ -41,6 +41,21 @@ const api = (path, { method = 'GET', token, body, headers = {} } = {}) =>
     body: body !== undefined ? JSON.stringify(body) : undefined
   }).then(async (r) => ({ status: r.status, body: await r.json().catch(() => null), headers: r.headers }));
 
+/* Il catalogo pubblico legge le tabelle precalcolate catalogo_*, che il
+   database aggiorna ogni minuto (pg_cron "catalogo-coda"): un prodotto
+   appena pubblicato entra nell'elenco del sito entro un minuto. Prezzi,
+   testi, marca e categoria invece si leggono subito. Qui si riprova
+   finché fn() restituisce qualcosa, al massimo `timeout` ms. */
+async function attendiCatalogo(fn, msg, timeout = 75_000) {
+  const fine = Date.now() + timeout;
+  for (;;) {
+    const v = await fn();
+    if (v) return v;
+    if (Date.now() > fine) assert.fail(`${msg} (atteso ${timeout / 1000} s)`);
+    await new Promise((r) => setTimeout(r, 1500));
+  }
+}
+
 async function makeUser(email, password, { adminRole } = {}) {
   const { data, error } = await service.auth.admin.createUser({ email, password, email_confirm: true });
   if (error) throw error;
@@ -166,8 +181,7 @@ test('admin: categoria, prodotto, varianti, immagine, pubblicazione e visibilit�
 
   const pub = await admin.from('products').update({ status: 'published' }).eq('id', prod.data.id);
   assert.ifError(pub.error);
-  const pp = (await testItems()).find((p) => p.id === prod.data.id);
-  assert.ok(pp, 'pubblicato → nel catalogo');
+  const pp = await attendiCatalogo(async () => (await testItems()).find((p) => p.id === prod.data.id), 'pubblicato → nel catalogo');
   // prezzo per il cliente: listino + 22% (marca non tra Aversus, Mille Miglia, WP Wheels)
   assert.deepEqual([pp.price.from, pp.price.to, pp.variants.length], [134.2, 158.6, 2]);
   assert.ok(!JSON.stringify(pp).includes('cost'), 'prezzo d\'acquisto mai esposto');
@@ -223,8 +237,7 @@ test('admin: traduzioni salvate dal pannello compaiono sul sito nella lingua giu
   created.products.push(prod.data.id);
 
   const list = async (lang, valuta) => (await api(`/api/catalogo?cat=lingue-${RUN}&lang=${lang}&valuta=${valuta}`)).body;
-  const de = await list('de', 'EUR');
-  const item = de.items.find((p) => p.id === prod.data.id);
+  const item = await attendiCatalogo(async () => (await list('de', 'EUR')).items.find((p) => p.id === prod.data.id), 'prodotto pubblicato nel catalogo');
   assert.equal(item?.name, `Testfelge ${RUN}`, 'nome tedesco nel catalogo');
   assert.equal(item.short, 'Deutsche Beschreibung');
   assert.equal(item.categoryName, `Sprachen ${RUN}`, 'nome categoria tedesco');

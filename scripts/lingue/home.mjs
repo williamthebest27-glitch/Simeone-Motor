@@ -267,7 +267,7 @@ export const TESTI = {
   'Chip tuning': { de: 'Chiptuning', fr: 'Reprogrammation moteur', en: 'Chip tuning' },
   'Impianto frenante': { de: 'Bremsanlage', fr: 'Système de freinage', en: 'Braking system' },
   'Assetto e sospensioni': { de: 'Fahrwerk und Federung', fr: 'Châssis et suspensions', en: 'Suspension and chassis' },
-  'Altro &mdash; non lo so': { de: 'Anderes &mdash; weiss nicht', fr: 'Autre &mdash; je ne sais pas', en: 'Other &mdash; not sure' },
+  'Altro': { de: 'Anderes', fr: 'Autre', en: 'Other' },
   'Messaggio': { de: 'Nachricht', fr: 'Message', en: 'Message' },
   'Modello, anno, misura se la conosci — e cosa ti serve.': {
     de: 'Modell, Baujahr, Grösse falls bekannt — und was Sie benötigen.',

@@ -282,6 +282,8 @@ function catalogoLive(sez){
     contatti = sub(contatti, '<option value="' + label + '">', '<option value="' + label + '" data-cat="' + cat + '">',
       'modulo contatti: voce "' + label + '" → reparto ' + cat);
   }
+  contatti = sub(contatti, '<option value="Altro">Altro &mdash; non lo so</option>', '<option value="Altro">Altro</option>',
+    'modulo contatti: "Altro — non lo so" → "Altro"');
 
   // dati reali dall'Impressum di imperial-performance.com: sede, email,
   // P.IVA. Telefono, WhatsApp e orari erano segnaposto (numero svizzero
