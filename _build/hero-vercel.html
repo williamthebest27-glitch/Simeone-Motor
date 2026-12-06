@@ -72,6 +72,46 @@
     background:linear-gradient(180deg, rgba(5,5,5,0) 0%, rgba(5,5,5,.78) 55%, var(--smh-ink) 100%);
   }
 
+  /* ---------- frecce della Porsche (solo foto desktop) ----------
+     Finite le entrate della hero, le frecce lampeggiano tre volte
+     (vedi script in fondo). Il livello ricalca la foto desktop: stessa
+     posizione e proporzioni (1774×887), così ogni luce sta in % sopra
+     la sua lampada; è dentro .smh-bg, quindi segue anche il parallax.
+     Sta sotto la sfumatura, come i fari: a sinistra si attenua con loro.
+     Su mobile (fino a 700 px) la foto è un'altra: niente frecce. */
+  .smh-turn{
+    position:absolute; right:-4vw; bottom:0; width:86vw; aspect-ratio:1774/887;
+    opacity:0; pointer-events:none;
+  }
+  .smh-turn > span{ position:absolute; left:var(--x); top:var(--y); transform:translate(-50%,-50%) rotate(var(--r, 0deg)); }
+  /* lampada: la barra LED diventa ambra */
+  .smh-turn__lamp{
+    width:var(--w); height:var(--h); border-radius:999px;
+    background:linear-gradient(90deg, #ff8a00 0%, #ffb648 22%, #ffe2a6 50%, #ffb648 78%, #ff8a00 100%);
+    box-shadow:0 0 2px 1px rgba(255,214,140,.95), 0 0 9px 2px rgba(255,150,20,.9), 0 0 26px 6px rgba(255,120,0,.5);
+  }
+  /* alone sulla carrozzeria intorno alla lampada */
+  .smh-turn__glow{
+    width:var(--s); aspect-ratio:2.4/1; border-radius:50%;
+    background:radial-gradient(closest-side, rgba(255,176,70,.62), rgba(255,128,0,.26) 42%, rgba(255,110,0,0) 100%);
+    mix-blend-mode:screen;
+  }
+  /* riflesso sul pavimento bagnato, a strisce come quelli dei fari */
+  .smh-turn > .smh-turn__refl{
+    width:var(--w); height:var(--h); transform:translate(-50%,0);
+    background:radial-gradient(50% 50% at 50% 36%, rgba(255,160,40,.95), rgba(255,120,0,.32) 52%, rgba(255,110,0,0) 100%);
+    -webkit-mask-image:repeating-linear-gradient(180deg, #000 0 3px, rgba(0,0,0,.35) 3px 6px);
+    mask-image:repeating-linear-gradient(180deg, #000 0 3px, rgba(0,0,0,.35) 3px 6px);
+    mix-blend-mode:screen;
+  }
+  /* un ciclo: accesa ~0,36 s, spenta ~0,34 s, come una freccia vera */
+  .smh-turn.is-on{ animation:smh-turn .74s linear 3; }
+  @keyframes smh-turn{
+    0%{ opacity:0; } 7%{ opacity:1; } 50%{ opacity:1; } 63%{ opacity:0; } 100%{ opacity:0; }
+  }
+  @media (max-width:1099px){ .smh-turn{ width:128vw; right:-20vw; } }
+  @media (max-width:700px){ .smh-turn{ display:none; } }
+
   /* ---------- barra superiore ---------- */
   .smh-top{
     position:relative; z-index:65; /* sopra il menu mobile: logo e pulsante di chiusura restano visibili */
@@ -338,6 +378,17 @@
            sizes="(max-width:1099px) 128vw, 86vw"
            width="1774" height="887" alt="" fetchpriority="high" decoding="async">
     </picture>
+    <span class="smh-turn">
+      <!-- coordinate in % della foto desktop: barre LED del paraurti e luce sul parafango -->
+      <span class="smh-turn__refl" style="--x:27.4%;--y:78.5%;--w:2.8%;--h:16%"></span>
+      <span class="smh-turn__refl" style="--x:50%;--y:78.5%;--w:4.8%;--h:17%"></span>
+      <span class="smh-turn__glow" style="--x:27.2%;--y:61.3%;--s:7%"></span>
+      <span class="smh-turn__glow" style="--x:49.9%;--y:61.4%;--s:11%"></span>
+      <span class="smh-turn__glow" style="--x:60%;--y:54.7%;--s:5.5%"></span>
+      <span class="smh-turn__lamp" style="--x:27.23%;--y:61.33%;--w:2.25%;--h:1.05%;--r:3deg"></span>
+      <span class="smh-turn__lamp" style="--x:49.94%;--y:61.39%;--w:5.64%;--h:1.05%;--r:-1.7deg"></span>
+      <span class="smh-turn__lamp" style="--x:60%;--y:54.74%;--w:2.37%;--h:.5%"></span>
+    </span>
     <span class="smh-bg__glow"></span>
     <span class="smh-bg__fade"></span>
   </div>
@@ -474,6 +525,23 @@
       if(input) setTimeout(function(){ input.focus({ preventScroll:true }); }, reduce ? 0 : 650);
     });
   });
+
+  /* frecce: quando l'ultima entrata della hero (lo sfondo, 2,2 s) è
+     finita, la Porsche lampeggia tre volte. Si aspetta la fine vera
+     dell'animazione, non un tempo fisso: con il preloader le entrate
+     restano in pausa finché non si alza il sipario. Solo foto desktop
+     (oltre 700 px); niente con "riduci movimento". */
+  var turn = hero.querySelector(".smh-turn"), turnImg = hero.querySelector(".smh-bg__img");
+  if(turn && turnImg && !reduce){
+    var turnDesk = window.matchMedia("(min-width:701px)");
+    var turnGo = function(e){
+      if(e.target !== turnImg || e.animationName !== "smh-bg") return;
+      turnImg.removeEventListener("animationend", turnGo);
+      if(turnDesk.matches) setTimeout(function(){ turn.classList.add("is-on"); }, 350);
+    };
+    turnImg.addEventListener("animationend", turnGo);
+    turn.addEventListener("animationend", function(e){ if(e.target === turn) turn.classList.remove("is-on"); });
+  }
 
   /* parallax: scorrendo, l'auto resta indietro (scende più lenta della
      pagina) e si avvicina appena, la sigla IP sta a metà, testo e punti
