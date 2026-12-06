@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNod
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, Package, FolderTree, Inbox, Users as UsersIcon, ExternalLink, Search, Menu as MenuIcon,
-  X, LogOut, UserRound, KeyRound, ChevronDown
+  X, LogOut, UserRound, KeyRound, ChevronDown, FileText, Wallet, Contact, CalendarDays, RotateCcw
 } from 'lucide-react';
 import { sb, imageUrl } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
@@ -43,6 +43,14 @@ export function AppShell({ children }: { children: ReactNode }) {
     { to: '/categorie', label: 'Categorie', icon: <FolderTree size={18} /> },
     { to: '/utenti', label: 'Utenti', icon: <UsersIcon size={18} /> }
   ];
+  // gestionale: fatture, incassi, anagrafica, resi e agenda
+  const amministrazione = [
+    { to: '/fatture', label: 'Fatture', icon: <FileText size={18} /> },
+    { to: '/pagamenti', label: 'Pagamenti', icon: <Wallet size={18} /> },
+    { to: '/clienti', label: 'Clienti', icon: <Contact size={18} /> },
+    { to: '/resi', label: 'Resi e garanzie', icon: <RotateCcw size={18} /> },
+    { to: '/calendario', label: 'Calendario', icon: <CalendarDays size={18} /> }
+  ];
 
   return (
     <div className={`shell${navOpen ? ' nav-open' : ''}`}>
@@ -60,6 +68,12 @@ export function AppShell({ children }: { children: ReactNode }) {
             <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => `side__link${isActive ? ' is-active' : ''}`}>
               {n.icon}<span>{n.label}</span>
               {!!n.badge && <b className="side__badge" aria-label={`${n.badge} nuove`}>{n.badge}</b>}
+            </NavLink>
+          ))}
+          <span className="side__label">Amministrazione</span>
+          {amministrazione.map((n) => (
+            <NavLink key={n.to} to={n.to} className={({ isActive }) => `side__link${isActive ? ' is-active' : ''}`}>
+              {n.icon}<span>{n.label}</span>
             </NavLink>
           ))}
           <span className="side__label">Sito</span>

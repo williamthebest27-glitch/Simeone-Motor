@@ -13,15 +13,26 @@ import { RequestList } from './pages/requests/RequestList';
 import { RequestDetail } from './pages/requests/RequestDetail';
 import { Users } from './pages/users/Users';
 import { NotFound } from './pages/NotFound';
+import { ClientList } from './pages/clients/ClientList';
+import { ClientDetail } from './pages/clients/ClientDetail';
+import { InvoiceList } from './pages/invoices/InvoiceList';
+import { InvoiceEditor } from './pages/invoices/InvoiceEditor';
+import { InvoicePrint } from './pages/invoices/InvoicePrint';
+import { PaymentList } from './pages/payments/PaymentList';
+import { Calendar } from './pages/calendar/Calendar';
+import { ReturnList } from './pages/returns/ReturnList';
+import { ReturnEditor } from './pages/returns/ReturnEditor';
+import './gestionale.css';
 
-function Protected() {
+/** `bare`: pagina protetta senza la cornice del pannello (stampa delle fatture). */
+function Protected({ bare = false }: { bare?: boolean }) {
   const { loading, session, notAuthorized, admin } = useAuth();
   const loc = useLocation();
   if (loading) return <PageLoader />;
   if (!session) return <Navigate to="/login" replace state={{ from: loc.pathname + loc.search }} />;
   if (notAuthorized) return <NotAuthorized />;
   if (!admin) return <PageLoader />;
-  return <AppShell><Outlet /></AppShell>;
+  return bare ? <Outlet /> : <AppShell><Outlet /></AppShell>;
 }
 
 function Providers() {
@@ -54,7 +65,23 @@ const router = createBrowserRouter([
           { path: 'richieste', element: <RequestList /> },
           { path: 'richieste/:id', element: <RequestDetail /> },
           { path: 'utenti', element: <Users /> },
+          { path: 'fatture', element: <InvoiceList /> },
+          { path: 'fatture/nuova', element: <InvoiceEditor /> },
+          { path: 'fatture/:id', element: <InvoiceEditor /> },
+          { path: 'pagamenti', element: <PaymentList /> },
+          { path: 'clienti', element: <ClientList /> },
+          { path: 'clienti/:id', element: <ClientDetail /> },
+          { path: 'resi', element: <ReturnList /> },
+          { path: 'resi/nuovo', element: <ReturnEditor /> },
+          { path: 'resi/:id', element: <ReturnEditor /> },
+          { path: 'calendario', element: <Calendar /> },
           { path: '*', element: <NotFound /> }
+        ]
+      },
+      {
+        element: <Protected bare />,
+        children: [
+          { path: 'fatture/:id/stampa', element: <InvoicePrint /> }
         ]
       }
     ]

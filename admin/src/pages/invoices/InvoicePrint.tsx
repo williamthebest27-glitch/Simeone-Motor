@@ -1,0 +1,174 @@
+import { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { ArrowLeft, Printer } from 'lucide-react';
+import { sb } from '../../lib/supabase';
+import { errorMessage } from '../../lib/errors';
+import {
+  addressLines, formatDay, formatMoney, formatRate, lineAmount,
+  type Invoice, type InvoiceOverview, type InvoiceSettings
+} from '../../lib/fatture';
+import { ErrorState, PageLoader } from '../../ui/kit';
+
+/**
+ * La fattura su un foglio A4, pronta per «Stampa» o «Salva come PDF»
+ * del browser. Fuori dalla cornice del pannello: sullo schermo un
+ * foglio bianco con la barra dei comandi, in stampa solo il foglio.
+ *
+ * L'emittente è la COPIA salvata nella fattura all'emissione; per
+ * una bozza (non valida come fattura) si usano i dati di oggi.
+ */
+export function InvoicePrint() {
+  const { id } = useParams();
+  const [inv, setInv] = useState<Invoice | null>(null);
+  const [ov, setOv] = useState<InvoiceOverview | null>(null);
+  const [current, setCurrent] = useState<InvoiceSettings>({});
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    Promise.all([
+      sb().from('invoices').select('*').eq('id', id).maybeSingle(),
+      sb().from('invoice_overview').select('*').eq('id', id).maybeSingle(),
+      sb().from('invoice_settings').select('data').maybeSingle()
+    ]).then(([i, o, s]) => {
+      if (!alive) return;
+      const err = i.error || o.error || s.error;
+      if (err) { setError(errorMessage(err)); return; }
+      if (!i.data) { setError('Fattura non trovata.'); return; }
+      setInv(i.data as Invoice);
+      setOv(o.data as InvoiceOverview);
+      setCurrent(((s.data as { data: InvoiceSettings } | null)?.data || {}) as InvoiceSettings);
+    });
+    return () => { alive = false; };
+  }, [id]);
+
+  useEffect(() => {
+    document.documentElement.classList.add('print-page');
+    return () => document.documentElement.classList.remove('print-page');
+  }, []);
+
+  useEffect(() => {
+    if (!inv) return;
+    const prev = document.title;
+    // il titolo diventa il nome proposto per il PDF
+    const who = (inv.customer?.name || '').replace(/[\\/:*?"<>|]+/g, ' ').trim();
+    document.title = `Fattura ${inv.number || 'bozza'}${who ? ` - ${who}` : ''}`;
+    return () => { document.title = prev; };
+  }, [inv]);
+
+  if (error) return <div className="content"><ErrorState error={error} /></div>;
+  if (!inv || !ov) return <PageLoader />;
+
+  const draft = inv.status === 'bozza';
+  const issuer: InvoiceSettings = draft ? current : inv.issuer || {};
+  const cur = inv.currency;
+  const groups = (inv.vat_breakdown || []).map((g) => ({ rate: Number(g.rate), net: Number(g.net), vat: Number(g.vat) }));
+  const noVat = Number(inv.vat_amount) === 0;
+  const paid = Number(ov.paid_amount);
+  const issuerAddr = addressLines({ address: issuer.indirizzo, postal_code: issuer.cap, city: issuer.citta, country: issuer.paese });
+  const customerAddr = addressLines(inv.customer || {});
+  const hasBank = !!(issuer.iban || issuer.banca);
+
+  return (
+    <div className="print-wrap">
+      <div className="print-bar">
+        <Link to={`/fatture/${inv.id}`} className="btn btn--ghost"><ArrowLeft size={15} />Torna alla fattura</Link>
+        <span className="spacer" />
+        <span className="muted small hide-sm">Nella finestra di stampa scegli «Salva come PDF» per avere il file.</span>
+        <button className="btn btn--primary" onClick={() => window.print()}><Printer size={15} />Stampa / Salva PDF</button>
+      </div>
+
+      <article className={`doc${inv.status === 'annullata' ? ' doc--void' : ''}`} aria-label="Anteprima di stampa della fattura">
+        {draft && <div className="doc__stamp">Bozza · non valida come fattura</div>}
+        {inv.status === 'annullata' && <div className="doc__stamp">Annullata</div>}
+
+        <header className="doc__head">
+          <div className="doc__issuer">
+            <img className="doc__logo" src="/img/logo-imperial-email.png" alt="" width={280} height={217} />
+            <div>
+              {issuer.ragione_sociale && <b className="doc__issuer-name">{issuer.ragione_sociale}</b>}
+              {issuerAddr.map((l) => <span key={l}>{l}</span>)}
+              {issuer.telefono && <span>Tel. {issuer.telefono}</span>}
+              {issuer.email && <span>{issuer.email}</span>}
+              {issuer.sito && <span>{issuer.sito}</span>}
+              {issuer.partita_iva && <span>P. IVA / UID {issuer.partita_iva}</span>}
+              {issuer.codice_fiscale && <span>C.F. {issuer.codice_fiscale}</span>}
+            </div>
+          </div>
+          <div className="doc__title">
+            <h1>Fattura</h1>
+            <dl>
+              <div><dt>Numero</dt><dd>{inv.number || '—'}</dd></div>
+              <div><dt>Data</dt><dd>{formatDay(inv.issue_date)}</dd></div>
+              {inv.due_date && <div><dt>Scadenza</dt><dd>{formatDay(inv.due_date)}</dd></div>}
+            </dl>
+          </div>
+        </header>
+
+        <section className="doc__to">
+          <span className="doc__label">Destinatario</span>
+          <b>{inv.customer?.name}</b>
+          {inv.customer?.contact_person && <span>c.a. {inv.customer.contact_person}</span>}
+          {customerAddr.map((l) => <span key={l}>{l}</span>)}
+          {inv.customer?.vat_number && <span>P. IVA / UID {inv.customer.vat_number}</span>}
+        </section>
+
+        <table className="doc__lines">
+          <thead>
+            <tr><th>Descrizione</th><th className="num">Q.tà</th><th className="num">Prezzo unit.</th><th className="num">IVA</th><th className="num">Importo {cur}</th></tr>
+          </thead>
+          <tbody>
+            {inv.lines.map((l, i) => (
+              <tr key={i}>
+                <td>{l.description}</td>
+                <td className="num">{Number(l.quantity).toLocaleString('de-CH', { maximumFractionDigits: 3 })}</td>
+                <td className="num">{formatMoney(l.unit_price, cur).replace(`${cur} `, '')}</td>
+                <td className="num">{formatRate(l.vat_rate)}</td>
+                <td className="num">{formatMoney(lineAmount(l), cur).replace(`${cur} `, '')}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+
+        <div className="doc__bottom">
+          <div className="doc__pay">
+            {hasBank && (
+              <>
+                <span className="doc__label">Pagamento con bonifico</span>
+                <dl>
+                  {issuer.intestatario || issuer.ragione_sociale ? <div><dt>Intestatario</dt><dd>{issuer.intestatario || issuer.ragione_sociale}</dd></div> : null}
+                  {issuer.iban && <div><dt>IBAN</dt><dd className="doc__mono">{issuer.iban}</dd></div>}
+                  {issuer.bic && <div><dt>BIC</dt><dd className="doc__mono">{issuer.bic}</dd></div>}
+                  {issuer.banca && <div><dt>Banca</dt><dd>{issuer.banca}</dd></div>}
+                  <div><dt>Causale</dt><dd>Fattura {inv.number || ''}</dd></div>
+                  {inv.due_date && <div><dt>Entro il</dt><dd>{formatDay(inv.due_date)}</dd></div>}
+                </dl>
+              </>
+            )}
+          </div>
+          <dl className="doc__totals">
+            <div><dt>Imponibile</dt><dd>{formatMoney(inv.net_amount, cur)}</dd></div>
+            {groups.filter((g) => g.rate > 0).map((g) => (
+              <div key={g.rate}><dt>IVA {formatRate(g.rate)} su {formatMoney(g.net, cur)}</dt><dd>{formatMoney(g.vat, cur)}</dd></div>
+            ))}
+            {noVat && <div><dt>IVA</dt><dd>{formatMoney(0, cur)}</dd></div>}
+            <div className="doc__grand"><dt>Totale</dt><dd>{formatMoney(inv.total_amount, cur)}</dd></div>
+            {inv.status === 'emessa' && paid > 0 && <>
+              <div><dt>Già pagato</dt><dd>{formatMoney(paid, cur)}</dd></div>
+              <div className="doc__grand doc__grand--due"><dt>Da pagare</dt><dd>{formatMoney(ov.balance, cur)}</dd></div>
+            </>}
+            {inv.status === 'pagata' && <div className="doc__paid"><dt>Pagata il {formatDay(inv.paid_at)}</dt><dd /></div>}
+          </dl>
+        </div>
+
+        {noVat && issuer.nota_iva && <p className="doc__note">{issuer.nota_iva}</p>}
+        {inv.notes && <section className="doc__notes"><span className="doc__label">Note</span><p>{inv.notes}</p></section>}
+
+        <footer className="doc__foot">
+          {[issuer.ragione_sociale, issuer.partita_iva && `P. IVA / UID ${issuer.partita_iva}`, issuer.email, issuer.sito].filter(Boolean).join(' · ')}
+          {issuer.note_piede && <span className="block">{issuer.note_piede}</span>}
+        </footer>
+      </article>
+    </div>
+  );
+}

@@ -1,0 +1,37 @@
+import type { ReactNode } from 'react';
+import { ShieldCheck, ShieldQuestionMark, ShieldX } from 'lucide-react';
+import { formatDay, INVOICE_STATUS, type DisplayStatus } from '../lib/fatture';
+import { RETURN_STATUS, type ReturnStatus } from '../lib/resi';
+
+/** Stato della fattura; «in parte» quando è emessa con un pagamento parziale. */
+export function InvoiceBadge({ status, partial }: { status: DisplayStatus; partial?: boolean }) {
+  const label = partial && (status === 'emessa' || status === 'scaduta')
+    ? `${INVOICE_STATUS[status]} · pagata in parte`
+    : INVOICE_STATUS[status];
+  return <span className={`pill pill--inv-${status}${partial ? ' pill--inv-partial' : ''}`}><i />{label}</span>;
+}
+
+/** Riquadro numerico in cima alle pagine del gestionale. */
+export function StatTile({ icon, label, value, hint, accent }: { icon: ReactNode; label: string; value: ReactNode; hint?: ReactNode; accent?: boolean }) {
+  return (
+    <div className={`kpi kpi--static${accent ? ' kpi--accent' : ''}`}>
+      <span className="kpi__ico" aria-hidden="true">{icon}</span>
+      <span className="kpi__label">{label}</span>
+      <span className="kpi__value kpi__value--money">{value}</span>
+      {hint && <small className="kpi__hint">{hint}</small>}
+    </div>
+  );
+}
+
+/** Stato di una pratica di reso o garanzia. */
+export function ReturnBadge({ status }: { status: ReturnStatus }) {
+  return <span className={`pill pill--rma-${status}`}><i />{RETURN_STATUS[status]}</span>;
+}
+
+/** Richiesta arrivata entro la garanzia, oppure no (calcolato dalla vista). */
+export function WarrantyBadge({ status, until }: { status: 'in' | 'out' | null; until: string | null }) {
+  if (!status) return <span className="warranty warranty--unknown"><ShieldQuestionMark size={14} />Garanzia da verificare</span>;
+  return status === 'in'
+    ? <span className="warranty warranty--in" title={`Scade il ${formatDay(until)}`}><ShieldCheck size={14} />In garanzia fino al {formatDay(until)}</span>
+    : <span className="warranty warranty--out" title={`Scaduta il ${formatDay(until)}`}><ShieldX size={14} />Fuori garanzia dal {formatDay(until)}</span>;
+}
