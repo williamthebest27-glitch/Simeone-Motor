@@ -20,6 +20,39 @@
     });
   });
 
+  /* zoom al passaggio del mouse: la foto si ingrandisce intorno al
+     puntatore e lo segue, come una lente (solo con mouse). Il centro si
+     calcola sulla misura della foto senza trasformazioni (offset*), al
+     massimo una volta per frame. L'ingrandimento porta la foto circa
+     alla sua risoluzione vera (tra 1,8× e 3×): oltre si vedrebbero solo
+     pixel. */
+  var zoomBox = main && main.parentNode;
+  if (zoomBox && window.matchMedia("(hover:hover) and (pointer:fine)").matches) {
+    var zX = 0, zY = 0, zRaf = 0;
+    var zPaint = function () {
+      zRaf = 0;
+      var w = main.offsetWidth, h = main.offsetHeight;
+      if (!w || !h) return;
+      var r = zoomBox.getBoundingClientRect(),
+          fx = (zX - r.left - zoomBox.clientLeft - main.offsetLeft) / w,
+          fy = (zY - r.top - zoomBox.clientTop - main.offsetTop) / h;
+      main.style.transformOrigin = (Math.max(0, Math.min(1, fx)) * 100).toFixed(1) + "% " + (Math.max(0, Math.min(1, fy)) * 100).toFixed(1) + "%";
+      if (!zoomBox.classList.contains("is-zoom")) {
+        var nw = main.naturalWidth, nh = main.naturalHeight;
+        if (nw && nh) main.style.setProperty("--zs", Math.max(1.8, Math.min(3, nw / Math.min(w, h * nw / nh))).toFixed(2));
+        zoomBox.classList.add("is-zoom");
+      }
+    };
+    zoomBox.addEventListener("mousemove", function (e) {
+      zX = e.clientX; zY = e.clientY;
+      if (!zRaf) zRaf = requestAnimationFrame(zPaint);
+    }, { passive: true });
+    zoomBox.addEventListener("mouseleave", function () {
+      if (zRaf) { cancelAnimationFrame(zRaf); zRaf = 0; }
+      zoomBox.classList.remove("is-zoom");
+    });
+  }
+
   /* ---------- filtro misure (chip sui campi filtrabili) ---------- */
   var table = document.querySelector("[data-variants]");
   var filterBox = document.querySelector("[data-vfilter]");

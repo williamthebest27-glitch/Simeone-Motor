@@ -60,6 +60,16 @@ img{ max-width:100%; display:block; }
   background:radial-gradient(120% 120% at 30% 12%, #2a1414, #0a0b0d); display:grid; place-items:center; padding:6%;
 }
 .sm-gallery__main img{ width:100%; height:100%; object-fit:contain; filter:drop-shadow(0 30px 40px rgba(0,0,0,.55)); }
+/* zoom della foto al passaggio del mouse (vedi prodotto.js): solo con
+   mouse; la foto si ingrandisce intorno al puntatore e lo segue */
+@media (hover:hover) and (pointer:fine){
+  .sm-gallery__main{ position:relative; }
+  .sm-gallery__main img{ cursor:zoom-in; transition:transform .35s cubic-bezier(.2,.7,.2,1); }
+  .sm-gallery__main.is-zoom img{ transform:scale(var(--zs, 2)); }
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:reduce){
+  .sm-gallery__main img{ transition:none; }
+}
 .sm-gallery--empty{ aspect-ratio:1/1; border-radius:24px; border:1px dashed var(--sm-line); display:grid; place-items:center; color:var(--sm-mute); }
 .sm-gallery__thumbs{ display:flex; gap:10px; margin-top:12px; overflow-x:auto; }
 .sm-thumb{ flex:none; width:72px; height:72px; padding:6px; border-radius:14px; border:1px solid var(--sm-line); background:var(--sm-panel); cursor:pointer; }

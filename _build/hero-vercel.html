@@ -112,6 +112,47 @@
   @media (max-width:1099px){ .smh-turn{ width:128vw; right:-20vw; } }
   @media (max-width:700px){ .smh-turn{ display:none; } }
 
+  /* ---------- fari della Porsche: lampeggio da abbaglianti ----------
+     A ogni lampeggio delle frecce i fari anteriori fanno un colpo di
+     abbaglianti: stesso ritmo (stessa animazione, accesa nello stesso
+     istante dallo script), poi tornano come in foto. Il livello ricalca
+     la foto desktop come quello delle frecce e si fonde in "screen":
+     schiarisce come una luce vera, senza coprire i dettagli della lente.
+     Lente, anello e proiettore stanno dentro il bordo cromato del faro;
+     solo l'alone e il riflesso orizzontale ne escono, come un abbagliante. */
+  .smh-head{
+    position:absolute; right:-4vw; bottom:0; width:86vw; aspect-ratio:1774/887;
+    opacity:0; pointer-events:none; mix-blend-mode:screen;
+  }
+  .smh-head > span{
+    position:absolute; left:var(--x); top:var(--y); width:var(--w); aspect-ratio:var(--a, 1); border-radius:50%;
+    transform:translate(-50%,-50%) rotate(var(--r, 0deg));
+  }
+  /* alone ampio intorno al faro */
+  .smh-head__bloom{
+    background:radial-gradient(closest-side, rgba(226,240,255,.7), rgba(170,206,255,.32) 38%, rgba(150,192,255,.1) 70%, rgba(150,192,255,0) 100%);
+  }
+  /* riflesso orizzontale sottile, quello che si vede negli abbaglianti */
+  .smh-head__flare{
+    background:radial-gradient(closest-side, rgba(240,247,255,.85), rgba(190,218,255,.35) 30%, rgba(170,206,255,0) 100%);
+  }
+  /* lente: luce fredda che riempie il faro fino all'anello */
+  .smh-head__lens{
+    background:radial-gradient(closest-side, rgba(240,248,255,.95), rgba(185,214,255,.6) 40%, rgba(140,186,255,.25) 75%, rgba(140,186,255,0) 100%);
+  }
+  /* anello LED del faro, più acceso */
+  .smh-head__ring{
+    border:1.5px solid rgba(232,244,255,.9);
+    box-shadow:0 0 5px rgba(205,228,255,.8), inset 0 0 8px 1px rgba(200,226,255,.6);
+  }
+  /* proiettore al centro: il punto più bianco */
+  .smh-head__core{
+    background:radial-gradient(closest-side, #fff 0%, rgba(236,245,255,.95) 35%, rgba(175,210,255,0) 100%);
+  }
+  .smh-head.is-on{ animation:smh-turn .74s linear 3; }
+  @media (max-width:1099px){ .smh-head{ width:128vw; right:-20vw; } }
+  @media (max-width:700px){ .smh-head{ display:none; } }
+
   /* ---------- barra superiore ---------- */
   .smh-top{
     position:relative; z-index:65; /* sopra il menu mobile: logo e pulsante di chiusura restano visibili */
@@ -389,6 +430,19 @@
       <span class="smh-turn__lamp" style="--x:49.94%;--y:61.39%;--w:5.64%;--h:1.05%;--r:-1.7deg"></span>
       <span class="smh-turn__lamp" style="--x:60%;--y:54.74%;--w:2.37%;--h:.5%"></span>
     </span>
+    <span class="smh-head">
+      <!-- coordinate in % della foto desktop: faro sinistro e faro destro (ellissi dentro il bordo cromato) -->
+      <span class="smh-head__bloom" style="--x:31.26%;--y:50.51%;--w:15%;--a:1.5"></span>
+      <span class="smh-head__bloom" style="--x:54.23%;--y:49.72%;--w:16.5%;--a:1.5"></span>
+      <span class="smh-head__flare" style="--x:31.26%;--y:50.51%;--w:21%;--a:16"></span>
+      <span class="smh-head__flare" style="--x:54.23%;--y:49.72%;--w:23%;--a:16"></span>
+      <span class="smh-head__lens" style="--x:31.26%;--y:50.51%;--w:5.9%;--a:2;--r:-37deg"></span>
+      <span class="smh-head__lens" style="--x:54.23%;--y:49.72%;--w:6.5%;--a:1.855;--r:-31deg"></span>
+      <span class="smh-head__ring" style="--x:31.26%;--y:50.51%;--w:6.54%;--a:2;--r:-37deg"></span>
+      <span class="smh-head__ring" style="--x:54.23%;--y:49.72%;--w:7.22%;--a:1.855;--r:-31deg"></span>
+      <span class="smh-head__core" style="--x:31.28%;--y:50.51%;--w:1.7%"></span>
+      <span class="smh-head__core" style="--x:54.17%;--y:49.61%;--w:1.9%"></span>
+    </span>
     <span class="smh-bg__glow"></span>
     <span class="smh-bg__fade"></span>
   </div>
@@ -526,21 +580,27 @@
     });
   });
 
-  /* frecce: quando l'ultima entrata della hero (lo sfondo, 2,2 s) è
-     finita, la Porsche lampeggia tre volte. Si aspetta la fine vera
-     dell'animazione, non un tempo fisso: con il preloader le entrate
-     restano in pausa finché non si alza il sipario. Solo foto desktop
-     (oltre 700 px); niente con "riduci movimento". */
-  var turn = hero.querySelector(".smh-turn"), turnImg = hero.querySelector(".smh-bg__img");
+  /* frecce e fari: quando l'ultima entrata della hero (lo sfondo, 2,2 s)
+     è finita, la Porsche lampeggia tre volte, frecce e abbaglianti
+     insieme (le due classi si aggiungono nello stesso istante). Si
+     aspetta la fine vera dell'animazione, non un tempo fisso: con il
+     preloader le entrate restano in pausa finché non si alza il sipario.
+     Solo foto desktop (oltre 700 px); niente con "riduci movimento". */
+  var turn = hero.querySelector(".smh-turn"), head = hero.querySelector(".smh-head"),
+      turnImg = hero.querySelector(".smh-bg__img");
   if(turn && turnImg && !reduce){
     var turnDesk = window.matchMedia("(min-width:701px)");
     var turnGo = function(e){
       if(e.target !== turnImg || e.animationName !== "smh-bg") return;
       turnImg.removeEventListener("animationend", turnGo);
-      if(turnDesk.matches) setTimeout(function(){ turn.classList.add("is-on"); }, 350);
+      if(turnDesk.matches) setTimeout(function(){
+        turn.classList.add("is-on");
+        if(head) head.classList.add("is-on");
+      }, 350);
     };
     turnImg.addEventListener("animationend", turnGo);
     turn.addEventListener("animationend", function(e){ if(e.target === turn) turn.classList.remove("is-on"); });
+    if(head) head.addEventListener("animationend", function(e){ if(e.target === head) head.classList.remove("is-on"); });
   }
 
   /* parallax: scorrendo, l'auto resta indietro (scende più lenta della
