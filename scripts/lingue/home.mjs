@@ -52,21 +52,20 @@ export const TESTI = {
   'Menu': { de: 'Menü', fr: 'Menu', en: 'Menu' },
 
   // ---------- hero ----------
-  'Concessionaria &amp; Ricambi': { de: 'Autohandel &amp; Ersatzteile', fr: 'Concession &amp; pièces détachées', en: 'Dealership &amp; Parts' },
+  'Ricambi, Cerchi &amp; Assetti': { de: 'Teile, Felgen &amp; Fahrwerke', fr: 'Pièces, jantes &amp; suspensions', en: 'Parts, Wheels &amp; Suspension' },
   'La tua auto': { de: 'Ihr Auto', fr: 'Votre voiture', en: 'Your car' },
   'merita il': { de: 'verdient das', fr: 'mérite le', en: 'deserves the' },
   'massimo.': { de: 'Beste.', fr: 'meilleur.', en: 'best.' },
-  'Scopri il nostro catalogo di veicoli, ricambi e componenti selezionati. Qualità, affidabilità e assistenza su misura per ogni esigenza.': {
-    de: 'Entdecken Sie unseren Katalog mit ausgewählten Fahrzeugen, Ersatzteilen und Komponenten. Qualität, Zuverlässigkeit und massgeschneiderte Betreuung für jeden Bedarf.',
-    fr: 'Découvrez notre catalogue de véhicules, de pièces et de composants sélectionnés. Qualité, fiabilité et assistance sur mesure pour chaque besoin.',
-    en: 'Discover our catalogue of selected vehicles, parts and components. Quality, reliability and tailored support for every need.'
+  'Scopri il nostro catalogo di ricambi, cerchi in lega e assetti sportivi selezionati. Qualità, affidabilità e assistenza su misura per ogni esigenza.': {
+    de: 'Entdecken Sie unseren Katalog mit ausgewählten Ersatzteilen, Leichtmetallfelgen und Sportfahrwerken. Qualität, Zuverlässigkeit und massgeschneiderte Betreuung für jeden Bedarf.',
+    fr: 'Découvrez notre catalogue de pièces, de jantes en alliage et de suspensions sport sélectionnées. Qualité, fiabilité et assistance sur mesure pour chaque besoin.',
+    en: 'Discover our catalogue of selected parts, alloy wheels and sports suspension. Quality, reliability and tailored support for every need.'
   },
   'Esplora il catalogo': { de: 'Katalog entdecken', fr: 'Explorer le catalogue', en: 'Explore the catalogue' },
   'Contattaci': { de: 'Kontaktieren Sie uns', fr: 'Contactez-nous', en: 'Contact us' },
   'Punti di forza': { de: 'Unsere Stärken', fr: 'Nos points forts', en: 'Our strengths' },
-  // "Veicoli<br>Selezionati", "Ricambi<br>Originali", "Assistenza<br>Dedicata"
-  'Veicoli': { de: 'Ausgewählte', fr: 'Véhicules', en: 'Selected' },
-  'Selezionati': { de: 'Fahrzeuge', fr: 'sélectionnés', en: 'Vehicles' },
+  // "Cerchi<br>&amp; Assetti" ("Cerchi" è già più sotto, nel catalogo), "Ricambi<br>Originali", "Assistenza<br>Dedicata"
+  '&amp; Assetti': { de: '&amp; Fahrwerke', fr: '&amp; suspensions', en: '&amp; Suspension' },
   'Ricambi': { de: 'Original-', fr: 'Pièces', en: 'Genuine' },
   'Originali': { de: 'Ersatzteile', fr: 'd’origine', en: 'Parts' },
   'Assistenza': { de: 'Persönliche', fr: 'Assistance', en: 'Dedicated' },
