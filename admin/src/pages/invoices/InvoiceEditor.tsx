@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useBlocker, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
-  ArrowLeft, Ban, CircleAlert, Copy, Lock, Pencil, Plus, Printer, RotateCcw, Save, Send, Trash2, UserPlus, Wallet
+  ArrowLeft, Ban, CircleAlert, Copy, Lock, Pencil, Plus, Printer, QrCode, RotateCcw, Save, Send, Trash2, UserPlus, Wallet
 } from 'lucide-react';
 import { sb } from '../../lib/supabase';
 import { useAuth } from '../../lib/auth';
@@ -11,6 +11,7 @@ import {
   formatMoney, formatRate, lineAmount, lineToDraft, PAYMENT_METHOD, todayIso,
   type Client, type Currency, type Invoice, type InvoiceCustomer, type InvoiceOverview, type InvoiceSettings, type LineDraft, type Payment
 } from '../../lib/fatture';
+import { isSwissCustomer, qrBillPossible } from '../../lib/qrfattura';
 import { ErrorState, Field, PageLoader, Spinner } from '../../ui/kit';
 import { useConfirm } from '../../ui/dialog';
 import { useToast } from '../../ui/toast';
@@ -234,6 +235,9 @@ export function InvoiceEditor() {
     net: Number(invoice!.net_amount), vat: Number(invoice!.vat_amount), total: Number(invoice!.total_amount),
     groups: (invoice!.vat_breakdown || []).map((g) => ({ rate: Number(g.rate), net: Number(g.net), vat: Number(g.vat) }))
   };
+  // QR-fattura: solo per clienti in Svizzera; i dati del conto sono quelli copiati all'emissione
+  const swiss = isSwissCustomer(customer);
+  const qrCheck = swiss ? qrBillPossible(invoice && invoice.status !== 'bozza' ? invoice.issuer || {} : settings) : null;
   const title = isNew ? (params.get('da') ? 'Nuova fattura (copia)' : 'Nuova fattura') : invoice!.number ? `Fattura ${invoice!.number}` : 'Bozza di fattura';
 
   return (
@@ -398,6 +402,14 @@ export function InvoiceEditor() {
                   {CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}
                 </select>
               </Field>
+              {customer && (
+                <div className="qr-status">
+                  <QrCode size={16} aria-hidden="true" />
+                  {!swiss ? <small className="muted">QR-fattura: no, solo per clienti in Svizzera{customer.country ? ` (paese del cliente: ${customer.country})` : ' (paese del cliente non indicato)'}.</small>
+                    : qrCheck?.ok ? <small><b>QR-fattura svizzera</b> in fondo alla stampa{status === 'bozza' || isNew ? ', quando la fattura è emessa' : ''}.</small>
+                    : <small className="text-danger">{qrCheck?.reason}{(isNew || status === 'bozza') && <> <button className="linklike strong" onClick={() => setBillingOpen(true)}>Completa i dati</button></>}</small>}
+                </div>
+              )}
             </div>
           </section>
 

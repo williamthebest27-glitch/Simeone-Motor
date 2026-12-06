@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Printer } from 'lucide-react';
 import { sb } from '../../lib/supabase';
@@ -7,7 +7,9 @@ import {
   addressLines, formatDay, formatMoney, formatRate, lineAmount,
   type Invoice, type InvoiceOverview, type InvoiceSettings
 } from '../../lib/fatture';
+import { buildQrBill, isSwissCustomer } from '../../lib/qrfattura';
 import { ErrorState, PageLoader } from '../../ui/kit';
+import { QrBillSlip } from './QrBillSlip';
 
 /**
  * La fattura su un foglio A4, pronta per «Stampa» o «Salva come PDF»
@@ -16,6 +18,11 @@ import { ErrorState, PageLoader } from '../../ui/kit';
  *
  * L'emittente è la COPIA salvata nella fattura all'emissione; per
  * una bozza (non valida come fattura) si usano i dati di oggi.
+ *
+ * Fatture a clienti in Svizzera, emesse e non ancora saldate: in
+ * fondo c'è la QR-fattura per il bonifico. Se la fattura lascia
+ * libero lo spazio (105 mm) sta sullo stesso foglio, altrimenti su
+ * un foglio a parte.
  */
 export function InvoicePrint() {
   const { id } = useParams();
@@ -23,6 +30,9 @@ export function InvoicePrint() {
   const [ov, setOv] = useState<InvoiceOverview | null>(null);
   const [current, setCurrent] = useState<InvoiceSettings>({});
   const [error, setError] = useState<string | null>(null);
+  const [withQr, setWithQr] = useState(true);
+  const [fits, setFits] = useState(true);
+  const docRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     let alive = true;
@@ -56,6 +66,28 @@ export function InvoicePrint() {
     return () => { document.title = prev; };
   }, [inv]);
 
+  // QR-fattura: solo clienti in Svizzera, fattura emessa con un saldo da pagare
+  const swiss = !!inv && isSwissCustomer(inv.customer);
+  const qrState = useMemo(() => {
+    if (!inv || !ov || !swiss) return null;
+    if (inv.status === 'bozza') return { ok: false as const, reason: 'La QR-fattura compare quando la fattura è emessa: serve il numero.' };
+    if (inv.status !== 'emessa' || Number(ov.balance) <= 0) return null;
+    return buildQrBill({ number: inv.number || '', amount: Number(ov.balance), currency: inv.currency, issuer: inv.issuer || {}, customer: inv.customer || {} });
+  }, [inv, ov, swiss]);
+  const qr = withQr && qrState?.ok ? qrState.qr : null;
+
+  // la sezione pagamento sta sul primo foglio solo se la fattura lascia libero
+  // lo spazio: col foglio alto 297 mm, il contenuto che deborda va misurato
+  useLayoutEffect(() => {
+    if (!qr || !fits) return;
+    const measure = () => {
+      const el = docRef.current;
+      if (el && el.scrollHeight > el.clientHeight + 1) setFits(false);
+    };
+    measure();
+    void document.fonts?.ready.then(measure);
+  }, [qr, fits]);
+
   if (error) return <div className="content"><ErrorState error={error} /></div>;
   if (!inv || !ov) return <PageLoader />;
 
@@ -74,11 +106,13 @@ export function InvoicePrint() {
       <div className="print-bar">
         <Link to={`/fatture/${inv.id}`} className="btn btn--ghost"><ArrowLeft size={15} />Torna alla fattura</Link>
         <span className="spacer" />
-        <span className="muted small hide-sm">Nella finestra di stampa scegli «Salva come PDF» per avere il file.</span>
+        {qrState?.ok && <label className="check-inline"><input type="checkbox" checked={withQr} onChange={(e) => setWithQr(e.target.checked)} />QR-fattura svizzera</label>}
+        {qrState && !qrState.ok && <span className="print-bar__note">{qrState.reason}</span>}
+        <span className="muted small hide-md">Nella finestra di stampa scegli «Salva come PDF» per avere il file.</span>
         <button className="btn btn--primary" onClick={() => window.print()}><Printer size={15} />Stampa / Salva PDF</button>
       </div>
 
-      <article className={`doc${inv.status === 'annullata' ? ' doc--void' : ''}`} aria-label="Anteprima di stampa della fattura">
+      <article ref={docRef} className={`doc${inv.status === 'annullata' ? ' doc--void' : ''}${qr && fits ? ' has-qr fits' : ''}`} aria-label="Anteprima di stampa della fattura">
         {draft && <div className="doc__stamp">Bozza · non valida come fattura</div>}
         {inv.status === 'annullata' && <div className="doc__stamp">Annullata</div>}
 
@@ -132,7 +166,17 @@ export function InvoicePrint() {
 
         <div className="doc__bottom">
           <div className="doc__pay">
-            {hasBank && (
+            {qr ? (
+              <>
+                <span className="doc__label">Pagamento con la QR-fattura</span>
+                <dl>
+                  <div><dt>Intestatario</dt><dd>{qr.creditor.name}</dd></div>
+                  <div><dt>IBAN</dt><dd className="doc__mono">{qr.ibanPrinted}</dd></div>
+                  {qr.refPrinted && <div><dt>Riferimento</dt><dd className="doc__mono">{qr.refPrinted}</dd></div>}
+                  {inv.due_date && <div><dt>Entro il</dt><dd>{formatDay(inv.due_date)}</dd></div>}
+                </dl>
+              </>
+            ) : hasBank && (
               <>
                 <span className="doc__label">Pagamento con bonifico</span>
                 <dl>
@@ -168,7 +212,13 @@ export function InvoicePrint() {
           {[issuer.ragione_sociale, issuer.partita_iva && `P. IVA / UID ${issuer.partita_iva}`, issuer.email, issuer.sito].filter(Boolean).join(' · ')}
           {issuer.note_piede && <span className="block">{issuer.note_piede}</span>}
         </footer>
+        {qr && fits && <QrBillSlip qr={qr} />}
       </article>
+      {qr && !fits && (
+        <article className="doc doc--slip" aria-label="Sezione pagamento">
+          <QrBillSlip qr={qr} />
+        </article>
+      )}
     </div>
   );
 }

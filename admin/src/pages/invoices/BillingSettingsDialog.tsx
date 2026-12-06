@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Lock } from 'lucide-react';
+import { CircleCheck, Lock, QrCode } from 'lucide-react';
 import { sb } from '../../lib/supabase';
 import { useAuth } from '../../lib/auth';
 import { errorMessage } from '../../lib/errors';
 import { CURRENCIES, DEFAULT_DUE_DAYS, DEFAULT_VAT, parseScaled, type Currency, type InvoiceSettings } from '../../lib/fatture';
+import { normalizeIban, qrBillPossible, swissIbanValid } from '../../lib/qrfattura';
 import { Field, Spinner } from '../../ui/kit';
 import { Modal } from '../../ui/dialog';
 import { useToast } from '../../ui/toast';
@@ -17,7 +18,7 @@ type TextKey = Exclude<keyof InvoiceSettings, 'valuta' | 'iva_predefinita' | 'sc
 type Form = Record<TextKey, string> & { valuta: Currency; iva_predefinita: string; scadenza_giorni: string };
 
 const TEXT_KEYS: TextKey[] = ['ragione_sociale', 'indirizzo', 'cap', 'citta', 'paese', 'email', 'telefono', 'sito', 'partita_iva',
-  'codice_fiscale', 'iban', 'bic', 'banca', 'intestatario', 'prefisso', 'nota_iva', 'note_piede'];
+  'codice_fiscale', 'iban', 'iban_qr', 'bic', 'banca', 'intestatario', 'prefisso', 'nota_iva', 'note_piede'];
 
 function toForm(s: InvoiceSettings): Form {
   const f = Object.fromEntries(TEXT_KEYS.map((k) => [k, String(s[k] ?? '')])) as Record<TextKey, string>;
@@ -62,14 +63,21 @@ export function BillingSettingsDialog({ open, onClose, onSaved }: { open: boolea
   const days = f?.scadenza_giorni.trim() ? Number(f.scadenza_giorni) : null;
   const daysErr = days !== null && (!Number.isInteger(days) || days < 0 || days > 365) ? 'Da 0 a 365 giorni.' : null;
   const prefErr = f && !/^[A-Za-z0-9/_-]{0,10}$/.test(f.prefisso.trim()) ? 'Massimo 10 caratteri fra lettere, numeri, «-», «/» e «_».' : null;
+  const qrIbanErr = f?.iban_qr.trim() && !swissIbanValid(f.iban_qr) ? 'Serve un IBAN svizzero o del Liechtenstein (CH… / LI…) con le cifre giuste.' : null;
+  // stessa regola della stampa: con questi dati la QR-fattura si può fare?
+  const qrCheck = f ? qrBillPossible({
+    iban: f.iban, iban_qr: f.iban_qr, intestatario: f.intestatario, ragione_sociale: f.ragione_sociale,
+    indirizzo: f.indirizzo, cap: f.cap, citta: f.citta, paese: f.paese
+  }) : null;
 
   async function save() {
-    if (!f || vatErr || daysErr || prefErr) return;
+    if (!f || vatErr || daysErr || prefErr || qrIbanErr) return;
     setBusy(true);
     setError(null);
     const data: InvoiceSettings = {};
     for (const k of TEXT_KEYS) { const v = f[k].trim(); if (v) data[k] = v; }
     if (data.iban) data.iban = data.iban.replace(/\s+/g, '').toUpperCase().replace(/(.{4})/g, '$1 ').trim();
+    if (data.iban_qr) data.iban_qr = normalizeIban(data.iban_qr).replace(/(.{4})/g, '$1 ').trim();
     data.valuta = f.valuta;
     if (vat !== null) data.iva_predefinita = Number(vat) / 100;
     if (days !== null) data.scadenza_giorni = days;
@@ -93,7 +101,7 @@ export function BillingSettingsDialog({ open, onClose, onSaved }: { open: boolea
       description="Intestazione, coordinate bancarie e numerazione. Ogni fattura emessa ne conserva una copia: cambiarli non tocca le fatture già emesse."
       footer={<>
         <button className="btn btn--ghost" onClick={onClose} disabled={busy}>{ro ? 'Chiudi' : 'Annulla'}</button>
-        {!ro && <button className="btn btn--primary" onClick={save} disabled={busy || !f || !!vatErr || !!daysErr || !!prefErr}>{busy && <Spinner size={15} />}Salva</button>}
+        {!ro && <button className="btn btn--primary" onClick={save} disabled={busy || !f || !!vatErr || !!daysErr || !!prefErr || !!qrIbanErr}>{busy && <Spinner size={15} />}Salva</button>}
       </>}>
       {!f ? (error ? <p className="form-error" role="alert">{error}</p> : <div className="page-loader"><Spinner /></div>) : (
         <div className="stack">
@@ -123,6 +131,15 @@ export function BillingSettingsDialog({ open, onClose, onSaved }: { open: boolea
             {input('banca', 'Banca', { max: 120 })}
             {input('intestatario', 'Intestatario del conto', { hint: 'Se diverso dalla ragione sociale.' })}
           </div>
+
+          <div className="divider-label">QR-fattura per i clienti in Svizzera</div>
+          {input('iban_qr', 'IBAN svizzero per la QR-fattura', {
+            mono: true, max: 42, error: qrIbanErr, placeholder: 'CH.. .... .... .... .... .',
+            hint: "Conto svizzero (CH) o del Liechtenstein (LI) su cui i clienti in Svizzera pagano con la QR-fattura. Vuoto: si usa l'IBAN qui sopra, se è svizzero. Con un QR-IBAN il riferimento è quello QR a 27 cifre."
+          })}
+          {qrCheck && (qrCheck.ok
+            ? <p className="notice notice--ok" style={{ margin: 0 }}><CircleCheck size={16} /><span>Le fatture emesse per clienti con paese «Svizzera» avranno in fondo la QR-fattura per il bonifico. Le altre no.</span></p>
+            : <p className="notice" style={{ margin: 0 }}><QrCode size={16} /><span>{qrCheck.reason} Le fatture per la Svizzera usciranno senza QR-fattura.</span></p>)}
 
           <div className="divider-label">Numerazione e valori proposti</div>
           <div className="grid-3-tight">

@@ -15,7 +15,7 @@
     "typecheck": "tsc -p admin/tsconfig.json --noEmit",
     "import:felgen": "node --env-file=.env.local scripts/import-felgen.mjs",
     "admin:crea": "node --env-file=.env.local scripts/crea-admin.mjs",
-    "test": "node --env-file=.env.local --test --test-concurrency=1 tests/pannello.test.mjs tests/gestionale.test.mjs",
+    "test": "node --env-file=.env.local --test --test-concurrency=1 tests/pannello.test.mjs tests/gestionale.test.mjs tests/qrfattura.test.mjs",
     "import:listini": "node --env-file=.env.local scripts/import-listini.mjs"
   },
   "dependencies": {
@@ -27,6 +27,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "lucide-react": "^1.86.0",
+    "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.7",

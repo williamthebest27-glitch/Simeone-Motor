@@ -205,12 +205,52 @@ html.print-page, html.print-page body{ background:#e9eaee; color-scheme:light; }
 .doc__notes p{ margin:0; font-size:9.5pt; white-space:pre-wrap; }
 .doc__foot{ margin-top:auto; padding-top:4mm; border-top:1px solid #e3e4e8; font-size:8pt; color:#8a8f99; text-align:center; }
 
+/* ---------- QR-fattura svizzera (misure dello standard, in mm e pt) ---------- */
+.doc.has-qr{ padding-bottom:calc(105mm + 8mm); }
+.doc.has-qr.fits{ height:297mm; overflow:hidden; }
+.doc--slip{ padding:0; min-height:297mm; }
+.doc--slip .qrbill{ position:absolute; left:0; bottom:0; }
+.qrbill{
+  position:absolute; left:0; bottom:0; width:210mm; height:105mm; box-sizing:border-box;
+  font-family:Arial, Helvetica, sans-serif; color:#000; background:#fff; line-height:1.1; text-align:left;
+}
+.doc > .qrbill{ opacity:1 !important; }
+.qrbill--cut{ border-top:0.2mm dashed #000; }
+.qrbill__separate{ position:absolute; left:0; right:0; top:-5mm; margin:0; font-size:7pt; text-align:center; }
+.qrbill h2{ margin:0; font-size:11pt; font-weight:700; line-height:1; }
+.qrbill__receipt{ position:absolute; left:0; top:0; width:62mm; height:105mm; padding:5mm; box-sizing:border-box; }
+.qrbill--cut .qrbill__receipt{ border-right:0.2mm dashed #000; }
+.qrbill__payment{ position:absolute; left:62mm; top:0; width:148mm; height:105mm; padding:5mm; box-sizing:border-box; }
+.qrbill__block{ display:flex; flex-direction:column; }
+.qrbill__block b{ font-weight:700; }
+.qrbill__info--receipt{ position:absolute; left:5mm; top:12mm; width:52mm; height:56mm; display:flex; flex-direction:column; gap:3mm; overflow:hidden; }
+.qrbill__info--receipt b{ font-size:6pt; line-height:9pt; }
+.qrbill__info--receipt span{ font-size:8pt; line-height:9pt; overflow-wrap:anywhere; }
+.qrbill__amount{ display:flex; gap:6mm; }
+.qrbill__amount div{ display:flex; flex-direction:column; }
+.qrbill__amount--receipt{ position:absolute; left:5mm; top:68mm; }
+.qrbill__amount--receipt b{ font-size:6pt; line-height:9pt; }
+.qrbill__amount--receipt span{ font-size:8pt; line-height:9pt; }
+.qrbill__acceptance{ position:absolute; right:5mm; top:82mm; margin:0; font-size:6pt; font-weight:700; line-height:9pt; }
+.qrbill__left{ position:absolute; left:5mm; top:5mm; width:46mm; }
+.qrbill__code{ position:absolute; left:0; top:12mm; display:block; }
+.qrbill__left .qrbill__amount{ position:absolute; left:0; top:63mm; }
+.qrbill__left .qrbill__amount b{ font-size:8pt; line-height:11pt; }
+.qrbill__left .qrbill__amount span{ font-size:10pt; line-height:13pt; }
+.qrbill__payment > .qrbill__info{ position:absolute; left:56mm; top:5mm; width:87mm; height:85mm; display:flex; flex-direction:column; gap:2.5mm; overflow:hidden; }
+.qrbill__payment > .qrbill__info b{ font-size:8pt; line-height:11pt; }
+.qrbill__payment > .qrbill__info span{ font-size:10pt; line-height:11pt; overflow-wrap:anywhere; }
+.qrbill__box{ display:block; margin-top:1mm; }
+.print-bar .check-inline{ color:#cfd3da; }
+.print-bar__note{ font-size:12.5px; color:#ffd08a; }
+
 @page{ size:A4; margin:0; }
 @media print{
   html.print-page, html.print-page body{ background:#fff; }
   .print-bar{ display:none; }
   .print-wrap{ padding:0; }
   .doc{ margin:0; box-shadow:none; width:auto; min-height:297mm; }
+  .doc + .doc{ break-before:page; }
   .doc__lines tr{ break-inside:avoid; }
 }
 
@@ -240,3 +280,8 @@ html.print-page, html.print-page body{ background:#e9eaee; color-scheme:light; }
   .items__row > :nth-child(2){ grid-column:1 / -1; grid-row:2; }
   .items__defect{ grid-column:1 / -1; }
 }
+
+/* stato della QR-fattura nella scheda della fattura */
+.qr-status{ display:flex; gap:9px; align-items:flex-start; padding:10px 12px; border-radius:11px; background:var(--bg-2); border:1px solid var(--line); }
+.qr-status svg{ flex:none; margin-top:1px; color:var(--text-2); }
+.qr-status small{ font-size:12.5px; line-height:1.45; }

@@ -182,6 +182,8 @@ export interface InvoiceSettings {
   partita_iva?: string;
   codice_fiscale?: string;
   iban?: string;
+  /** IBAN svizzero (CH/LI) per la QR-fattura dei clienti in Svizzera, se diverso da `iban` */
+  iban_qr?: string;
   bic?: string;
   banca?: string;
   intestatario?: string;
