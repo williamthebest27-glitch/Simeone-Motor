@@ -377,6 +377,76 @@ function catalogoLive(sez){
     '     Sito Vercel: indirizzo dell\'Impressum. */\n  var DESTINATARIO = "info@imperial-performance.com";',
     'modulo contatti: destinatario info@imperial-performance.com');
 
+  // video della GT3 (8 s, 60 fps, in loop) in sottimpressione sotto i
+  // contatti: video/contatti-gt3.mp4, 1600×800, 3,4 MB. Solo da 701 px
+  // in su; sul telefono la sezione resta com'era e il video non si scarica.
+  if(loquace) console.log('\n— VIDEO DI SFONDO DEI CONTATTI (solo Vercel)');
+  contatti = sub(contatti, '  <i class="afc__glow afc__glow--top" aria-hidden="true"></i>',
+    '  <!-- video della GT3 in sottimpressione (da 701 px in su, vedi script in fondo) -->\n' +
+    '  <div class="afc__video" aria-hidden="true">\n' +
+    '    <video width="1600" height="800" muted loop playsinline preload="none" disablepictureinpicture disableremoteplayback tabindex="-1">\n' +
+    '      <source src="video/contatti-gt3.mp4" type="video/mp4">\n' +
+    '    </video>\n' +
+    '  </div>\n' +
+    '  <i class="afc__glow afc__glow--top" aria-hidden="true"></i>',
+    'contatti: video di sfondo della GT3');
+  contatti = sub(contatti, '\n  /* ==================== REVEAL ====================',
+    '\n  /* ==================== VIDEO DI SFONDO ====================\n' +
+    '     La GT3 gira in loop sotto la sezione, attenuata e sfumata in alto\n' +
+    '     (stacco morbido dalla sezione prima), in basso (il piè di pagina\n' +
+    '     resta sul nero) e a sinistra dietro il titolo, così testi e modulo\n' +
+    '     restano leggibili; il modulo lascia trasparire appena il video.\n' +
+    '     .has-video lo accende (da 701 px in su, senza "riduci movimento"\n' +
+    '     né risparmio dati), .is-video-on lo fa comparire quando parte. */\n' +
+    '  .afc__video{\n' +
+    '    position:absolute; inset:0; z-index:0; pointer-events:none;\n' +
+    '    display:none; opacity:0; transition:opacity 1.4s ease;\n' +
+    '  }\n' +
+    '  .afc__video video{ display:block; width:100%; height:100%; object-fit:cover; opacity:.36; }\n' +
+    '  .afc__video::after{\n' +
+    '    content:""; position:absolute; inset:0;\n' +
+    '    background:\n' +
+    '      linear-gradient(to bottom, var(--afc-black) 0%, rgba(5,5,5,0) 20%, rgba(5,5,5,0) 58%, var(--afc-black) 88%),\n' +
+    '      linear-gradient(to right, rgba(5,5,5,.7) 0%, rgba(5,5,5,.2) 45%, rgba(5,5,5,0) 70%);\n' +
+    '  }\n' +
+    '  .afc.has-video .afc__video{ display:block; }\n' +
+    '  .afc.is-video-on .afc__video{ opacity:1; }\n' +
+    '  .afc.has-video .afc-form{ background:linear-gradient(180deg, rgba(17,19,24,.88), rgba(12,13,16,.92)); }\n' +
+    '  @media (max-width:700px){ .afc__video{ display:none !important; } }\n' +
+    '\n  /* ==================== REVEAL ====================',
+    'contatti: stile del video di sfondo');
+  contatti = sub(contatti, '\n  /* ---------- invio ----------',
+    '\n  /* ---------- video di sfondo (da 701 px in su) ----------\n' +
+    '     Si scarica solo quando la sezione si avvicina, gira solo mentre è\n' +
+    '     in vista e si ferma appena esce, così non pesa su processore e\n' +
+    '     batteria. Niente video con "riduci movimento", risparmio dati o\n' +
+    '     rete 2G; sotto i 701 px la sezione resta com\'era. */\n' +
+    '  var bg = root.querySelector(".afc__video video");\n' +
+    '  var rete = navigator.connection || {};\n' +
+    '  var largo = window.matchMedia("(min-width:701px)");\n' +
+    '  if(bg && window.IntersectionObserver && largo.matches &&\n' +
+    '     !window.matchMedia("(prefers-reduced-motion:reduce)").matches &&\n' +
+    '     !rete.saveData && !/(^|-)2g$/.test(rete.effectiveType || "")){\n' +
+    '    root.classList.add("has-video");\n' +
+    '    bg.muted = true;\n' +
+    '    var inVista = false;\n' +
+    '    var gira = function(){\n' +
+    '      if(inVista && largo.matches){\n' +
+    '        var p = bg.play();\n' +
+    '        if(p && p.catch) p.catch(function(){});\n' +
+    '      } else if(!bg.paused){ bg.pause(); }\n' +
+    '    };\n' +
+    '    bg.addEventListener("playing", function(){ root.classList.add("is-video-on"); });\n' +
+    '    bg.addEventListener("error", function(){ root.classList.remove("has-video", "is-video-on"); }, true);\n' +
+    '    new IntersectionObserver(function(entries){\n' +
+    '      inVista = entries[entries.length - 1].isIntersecting;\n' +
+    '      gira();\n' +
+    '    }, { rootMargin:"200px 0px" }).observe(root);\n' +
+    '    if(largo.addEventListener) largo.addEventListener("change", gira);\n' +
+    '  }\n' +
+    '\n  /* ---------- invio ----------',
+    'contatti: script del video di sfondo');
+
   return { ...sez, cerchi, shop, contatti };
 }
 
