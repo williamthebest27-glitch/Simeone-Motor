@@ -302,7 +302,7 @@ export const UGUALI = new Set([
   'Imperial', 'Performance', 'PERFORMANCE', 'Imperial Performance', 'IP',
   'IT', 'DE', 'FR', 'EN', 'CHF', 'EUR', 'Italiano', 'Deutsch', 'Français', 'English',
   'MTS Technik', 'Keskin', 'MAM', 'Wheelforce', 'WP Wheels', 'Aversus', 'RC Design', 'Brock', 'Mille Miglia',
-  'info@imperial-performance.com', 'Via Cannata 53', '&copy;', 'LyamFlow',
+  'info@imperial-performance.com', 'Via Cannata 53', '&copy;', 'LyamFlow', 'WhatsApp',
   'website', 'width=device-width, initial-scale=1'
 ]);
 

@@ -285,7 +285,8 @@ function catalogoLive(sez){
 
   // dati reali dall'Impressum di imperial-performance.com: sede, email,
   // P.IVA. Telefono, WhatsApp e orari erano segnaposto (numero svizzero
-  // inventato): tolti finché non ci sono quelli veri.
+  // inventato): telefono e orari tolti finché non ci sono quelli veri;
+  // WhatsApp ha il numero vero (+41 79 557 34 91, come whatsapp.js).
   if(loquace) console.log('\n— CONTATTI REALI (solo Vercel)');
   const MAPPA = 'Via+Cannata+53%2C+88069+Stalett%C3%AC+CZ%2C+Italia';
   contatti = sub(contatti,
@@ -321,11 +322,17 @@ function catalogoLive(sez){
     '              <path d="m3.8 6.5 8.2 6 8.2-6" stroke-linejoin="round"/>\n' +
     '            </svg>\n' +
     '            Scrivici\n' +
+    '          </a>\n' +
+    // data-smw-link: whatsapp.js aggiunge il saluto nella lingua della pagina
+    '          <a class="afc-quick__btn" href="https://wa.me/41795573491" target="_blank" rel="noopener" data-smw-link>\n' +
+    '            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">\n' +
+    '              <path d="M20.5 11.6a8.4 8.4 0 0 1-12.3 7.4L3.5 20.5l1.6-4.6A8.4 8.4 0 1 1 20.5 11.6Z" stroke-linejoin="round"/>\n' +
+    '              <path d="M9.2 8.4c.5 2.6 2.4 4.6 5 5.2l1-1.4 2 .9v1.6c-3.4.5-7.3-3-7.7-6.7l1.4-.3Z" stroke-linejoin="round"/>\n' +
+    '            </svg>\n' +
+    '            WhatsApp\n' +
     '          </a>\n',
-    'contatti: "Chiama" e "WhatsApp" (numeri inventati) → "Scrivici"');
+    'contatti: "Chiama" (numero inventato) → "Scrivici"; WhatsApp con il numero vero');
   contatti = sub(contatti, 'destination=46.0037,8.9511', 'destination=' + MAPPA, 'contatti: indicazioni verso la sede');
-  contatti = sub(contatti, '  .afc-quick{ display:grid; grid-template-columns:repeat(3,1fr);',
-    '  .afc-quick{ display:grid; grid-template-columns:repeat(2,1fr);', 'contatti: due azioni rapide');
   contatti = cut(contatti, '          <!-- ⚠ SOSTITUIRE: quando esiste la pagina privacy', '          <span>Ho letto',
     '', 'contatti: commento privacy');
   contatti = sub(contatti, '<b>informativa privacy</b>',

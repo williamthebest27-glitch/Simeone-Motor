@@ -3381,6 +3381,12 @@ if(!window.__afLenisReady && !window.__afLenisOff
   /* tre colonne fino ai tablet (prima erano due sotto i 1180 px): 3 × 3,
      senza il nono prodotto da solo sull'ultima riga */
   @media (max-width:1180px) and (min-width:761px){ .afs-products{ grid-template-columns:repeat(3,1fr); } }
+  /* telefono: "Anteprima" e "Dettagli" uno sotto l'altro, larghi uguali
+     (da tablet e computer restano affiancati) */
+  @media (max-width:760px){
+    .afs-prod__quick{ flex-direction:column; align-items:stretch; }
+    .afs-prod__quick .afs-qbtn{ flex:none; padding:0 14px; }
+  }
 
   /* ---------- reparti: solo quelli attivi nel pannello ---------- */
   .afs-cat[hidden], .afs-chip[hidden]{ display:none !important; }
@@ -4562,7 +4568,7 @@ if(!window.__afLenisReady && !window.__afLenisOff
   .afc-hours__row--off b{ color:rgba(255,255,255,.4); }
 
   /* azioni rapide */
-  .afc-quick{ display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-top:4px; }
+  .afc-quick{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:4px; }
   .afc-quick__btn{
     display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;
     min-height:82px; padding:14px 8px; border-radius:14px;
@@ -4790,6 +4796,13 @@ if(!window.__afLenisReady && !window.__afLenisOff
               <path d="m3.8 6.5 8.2 6 8.2-6" stroke-linejoin="round"/>
             </svg>
             Scrivici
+          </a>
+          <a class="afc-quick__btn" href="https://wa.me/41795573491" target="_blank" rel="noopener" data-smw-link>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+              <path d="M20.5 11.6a8.4 8.4 0 0 1-12.3 7.4L3.5 20.5l1.6-4.6A8.4 8.4 0 1 1 20.5 11.6Z" stroke-linejoin="round"/>
+              <path d="M9.2 8.4c.5 2.6 2.4 4.6 5 5.2l1-1.4 2 .9v1.6c-3.4.5-7.3-3-7.7-6.7l1.4-.3Z" stroke-linejoin="round"/>
+            </svg>
+            WhatsApp
           </a>
           <a class="afc-quick__btn"
              href="https://www.google.com/maps/dir/?api=1&amp;destination=Via+Cannata+53%2C+88069+Stalett%C3%AC+CZ%2C+Italia"

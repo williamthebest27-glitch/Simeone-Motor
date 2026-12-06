@@ -156,9 +156,15 @@
     box.hidden = false;
   }
 
+  /* altri link a WhatsApp nelle pagine (es. "WhatsApp" nei contatti della
+     home): stesso saluto del pulsante, nella lingua della pagina */
+  function mountLinks() {
+    document.querySelectorAll("a[data-smw-link]").forEach(function (a) { a.href = link(t.hello); });
+  }
+
   window.SimeoneWhatsApp = { number: NUMERO, link: link };
 
-  function start() { mountFab(); mountRequest(); }
+  function start() { mountFab(); mountRequest(); mountLinks(); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();
 })();

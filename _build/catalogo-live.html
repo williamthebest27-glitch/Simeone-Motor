@@ -73,6 +73,12 @@
   /* tre colonne fino ai tablet (prima erano due sotto i 1180 px): 3 × 3,
      senza il nono prodotto da solo sull'ultima riga */
   @media (max-width:1180px) and (min-width:761px){ .afs-products{ grid-template-columns:repeat(3,1fr); } }
+  /* telefono: "Anteprima" e "Dettagli" uno sotto l'altro, larghi uguali
+     (da tablet e computer restano affiancati) */
+  @media (max-width:760px){
+    .afs-prod__quick{ flex-direction:column; align-items:stretch; }
+    .afs-prod__quick .afs-qbtn{ flex:none; padding:0 14px; }
+  }
 
   /* ---------- reparti: solo quelli attivi nel pannello ---------- */
   .afs-cat[hidden], .afs-chip[hidden]{ display:none !important; }
