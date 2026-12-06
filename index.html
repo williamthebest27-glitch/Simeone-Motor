@@ -3662,8 +3662,25 @@ if(!window.__afLenisReady && !window.__afLenisOff
     if(facets) q.set("facets", "1");
     return q;
   }
-  function getJSON(url){
-    return fetch(url, { headers:{ accept:"application/json" } }).then(function(r){ if(!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+  /* Alla prima visita dopo una pausa il server può rispondere lento o
+     con un errore temporaneo: prima di mostrare "non raggiungibile" si
+     riprova da soli (dopo 1,5 s e dopo 3 s). Niente nuovi tentativi per
+     gli errori 4xx, con opts.retry === false (suggerimenti di ricerca) o
+     se opts.attuale() dice che la richiesta non serve più. */
+  function getJSON(url, opts){
+    opts = opts || {};
+    var tentativi = 0;
+    function prova(){
+      return fetch(url, { headers:{ accept:"application/json" } }).then(function(r){
+        if(!r.ok){ var e = new Error("HTTP " + r.status); e.status = r.status; throw e; }
+        return r.json();
+      }).catch(function(e){
+        if(opts.retry === false || tentativi >= 2 || (e.status && e.status < 500) || (opts.attuale && !opts.attuale())) throw e;
+        var attesa = ++tentativi === 1 ? 1500 : 3000;
+        return new Promise(function(ok){ setTimeout(ok, attesa); }).then(prova);
+      });
+    }
+    return prova();
   }
 
   function skeleton(){
@@ -3685,7 +3702,7 @@ if(!window.__afLenisReady && !window.__afLenisOff
     var hadCards = !!productsEl.querySelector(".afs-prod");
     if(hadCards) productsEl.classList.add("is-busy"); else skeleton();
     if(countEl && !opts.page) countEl.textContent = "…";
-    getJSON("/api/catalogo?" + params(page, opts.facets || !FACETS).toString())
+    getJSON("/api/catalogo?" + params(page, opts.facets || !FACETS).toString(), { attuale:function(){ return seq === reqSeq; } })
       .then(function(data){
         if(seq !== reqSeq) return;
         if(data.facets) applyFacets(data);
@@ -4281,7 +4298,7 @@ if(!window.__afLenisReady && !window.__afLenisOff
       if(q.length < 2){ show(catHits); return; }
       acTimer = setTimeout(function(){
         var qs = new URLSearchParams({ lang:LANG, valuta:CUR, q:q, per:"6" });
-        getJSON("/api/catalogo?" + qs.toString()).then(function(d){
+        getJSON("/api/catalogo?" + qs.toString(), { retry:false }).then(function(d){
           show(catHits.concat(d.items.map(function(p){ return { t:p.name, s:p.categoryName, href:productUrl(p.slug) }; })));
         }).catch(function(){ show(catHits); });
       }, 220);
