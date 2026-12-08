@@ -74,6 +74,13 @@
   /* tre colonne fino ai tablet (prima erano due sotto i 1180 px): 3 × 3,
      senza il nono prodotto da solo sull'ultima riga */
   @media (max-width:1180px) and (min-width:761px){ .afs-products{ grid-template-columns:repeat(3,1fr); } }
+  /* la colonna dei filtri occupa due righe ed è più alta dei prodotti:
+     senza righe esplicite il suo spazio in più finiva anche nella riga
+     di "prodotti trovati" e spingeva i prodotti in basso. Ora va tutto
+     alla riga dei prodotti, che partono subito sotto la barra (resta solo
+     il margine della barra, come lo spazio sopra la sua linea). */
+  .afs-catalog__grid{ row-gap:0; }
+  @media (min-width:1025px){ .afs-catalog__grid{ grid-template-rows:auto 1fr; } }
   /* telefono e tablet (schermi touch, dove i pulsanti stanno fissi accanto
      alla foto) e finestre strette: "Anteprima" e "Dettagli" uno sotto
      l'altro, larghi uguali. Sul computer col mouse restano affiancati e
