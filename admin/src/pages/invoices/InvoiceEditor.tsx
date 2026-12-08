@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useBlocker, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
-  ArrowLeft, Ban, CircleAlert, Copy, Lock, Pencil, Plus, Printer, QrCode, RotateCcw, Save, Send, Trash2, UserPlus, Wallet
+  ArrowLeft, Ban, CircleAlert, Copy, Lock, Pencil, Percent, Plus, Printer, QrCode, RotateCcw, Save, Send, Trash2, UserPlus, Wallet
 } from 'lucide-react';
 import { sb } from '../../lib/supabase';
 import { useAuth } from '../../lib/auth';
 import { errorMessage } from '../../lib/errors';
 import {
   addDaysIso, addressLines, checkLine, computeTotals, CURRENCIES, DEFAULT_DUE_DAYS, DEFAULT_VAT, draftToLines, formatDay,
-  formatMoney, formatRate, lineAmount, lineToDraft, PAYMENT_METHOD, todayIso,
+  formatMoney, formatRate, hasDiscount, lineAmount, lineToDraft, parseScaled, PAYMENT_METHOD, todayIso,
   type Client, type Currency, type Invoice, type InvoiceCustomer, type InvoiceOverview, type InvoiceSettings, type LineDraft, type Payment
 } from '../../lib/fatture';
 import { isSwissCustomer, qrBillPossible } from '../../lib/qrfattura';
@@ -27,9 +27,11 @@ interface FormState {
   due_date: string;
   notes: string;
   lines: LineDraft[];
+  /** richiesta d'acquisto collegata (le copie la ereditano; finché è bozza si può scollegare) */
+  request_id: string | null;
 }
 
-const emptyLine = (vat: number): LineDraft => ({ description: '', quantity: '1', unit_price: '', vat_rate: String(vat) });
+const emptyLine = (vat: number): LineDraft => ({ description: '', quantity: '1', unit_price: '', vat_rate: String(vat), discount: '' });
 
 export function InvoiceEditor() {
   const { id } = useParams();
@@ -55,6 +57,10 @@ export function InvoiceEditor() {
   const [clientDialog, setClientDialog] = useState(false);
   const [billingOpen, setBillingOpen] = useState(false);
   const [payDialog, setPayDialog] = useState<{ payment?: Payment } | null>(null);
+  /** numero della richiesta collegata, per il link */
+  const [requestNumber, setRequestNumber] = useState<string | null>(null);
+  /** «Sconto su tutte le righe» */
+  const [bulkDiscount, setBulkDiscount] = useState('');
 
   const vatDefault = settings.iva_predefinita ?? DEFAULT_VAT;
 
@@ -81,7 +87,8 @@ export function InvoiceEditor() {
     if (!isNew && src) {
       f = {
         client_id: src.client_id, currency: src.currency, issue_date: src.issue_date || '', due_date: src.due_date || '', notes: src.notes,
-        lines: src.lines.length ? src.lines.map(lineToDraft) : [emptyLine(st.iva_predefinita ?? DEFAULT_VAT)]
+        lines: src.lines.length ? src.lines.map(lineToDraft) : [emptyLine(st.iva_predefinita ?? DEFAULT_VAT)],
+        request_id: src.request_id
       };
       setInvoice(src);
       setOverview(ov.data as InvoiceOverview);
@@ -94,12 +101,19 @@ export function InvoiceEditor() {
         issue_date: today,
         due_date: dueDays > 0 ? addDaysIso(today, dueDays) : '',
         notes: src?.notes || '',
-        lines: src?.lines.length ? src.lines.map(lineToDraft) : [emptyLine(st.iva_predefinita ?? DEFAULT_VAT)]
+        lines: src?.lines.length ? src.lines.map(lineToDraft) : [emptyLine(st.iva_predefinita ?? DEFAULT_VAT)],
+        request_id: src?.request_id || null
       };
       setInvoice(null);
       setOverview(null);
       setPayments([]);
     }
+    let reqNumber: string | null = null;
+    if (f.request_id) {
+      const rq = await sb().from('requests').select('number').eq('id', f.request_id).maybeSingle();
+      reqNumber = (rq.data as { number: string } | null)?.number || null;
+    }
+    setRequestNumber(reqNumber);
     setForm(f);
     snapshot.current = JSON.stringify(f);
     leaving.current = false;
@@ -137,6 +151,18 @@ export function InvoiceEditor() {
     setForm((p) => (p ? { ...p, lines: p.lines.map((l, j) => (j === i ? { ...l, [k]: v } : l)) } : p));
   const addLine = () => setForm((p) => (p ? { ...p, lines: [...p.lines, emptyLine(vatDefault)] } : p));
   const removeLine = (i: number) => setForm((p) => (p ? { ...p, lines: p.lines.length > 1 ? p.lines.filter((_, j) => j !== i) : [emptyLine(vatDefault)] } : p));
+  /** Stesso sconto % su tutte le righe con prezzo positivo (le righe di sconto in importo, negative, restano come sono). */
+  const applyDiscountToAll = () => {
+    const t = bulkDiscount.trim();
+    const d = t === '' ? 0n : parseScaled(t, 2);
+    if (d === null || d < 0n || d > 10000n) { toast.error('Sconto non valido', 'Scrivi una percentuale da 0 a 100.'); return; }
+    const value = d === 0n ? '' : t.replace(',', '.');
+    const eligible = (l: LineDraft) => !!l.description.trim() && (parseScaled(l.unit_price || '0', 2) ?? 0n) > 0n;
+    if (!form?.lines.some(eligible)) { toast.info('Nessuna riga da scontare', 'Servono righe con descrizione e prezzo.'); return; }
+    setForm((p) => (p ? { ...p, lines: p.lines.map((l) => (eligible(l) ? { ...l, discount: value } : l)) } : p));
+    toast.success(d === 0n ? 'Sconti tolti da tutte le righe' : `Sconto del ${value}% su tutte le righe`);
+    setBulkDiscount('');
+  };
 
   // righe compilate (una riga del tutto vuota si ignora)
   const filled = form.lines.filter((l) => l.description.trim() || l.unit_price.trim());
@@ -147,6 +173,9 @@ export function InvoiceEditor() {
   if (lineErrors.some(Boolean)) problems.push('Correggi le righe segnate in rosso.');
   if (form.due_date && form.issue_date && form.due_date < form.issue_date) problems.push('La scadenza è prima della data di emissione.');
   if (totals.total < 0) problems.push('Il totale non può essere negativo.');
+  // righe arrivate dalla richiesta senza prezzo (prodotti «prezzo su richiesta»)
+  const zeroPrice = form.request_id && canEditAll
+    ? form.lines.filter((l) => l.description.trim() && parseScaled(l.unit_price || '0', 2) === 0n).length : 0;
 
   async function save(emit = false) {
     if (!form) return;
@@ -172,12 +201,12 @@ export function InvoiceEditor() {
     if (isNew) {
       res = await sb().from('invoices').insert({
         client_id: form.client_id, currency: form.currency, issue_date: form.issue_date || null, due_date: form.due_date || null,
-        notes: form.notes.trim(), lines, status: emit ? 'emessa' : 'bozza'
+        notes: form.notes.trim(), lines, status: emit ? 'emessa' : 'bozza', request_id: form.request_id
       }).select('id, number').single();
     } else if (status === 'bozza') {
       res = await sb().from('invoices').update({
         client_id: form.client_id, currency: form.currency, issue_date: form.issue_date || null, due_date: form.due_date || null,
-        notes: form.notes.trim(), lines, status: emit ? 'emessa' : 'bozza'
+        notes: form.notes.trim(), lines, status: emit ? 'emessa' : 'bozza', request_id: form.request_id
       }).eq('id', invoice!.id).select('id, number').single();
     } else {
       // emessa: si correggono righe, scadenza e note
@@ -232,6 +261,7 @@ export function InvoiceEditor() {
 
   const customer: InvoiceCustomer | null = invoice && invoice.status !== 'bozza' ? invoice.customer : client;
   const showTotals = canEditContent ? totals : {
+    ...computeTotals(invoice!.lines.map(lineToDraft)),
     net: Number(invoice!.net_amount), vat: Number(invoice!.vat_amount), total: Number(invoice!.total_amount),
     groups: (invoice!.vat_breakdown || []).map((g) => ({ rate: Number(g.rate), net: Number(g.net), vat: Number(g.vat) }))
   };
@@ -266,6 +296,9 @@ export function InvoiceEditor() {
 
       {billingIncomplete(settings) && canEditAll && (
         <div className="notice"><CircleAlert size={16} /><span>I dati di fatturazione (ragione sociale, indirizzo, IBAN) non sono completi: finiscono in testa e in fondo a ogni fattura emessa. <button className="linklike strong" onClick={() => setBillingOpen(true)}>Completali</button></span></div>
+      )}
+      {zeroPrice > 0 && (
+        <div className="notice"><CircleAlert size={16} /><span>{zeroPrice === 1 ? '1 riga arrivata' : `${zeroPrice} righe arrivate`} dalla richiesta {requestNumber} <b>senza prezzo</b> (prodotti con prezzo su richiesta): inseriscilo prima di emettere la fattura.</span></div>
       )}
       {status === 'annullata' && (
         <div className="notice"><Ban size={16} /><span>Fattura annullata il {invoice!.cancelled_at ? formatDay(invoice!.cancelled_at.slice(0, 10)) : '—'}: resta in elenco con il suo numero e non si modifica più.</span></div>
@@ -314,6 +347,7 @@ export function InvoiceEditor() {
                     <span role="columnheader">Descrizione</span>
                     <span role="columnheader" className="num">Q.tà</span>
                     <span role="columnheader" className="num">Prezzo</span>
+                    <span role="columnheader" className="num">Sconto %</span>
                     <span role="columnheader" className="num">IVA %</span>
                     <span role="columnheader" className="num">Importo</span>
                     <span />
@@ -326,8 +360,12 @@ export function InvoiceEditor() {
                         <input className="input" value={l.description} maxLength={500} placeholder="Es. Cerchio 19&quot; BBS, montaggio, spedizione…" aria-label={`Descrizione riga ${i + 1}`} onChange={(e) => setLine(i, 'description', e.target.value)} />
                         <input className="input num" inputMode="decimal" value={l.quantity} aria-label={`Quantità riga ${i + 1}`} onChange={(e) => setLine(i, 'quantity', e.target.value)} />
                         <input className="input num" inputMode="decimal" value={l.unit_price} placeholder="0.00" aria-label={`Prezzo unitario riga ${i + 1}`} onChange={(e) => setLine(i, 'unit_price', e.target.value)} />
+                        <input className="input num" inputMode="decimal" value={l.discount} placeholder="Sconto" aria-label={`Sconto % riga ${i + 1}`} onChange={(e) => setLine(i, 'discount', e.target.value)} />
                         <input className="input num" inputMode="decimal" value={l.vat_rate} aria-label={`IVA % riga ${i + 1}`} onChange={(e) => setLine(i, 'vat_rate', e.target.value)} />
-                        <span className="num lines__amount">{chk.ok ? formatMoney(Number(chk.amountCents) / 100, form.currency) : '—'}</span>
+                        <span className="num lines__amount">
+                          {chk.ok ? formatMoney(Number(chk.amountCents) / 100, form.currency) : '—'}
+                          {chk.ok && chk.grossCents !== chk.amountCents && <small className="muted lines__was">{formatMoney(Number(chk.grossCents) / 100, form.currency)}</small>}
+                        </span>
                         <button type="button" className="icon-btn icon-btn--danger" onClick={() => removeLine(i)} aria-label={`Togli riga ${i + 1}`}><Trash2 size={15} /></button>
                         {err && <small className="field__error lines__err">{err}</small>}
                       </div>
@@ -336,19 +374,26 @@ export function InvoiceEditor() {
                 </div>
                 <div className="lines__foot">
                   <button type="button" className="btn btn--sm" onClick={addLine}><Plus size={14} />Aggiungi riga</button>
-                  <small className="muted">Prezzi unitari senza IVA. Per uno sconto usa una riga con prezzo negativo.</small>
+                  <form className="lines__bulk" onSubmit={(e) => { e.preventDefault(); applyDiscountToAll(); }}>
+                    <label htmlFor="inv-bulk-discount" className="small">Sconto su tutte le righe</label>
+                    <input id="inv-bulk-discount" className="input num" inputMode="decimal" placeholder="%" value={bulkDiscount}
+                      onChange={(e) => setBulkDiscount(e.target.value)} />
+                    <button type="submit" className="btn btn--sm"><Percent size={14} />Applica</button>
+                  </form>
+                  <small className="muted">Prezzi unitari senza IVA. Sconto in % per riga; per uno sconto in importo fisso usa una riga con prezzo negativo.</small>
                 </div>
               </div>
             ) : (
               <div className="table-wrap table-wrap--flat">
                 <table className="table">
-                  <thead><tr><th>Descrizione</th><th className="num">Q.tà</th><th className="num">Prezzo</th><th className="num hide-sm">IVA</th><th className="num">Importo</th></tr></thead>
+                  <thead><tr><th>Descrizione</th><th className="num">Q.tà</th><th className="num">Prezzo</th>{hasDiscount(invoice!.lines) && <th className="num">Sconto</th>}<th className="num hide-sm">IVA</th><th className="num">Importo</th></tr></thead>
                   <tbody>
                     {invoice!.lines.map((l, i) => (
                       <tr key={i} className="no-hover">
                         <td className="prewrap">{l.description}</td>
                         <td className="num">{Number(l.quantity)}</td>
                         <td className="num">{formatMoney(l.unit_price, invoice!.currency)}</td>
+                        {hasDiscount(invoice!.lines) && <td className="num">{Number(l.discount) > 0 ? `−${formatRate(Number(l.discount))}` : '—'}</td>}
                         <td className="num hide-sm">{formatRate(l.vat_rate)}</td>
                         <td className="num strong">{formatMoney(lineAmount(l), invoice!.currency)}</td>
                       </tr>
@@ -377,6 +422,15 @@ export function InvoiceEditor() {
               <Field label="Numero">
                 <div className="input input--static mono">{invoice?.number || 'Assegnato all\'emissione'}</div>
               </Field>
+              {form.request_id && (
+                <Field label="Richiesta d'acquisto" hint={canEditAll ? 'Prezzi della richiesta: quelli visti dal cliente sul sito, con l\'IVA scorporata.' : undefined}>
+                  <div className="input input--static row-gap">
+                    <Link to={`/richieste/${form.request_id}`} className="mono">{requestNumber || 'Apri la richiesta'}</Link>
+                    {canEditAll && <><span className="spacer" /><button type="button" className="linklike small" onClick={() => set('request_id', null)}
+                      title="La fattura non risulterà più legata a questa richiesta">Scollega</button></>}
+                  </div>
+                </Field>
+              )}
               <div className="grid-2-tight">
                 <Field label="Data emissione" htmlFor="inv-issue">
                   <input id="inv-issue" className="input" type="date" value={form.issue_date} disabled={!canEditAll}
@@ -417,6 +471,10 @@ export function InvoiceEditor() {
             <header className="card__head"><h2>Totali</h2></header>
             <div className="card__body">
               <dl className="totals">
+                {showTotals.discount !== 0 && <>
+                  <div><dt>Prima dello sconto</dt><dd>{formatMoney(showTotals.gross, form.currency)}</dd></div>
+                  <div className="totals__discount"><dt>Sconto</dt><dd>−{formatMoney(showTotals.discount, form.currency)}</dd></div>
+                </>}
                 <div><dt>Imponibile</dt><dd>{formatMoney(showTotals.net, form.currency)}</dd></div>
                 {showTotals.groups.filter((g) => g.rate > 0).map((g) => (
                   <div key={g.rate}><dt>IVA {formatRate(g.rate)} su {formatMoney(g.net, form.currency)}</dt><dd>{formatMoney(g.vat, form.currency)}</dd></div>

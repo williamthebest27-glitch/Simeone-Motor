@@ -4,7 +4,7 @@ import { ArrowLeft, Printer } from 'lucide-react';
 import { sb } from '../../lib/supabase';
 import { errorMessage } from '../../lib/errors';
 import {
-  addressLines, formatDay, formatMoney, formatRate, lineAmount,
+  addressLines, computeTotals, formatDay, formatMoney, formatRate, hasDiscount, lineAmount, lineToDraft,
   type Invoice, type InvoiceOverview, type InvoiceSettings
 } from '../../lib/fatture';
 import { buildQrBill, isSwissCustomer } from '../../lib/qrfattura';
@@ -96,6 +96,9 @@ export function InvoicePrint() {
   const cur = inv.currency;
   const groups = (inv.vat_breakdown || []).map((g) => ({ rate: Number(g.rate), net: Number(g.net), vat: Number(g.vat) }));
   const noVat = Number(inv.vat_amount) === 0;
+  // sconti in percentuale: colonna e righe nei totali solo se ce ne sono
+  const withDiscount = hasDiscount(inv.lines);
+  const disc = withDiscount ? computeTotals(inv.lines.map(lineToDraft)) : null;
   const paid = Number(ov.paid_amount);
   const issuerAddr = addressLines({ address: issuer.indirizzo, postal_code: issuer.cap, city: issuer.citta, country: issuer.paese });
   const customerAddr = addressLines(inv.customer || {});
@@ -149,7 +152,7 @@ export function InvoicePrint() {
 
         <table className="doc__lines">
           <thead>
-            <tr><th>Descrizione</th><th className="num">Q.tà</th><th className="num">Prezzo unit.</th><th className="num">IVA</th><th className="num">Importo {cur}</th></tr>
+            <tr><th>Descrizione</th><th className="num">Q.tà</th><th className="num">Prezzo unit.</th>{withDiscount && <th className="num">Sconto</th>}<th className="num">IVA</th><th className="num">Importo {cur}</th></tr>
           </thead>
           <tbody>
             {inv.lines.map((l, i) => (
@@ -157,6 +160,7 @@ export function InvoicePrint() {
                 <td>{l.description}</td>
                 <td className="num">{Number(l.quantity).toLocaleString('de-CH', { maximumFractionDigits: 3 })}</td>
                 <td className="num">{formatMoney(l.unit_price, cur).replace(`${cur} `, '')}</td>
+                {withDiscount && <td className="num">{Number(l.discount) > 0 ? `−${formatRate(Number(l.discount))}` : ''}</td>}
                 <td className="num">{formatRate(l.vat_rate)}</td>
                 <td className="num">{formatMoney(lineAmount(l), cur).replace(`${cur} `, '')}</td>
               </tr>
@@ -191,6 +195,10 @@ export function InvoicePrint() {
             )}
           </div>
           <dl className="doc__totals">
+            {disc && disc.discount !== 0 && <>
+              <div><dt>Prima dello sconto</dt><dd>{formatMoney(disc.gross, cur)}</dd></div>
+              <div><dt>Sconto</dt><dd>−{formatMoney(disc.discount, cur)}</dd></div>
+            </>}
             <div><dt>Imponibile</dt><dd>{formatMoney(inv.net_amount, cur)}</dd></div>
             {groups.filter((g) => g.rate > 0).map((g) => (
               <div key={g.rate}><dt>IVA {formatRate(g.rate)} su {formatMoney(g.net, cur)}</dt><dd>{formatMoney(g.vat, cur)}</dd></div>

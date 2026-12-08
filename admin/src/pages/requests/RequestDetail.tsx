@@ -1,16 +1,18 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
-  ArrowLeft, Mail, Phone, Copy, Send, StickyNote, Trash2, History, ExternalLink, MailOpen, Lock, Package, CircleAlert
+  ArrowLeft, Mail, Phone, Copy, Send, StickyNote, Trash2, History, ExternalLink, MailOpen, Lock, Package, CircleAlert, FilePlus, FileText
 } from 'lucide-react';
 import { sb, appConfig } from '../../lib/supabase';
 import { useAuth } from '../../lib/auth';
 import { apiFetch } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
 import { formatDateTime, formatPrice, productPath, REQUEST_STATUS, REQUEST_STATUS_ORDER, timeAgo } from '../../lib/format';
+import { displayStatus, formatDay, formatMoney, INVOICE_STATUS, type RequestInvoice } from '../../lib/fatture';
 import { LANG_NAME } from '../../ui/langTabs';
 import type { RequestEvent, RequestItem, RequestNote, RequestRow, RequestStatus } from '../../lib/types';
 import { ErrorState, Field, PageLoader, RequestBadge, Spinner } from '../../ui/kit';
+import { InvoiceBadge } from '../../ui/gestionale';
 import { Modal, useConfirm } from '../../ui/dialog';
 import { useToast } from '../../ui/toast';
 
@@ -33,17 +35,22 @@ export function RequestDetail() {
   const [note, setNote] = useState('');
   const [savingNote, setSavingNote] = useState(false);
   const [replyOpen, setReplyOpen] = useState(false);
+  const [invoices, setInvoices] = useState<RequestInvoice[]>([]);
+  /** cliente in anagrafica con la stessa email (quello che userà la fattura) */
+  const [knownClient, setKnownClient] = useState<{ id: string; name: string } | null>(null);
+  const [creatingInvoice, setCreatingInvoice] = useState(false);
 
   const load = useCallback(async () => {
     setError(null);
-    const [r, i, n, e, u] = await Promise.all([
+    const [r, i, n, e, u, f] = await Promise.all([
       sb().from('requests').select('*').eq('id', id).maybeSingle(),
       sb().from('request_items').select('*').eq('request_id', id).order('created_at'),
       sb().from('request_notes').select('*').eq('request_id', id).order('created_at', { ascending: false }),
       sb().from('request_events').select('*').eq('request_id', id).order('created_at', { ascending: false }),
-      sb().from('admin_users').select('user_id, full_name, email')
+      sb().from('admin_users').select('user_id, full_name, email'),
+      sb().from('invoices').select('id, number, status, currency, total_amount, due_date, created_at').eq('request_id', id).order('created_at')
     ]);
-    const err = r.error || i.error || n.error || e.error || u.error;
+    const err = r.error || i.error || n.error || e.error || u.error || f.error;
     if (err) { setError(errorMessage(err)); return; }
     if (!r.data) { setError('Richiesta non trovata: potrebbe essere stata eliminata.'); return; }
     setReq(r.data as RequestRow);
@@ -52,7 +59,12 @@ export function RequestDetail() {
     setItems(its);
     setNotes((n.data || []) as RequestNote[]);
     setEvents((e.data || []) as RequestEvent[]);
+    setInvoices((f.data || []) as RequestInvoice[]);
     setNames(Object.fromEntries((u.data || []).map((x: { user_id: string; full_name: string; email: string }) => [x.user_id, x.full_name || x.email])));
+    // stessa ricerca di create_invoice_from_request: email uguale, il più recente
+    const { data: cl } = await sb().from('clients').select('id, name')
+      .eq('email', (r.data as RequestRow).email.trim().toLowerCase()).order('updated_at', { ascending: false }).limit(1);
+    setKnownClient((cl?.[0] as { id: string; name: string } | undefined) || null);
     const pids = [...new Set(its.map((x) => x.product_id).filter(Boolean))] as string[];
     if (pids.length) {
       const { data } = await sb().from('products').select('id, slug, status').in('id', pids);
@@ -114,6 +126,34 @@ export function RequestDetail() {
     setTimeout(() => void load(), 800);
   }
 
+  /** Bozza di fattura con il cliente e i prodotti della richiesta (create_invoice_from_request). */
+  async function createInvoice() {
+    const open = invoices.filter((f) => f.status !== 'annullata');
+    const noPrice = items.filter((it) => it.display_price == null).length;
+    const pieces = items.reduce((s, it) => s + it.quantity, 0);
+    const ok = await confirm({
+      title: open.length ? 'Creare un\'altra fattura?' : 'Creare la fattura?',
+      text: <>
+        {open.length > 0 && <>Questa richiesta ha già{' '}
+          <b>{open.map((f) => (f.number ? `la fattura ${f.number} (${INVOICE_STATUS[displayStatus(f)].toLowerCase()})` : 'una bozza di fattura')).join(', ')}</b>.<br /><br /></>}
+        Viene preparata una <b>bozza</b> per{' '}
+        {knownClient ? <><b>{knownClient.name}</b>, già in anagrafica con questa email,</> : <><b>{req!.customer_name}</b>, che viene aggiunto ai clienti,</>}
+        {' '}con {items.length === 1 ? 'il prodotto richiesto' : `i ${items.length} prodotti richiesti`} ({pieces} {pieces === 1 ? 'pezzo' : 'pezzi'}).
+        {' '}Prezzi: quelli visti dal cliente sul sito, con l'IVA scorporata.
+        {noPrice > 0 && <> <b>{noPrice === 1 ? '1 prodotto è' : `${noPrice} prodotti sono`} senza prezzo</b>: lo inserisci tu.</>}
+        <br /><br />Prima di emetterla puoi cambiare tutto; finché è una bozza si può anche eliminare.
+      </>,
+      confirmLabel: 'Crea bozza'
+    });
+    if (!ok) return;
+    setCreatingInvoice(true);
+    const { data, error: err } = await sb().rpc('create_invoice_from_request', { p_request_id: req!.id });
+    setCreatingInvoice(false);
+    if (err) return toast.error('Fattura non creata', errorMessage(err));
+    toast.success('Bozza di fattura creata', 'Controlla righe e prezzi, poi emettila.');
+    nav(`/fatture/${data as string}`);
+  }
+
   async function remove() {
     const ok = await confirm({
       title: 'Eliminare la richiesta?',
@@ -150,6 +190,9 @@ export function RequestDetail() {
           <p>Ricevuta {timeAgo(req.created_at)} · {formatDateTime(req.created_at)}{req.closed_at && ` · chiusa il ${formatDateTime(req.closed_at)}`}</p>
         </div>
         <div className="page-head__actions">
+          <button className="btn" onClick={() => void createInvoice()} disabled={creatingInvoice || !items.length}
+            title={items.length ? 'Bozza di fattura con il cliente e i prodotti di questa richiesta' : 'La richiesta non ha prodotti'}>
+            {creatingInvoice ? <Spinner size={15} /> : <FilePlus size={15} />}Crea fattura</button>
           <button className="btn" onClick={openMail}><MailOpen size={15} />Apri nel programma di posta</button>
           <button className="btn btn--primary" onClick={() => setReplyOpen(true)} disabled={!emailCfg.clienti}
             title={emailCfg.clienti ? undefined : 'Disponibile quando il dominio email è configurato'}><Send size={15} />Rispondi via email</button>
@@ -230,7 +273,7 @@ export function RequestDetail() {
             <header className="card__head"><h2><History size={17} />Cronologia</h2></header>
             <div className="card__body">
               <ul className="timeline">
-                {events.map((ev) => <TimelineItem key={ev.id} ev={ev} names={names} />)}
+                {events.map((ev) => <TimelineItem key={ev.id} ev={ev} names={names} invoices={invoices} />)}
               </ul>
             </div>
           </section>
@@ -250,6 +293,25 @@ export function RequestDetail() {
               </div>
             </div>
           </section>
+
+          {invoices.length > 0 && (
+            <section className="card">
+              <header className="card__head"><h2><FileText size={16} />{invoices.length === 1 ? 'Fattura' : 'Fatture'}</h2></header>
+              <div className="card__body">
+                <ul className="paylist">
+                  {invoices.map((f) => (
+                    <li key={f.id}>
+                      <div>
+                        <Link to={`/fatture/${f.id}`}><b>{f.number ? `Fattura ${f.number}` : 'Bozza di fattura'}</b></Link>
+                        <small className="muted">{formatMoney(f.total_amount, f.currency)}{f.status === 'emessa' && f.due_date ? ` · scade il ${formatDay(f.due_date)}` : ` · creata il ${formatDay(f.created_at)}`}</small>
+                      </div>
+                      <InvoiceBadge status={displayStatus(f)} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </section>
+          )}
 
           <section className="card">
             <header className="card__head"><h2>Cliente</h2></header>
@@ -295,7 +357,7 @@ export function RequestDetail() {
   );
 }
 
-function TimelineItem({ ev, names }: { ev: RequestEvent; names: Record<string, string> }) {
+function TimelineItem({ ev, names, invoices }: { ev: RequestEvent; names: Record<string, string>; invoices: RequestInvoice[] }) {
   const who = ev.actor_id ? names[ev.actor_id] || 'Utente rimosso' : null;
   const d = ev.data as Record<string, string>;
   let text: ReactNode;
@@ -309,6 +371,12 @@ function TimelineItem({ ev, names }: { ev: RequestEvent; names: Record<string, s
     case 'email_sent': text = <>Email inviata al cliente: «{d.subject}»</>; break;
     case 'email_failed': text = <>Email non inviata ({d.kind === 'notification' ? 'avviso officina' : d.kind === 'confirmation' ? 'conferma cliente' : 'risposta'}): {d.error}</>; break;
     case 'mailto_opened': text = 'Risposta aperta nel programma di posta'; break;
+    case 'invoice_created': {
+      const inv = invoices.find((f) => f.id === d.invoice_id);
+      text = <>{d.status === 'emessa' ? 'Fattura creata ed emessa' : 'Bozza di fattura creata'}
+        {inv ? <> · <Link to={`/fatture/${inv.id}`}>{inv.number ? `fattura ${inv.number}` : 'apri la bozza'}</Link></> : <span className="muted"> (poi eliminata)</span>}</>;
+      break;
+    }
     default: text = ev.type;
   }
   return (

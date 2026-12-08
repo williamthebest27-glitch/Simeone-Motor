@@ -10,6 +10,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createClient } from '@supabase/supabase-js';
+import { computeTotals, lineToDraft } from '../admin/src/lib/fatture.ts';
 
 const URL_ = process.env.SUPABASE_URL;
 const ANON = process.env.SUPABASE_ANON_KEY;
@@ -30,7 +31,7 @@ const staff = createClient(URL_, ANON, opts);
 const outsider = createClient(URL_, ANON, opts);
 
 const RUN = Date.now().toString(36);
-const created = { users: [], clients: [], invoices: [], events: [], returns: [] };
+const created = { users: [], clients: [], invoices: [], events: [], returns: [], requests: [] };
 let staffId, settingsBefore;
 
 /** Oggi in Svizzera/Italia, «aaaa-mm-gg» (come il database). */
@@ -75,6 +76,7 @@ before(async () => {
 
 after(async () => {
   await service.from('invoice_settings').update({ data: settingsBefore }).eq('id', true);
+  for (const id of created.requests) await service.from('requests').delete().eq('id', id);
   for (const id of created.returns) await service.from('returns').delete().eq('id', id);
   if (created.clients.length) await service.from('returns').delete().in('client_id', created.clients);
   for (const id of created.invoices) await service.from('payments').delete().eq('invoice_id', id);
@@ -354,4 +356,140 @@ test('resi: sostituzione chiusa con la spedizione; il titolare elimina una prati
   assert.equal(del.data?.length, 1);
   const { data } = await service.from('return_events').select('id').eq('return_id', id);
   assert.equal(data.length, 0, 'lo storico se ne va con la pratica');
+});
+
+/* ---------------- fatture dalle richieste ---------------- */
+test('richieste → fattura: bozza con cliente e prodotti della richiesta, collegata', async () => {
+  await service.from('invoice_settings').update({ data: { ...settingsBefore, iva_predefinita: 8.1, scadenza_giorni: 10 } }).eq('id', true);
+  // una misura con prezzo e un prodotto «prezzo su richiesta», pubblicati (il reparto attivo lo controlla create_request)
+  const vis = (await service.from('product_variants').select('id, product_id, products!inner(status, price_visible)')
+    .eq('active', true).not('price', 'is', null).eq('products.status', 'published').eq('products.price_visible', true).limit(30)).data;
+  const hid = (await service.from('products').select('id').eq('status', 'published').eq('price_visible', false).limit(30)).data;
+  assert.ok(vis?.length && hid?.length, 'servono prodotti pubblicati con e senza prezzo');
+  let req = null;
+  for (let k = 0; k < 30 && !req; k++) {
+    const v = vis[k % vis.length];
+    const { data, error } = await service.rpc('create_request', {
+      p_customer_name: `Cliente richiesta ${RUN}`, p_email: `Richiesta-${RUN}@Simeone.test`, p_phone: '+41 79 000 00 00', p_message: 'Prova fattura',
+      p_items: [{ product_id: v.product_id, variant_id: v.id, quantity: 2 }, { product_id: hid[k % hid.length].id, quantity: 1 }],
+      p_source_url: null, p_ip_hash: null, p_user_agent: 'test', p_locale: 'it', p_currency: 'CHF', p_rate: 0.95
+    });
+    if (!error) req = data[0];
+  }
+  assert.ok(req, 'richiesta di prova non creata');
+  created.requests.push(req.id);
+  const items = (await service.from('request_items').select('*').eq('request_id', req.id)).data;
+  assert.ok(items.some((i) => i.display_price != null) && items.some((i) => i.display_price == null));
+
+  // permessi
+  assert.ok((await anon.rpc('create_invoice_from_request', { p_request_id: req.id })).error, 'anon');
+  assert.ok((await outsider.rpc('create_invoice_from_request', { p_request_id: req.id })).error, 'utente non admin');
+  assert.ok((await staff.rpc('create_invoice_from_request', { p_request_id: crypto.randomUUID() })).error, 'richiesta inesistente');
+
+  // lo staff crea la bozza: cliente nuovo con i dati della richiesta
+  const r1 = await staff.rpc('create_invoice_from_request', { p_request_id: req.id });
+  assert.ifError(r1.error);
+  created.invoices.push(r1.data);
+  const inv = (await staff.from('invoices').select('*').eq('id', r1.data).single()).data;
+  created.clients.push(inv.client_id);
+  assert.equal(inv.status, 'bozza');
+  assert.equal(inv.number, null);
+  assert.equal(inv.request_id, req.id);
+  assert.equal(inv.currency, 'CHF');
+  assert.equal(inv.issue_date, today());
+  assert.equal(inv.due_date, addDays(today(), 10), 'scadenza dai dati di fatturazione');
+  assert.match(inv.notes, new RegExp(req.number), 'riferimento alla richiesta nelle note');
+  assert.equal(inv.customer.name, `Cliente richiesta ${RUN}`);
+  assert.equal(inv.customer.email, `richiesta-${RUN}@simeone.test`);
+  assert.equal(inv.customer.phone, '+41 79 000 00 00');
+  const cl = (await staff.from('clients').select('notes').eq('id', inv.client_id).single()).data;
+  assert.match(cl.notes, new RegExp(req.number));
+  // righe: prezzo visto dal cliente con l'IVA predefinita scorporata; senza prezzo → 0
+  assert.equal(inv.lines.length, items.length);
+  for (const it of items) {
+    const l = inv.lines.find((x) => x.description.startsWith(it.product_name) && Number(x.quantity) === it.quantity);
+    assert.ok(l, `riga per ${it.product_name}`);
+    assert.equal(Number(l.vat_rate), 8.1);
+    if (it.sku) assert.ok(l.description.includes(it.sku), 'codice nella descrizione');
+    const expected = it.display_price == null ? 0 : Number(it.display_price) / 1.081;
+    assert.ok(Math.abs(Number(l.unit_price) - expected) < 0.006, `prezzo netto ${l.unit_price} ≈ ${expected}`);
+  }
+  // cronologia della richiesta
+  const ev = (await staff.from('request_events').select('type, actor_id, data').eq('request_id', req.id).eq('type', 'invoice_created')).data;
+  assert.equal(ev.length, 1);
+  assert.equal(ev[0].actor_id, staffId);
+  assert.equal(ev[0].data.invoice_id, r1.data);
+
+  // seconda fattura dalla stessa richiesta: stesso cliente, nessun doppione in anagrafica
+  const r2 = await owner.rpc('create_invoice_from_request', { p_request_id: req.id });
+  assert.ifError(r2.error);
+  created.invoices.push(r2.data);
+  assert.equal((await owner.from('invoices').select('client_id').eq('id', r2.data).single()).data.client_id, inv.client_id);
+  const { count } = await service.from('clients').select('id', { count: 'exact', head: true }).eq('email', `richiesta-${RUN}@simeone.test`);
+  assert.equal(count, 1);
+
+  // emessa la prima, eliminata la richiesta: le fatture restano, scollegate
+  assert.ifError((await staff.from('invoices').update({ status: 'emessa' }).eq('id', r1.data).select('number').single()).error);
+  const del = await owner.from('requests').delete().eq('id', req.id).select('id');
+  assert.ifError(del.error);
+  assert.equal(del.data.length, 1);
+  created.requests = [];
+  const rest = (await service.from('invoices').select('id, request_id, status').in('id', [r1.data, r2.data])).data;
+  assert.equal(rest.length, 2, 'le fatture restano');
+  assert.ok(rest.every((x) => x.request_id === null), 'collegamento azzerato');
+  assert.equal(rest.find((x) => x.id === r1.data).status, 'emessa');
+});
+
+/* ---------------- sconti ---------------- */
+test('fatture: sconto in % per riga, stessi conti nel database e nel pannello', async () => {
+  const c = await newClient();
+  const inv = await newInvoice(c.id, {
+    lines: [
+      { description: 'Cerchio', quantity: 4, unit_price: 250, vat_rate: 8.1, discount: 10 },
+      { description: 'Montaggio', quantity: 1, unit_price: 80, vat_rate: 8.1 },
+      { description: 'Omaggio', quantity: 1, unit_price: 50, vat_rate: 0, discount: 100 },
+      { description: 'Bulloni', quantity: 3, unit_price: 33.33, vat_rate: 22, discount: 12.5 }
+    ]
+  });
+  // 900 + 80 + 0 + round(99.99 × 0.875) = 87.49
+  assert.equal(Number(inv.net_amount), 1067.49);
+  assert.equal(Number(inv.vat_amount), 98.63, 'IVA sugli importi scontati: 79.38 + 19.25');
+  assert.equal(Number(inv.total_amount), 1166.12);
+  assert.equal(Number(inv.lines[0].discount), 10);
+  assert.ok(!('discount' in inv.lines[1]), 'una riga senza sconto resta com\'era');
+  const t = computeTotals(inv.lines.map(lineToDraft));
+  assert.deepEqual([t.net, t.vat, t.total], [1067.49, 98.63, 1166.12], 'il pannello fa gli stessi conti');
+  assert.equal(t.gross, 1229.99);
+  assert.equal(t.discount, 162.5);
+
+  for (const d of [150, -5, 'abc']) {
+    const bad = await owner.from('invoices').update({ lines: [{ description: 'x', quantity: 1, unit_price: 10, vat_rate: 0, discount: d }] }).eq('id', inv.id);
+    assert.ok(bad.error, `sconto ${d} rifiutato`);
+  }
+
+  // 60 righe a caso (quantità con decimali, prezzi al centesimo, una riga negativa): stessi centesimi
+  const pick = (a) => a[Math.floor(Math.random() * a.length)];
+  const lines = Array.from({ length: 60 }, (_, i) => ({
+    description: `Riga ${i}`,
+    quantity: pick([1, 2, 3, 1.5, 0.333, 7]),
+    unit_price: Math.round(Math.random() * 200000) / 100,
+    vat_rate: pick([0, 8.1, 22, 2.6]),
+    discount: pick([0, 5, 7.5, 12.5, 33.33, 50, 99.99])
+  }));
+  lines.push({ description: 'Sconto fisso', quantity: 1, unit_price: -10, vat_rate: 22, discount: 0 });
+  const up = await owner.from('invoices').update({ lines }).eq('id', inv.id).select().single();
+  assert.ifError(up.error);
+  const t2 = computeTotals(lines.map((l) => lineToDraft(l)));
+  assert.deepEqual([t2.net, t2.vat, t2.total], [Number(up.data.net_amount), Number(up.data.vat_amount), Number(up.data.total_amount)]);
+});
+
+test('fatture: le righe salvate prima degli sconti non cambiano (fattura pagata intatta)', async () => {
+  const c = await newClient();
+  const inv = await newInvoice(c.id, { status: 'emessa', issue_date: today() });
+  assert.ifError((await owner.from('payments').insert({ invoice_id: inv.id, paid_on: today(), amount: 200, method: 'contanti' })).error);
+  const paid = (await owner.from('invoices').select('status, lines').eq('id', inv.id).single()).data;
+  assert.equal(paid.status, 'pagata');
+  assert.ok(!('discount' in paid.lines[0]));
+  // un aggiornamento che non tocca le righe passa (le righe ricalcolate sono identiche)
+  assert.ifError((await owner.from('invoices').update({ notes: 'Grazie' }).eq('id', inv.id)).error);
 });

@@ -79,6 +79,8 @@ export interface InvoiceLine {
   quantity: number;
   unit_price: number;
   vat_rate: number;
+  /** sconto in percentuale (0–100); assente = nessuno sconto */
+  discount?: number;
 }
 
 export interface VatGroup {
@@ -110,6 +112,16 @@ export interface Invoice {
   cancelled_at: string | null;
   created_at: string;
   updated_at: string;
+  /** richiesta d'acquisto da cui è nata (null se creata a mano o se la richiesta è stata eliminata) */
+  request_id: string | null;
+}
+
+/** Fattura vista dal dettaglio di una richiesta. */
+export type RequestInvoice = Pick<Invoice, 'id' | 'number' | 'status' | 'currency' | 'total_amount' | 'due_date' | 'created_at'>;
+
+/** «Scaduta» = emessa, non saldata, scadenza passata (come invoice_overview). */
+export function displayStatus(i: { status: InvoiceStatus; due_date: string | null }): DisplayStatus {
+  return i.status === 'emessa' && i.due_date && i.due_date < todayIso() ? 'scaduta' : i.status;
 }
 
 export interface InvoiceOverview {
@@ -257,6 +269,8 @@ export interface LineDraft {
   quantity: string;
   unit_price: string;
   vat_rate: string;
+  /** sconto % (vuoto = nessuno) */
+  discount: string;
 }
 
 /**
@@ -287,20 +301,34 @@ export interface LineCheck {
   ok: boolean;
   /** messaggio per la riga, se non valida */
   error?: string;
+  /** importo della riga, sconto compreso */
   amountCents: bigint;
+  /** importo della riga senza sconto */
+  grossCents: bigint;
   rateHundredths: bigint;
+}
+
+/**
+ * Importo in centesimi come invoice_totals():
+ * round(quantità × prezzo × (100 − sconto) / 100, 2).
+ * Interi scalati: q ×1000, p ×100, sconto ×100 → centesimi = q·p·(10000 − s) / 10⁷.
+ */
+function amountCents(q: bigint, p: bigint, d: bigint): bigint {
+  return roundDiv(q * p * (10000n - d), 10_000_000n);
 }
 
 export function checkLine(l: LineDraft): LineCheck {
   const q = parseScaled(l.quantity, 3);
   const p = parseScaled(l.unit_price, 2);
   const r = l.vat_rate.trim() === '' ? 0n : parseScaled(l.vat_rate, 2);
-  const zero = { amountCents: 0n, rateHundredths: 0n };
+  const d = (l.discount ?? '').trim() === '' ? 0n : parseScaled(l.discount, 2);
+  const zero = { amountCents: 0n, grossCents: 0n, rateHundredths: 0n };
   if (!l.description.trim()) return { ok: false, error: 'Descrizione mancante', ...zero };
   if (q === null || q <= 0n) return { ok: false, error: 'Quantità non valida', ...zero };
   if (p === null) return { ok: false, error: 'Prezzo non valido', ...zero };
+  if (d === null || d < 0n || d > 10000n) return { ok: false, error: 'Sconto da 0 a 100%', ...zero };
   if (r === null || r < 0n || r > 10000n) return { ok: false, error: 'IVA da 0 a 100', ...zero };
-  return { ok: true, amountCents: roundDiv(q * p, 1000n), rateHundredths: r };
+  return { ok: true, amountCents: amountCents(q, p, d), grossCents: amountCents(q, p, 0n), rateHundredths: r };
 }
 
 export interface Totals {
@@ -308,19 +336,27 @@ export interface Totals {
   vat: number;
   total: number;
   groups: VatGroup[];
+  /** somma delle righe prima degli sconti in percentuale */
+  gross: number;
+  /** quanto tolgono gli sconti in percentuale (0 se nessuna riga ne ha) */
+  discount: number;
 }
 
 /**
- * Stesso conto del trigger: importo per riga arrotondato al
- * centesimo, IVA per aliquota arrotondata, totale = somma.
- * Le righe non valide non entrano nel conto.
+ * Stesso conto del trigger: importo per riga (sconto compreso)
+ * arrotondato al centesimo, IVA per aliquota arrotondata,
+ * totale = somma. Le righe non valide non entrano nel conto.
  */
 export function computeTotals(lines: LineDraft[]): Totals {
   const byRate = new Map<bigint, bigint>();
+  let gross = 0n;
+  let lineSum = 0n;
   for (const l of lines) {
     const c = checkLine(l);
     if (!c.ok) continue;
     byRate.set(c.rateHundredths, (byRate.get(c.rateHundredths) || 0n) + c.amountCents);
+    gross += c.grossCents;
+    lineSum += c.amountCents;
   }
   let net = 0n;
   let vat = 0n;
@@ -331,7 +367,10 @@ export function computeTotals(lines: LineDraft[]): Totals {
     vat += v;
     groups.push({ rate: Number(rate) / 100, net: Number(n) / 100, vat: Number(v) / 100 });
   }
-  return { net: Number(net) / 100, vat: Number(vat) / 100, total: Number(net + vat) / 100, groups };
+  return {
+    net: Number(net) / 100, vat: Number(vat) / 100, total: Number(net + vat) / 100, groups,
+    gross: Number(gross) / 100, discount: Number(gross - lineSum) / 100
+  };
 }
 
 /** Da numero a testo scrivibile: 49 → «49», 29.9 → «29.90». */
@@ -340,24 +379,36 @@ export function priceText(n: number): string {
 }
 
 export function lineToDraft(l: InvoiceLine): LineDraft {
-  return { description: l.description, quantity: String(Number(l.quantity)), unit_price: priceText(Number(l.unit_price)), vat_rate: String(Number(l.vat_rate)) };
+  return {
+    description: l.description, quantity: String(Number(l.quantity)), unit_price: priceText(Number(l.unit_price)), vat_rate: String(Number(l.vat_rate)),
+    discount: Number(l.discount) > 0 ? String(Number(l.discount)) : ''
+  };
 }
 
-/** Righe valide del modulo, nel formato salvato dal database. */
+/** Righe valide del modulo, nel formato salvato dal database (lo sconto solo se c'è). */
 export function draftToLines(lines: LineDraft[]): InvoiceLine[] {
   return lines
     .filter((l) => l.description.trim() || l.unit_price.trim())
-    .map((l) => ({
-      description: l.description.trim(),
-      quantity: Number(l.quantity.replace(',', '.')),
-      unit_price: Number(l.unit_price.replace(/['’\s]/g, '').replace(',', '.')),
-      vat_rate: l.vat_rate.trim() === '' ? 0 : Number(l.vat_rate.replace(',', '.'))
-    }));
+    .map((l) => {
+      const d = (l.discount ?? '').trim() === '' ? 0 : Number(l.discount.replace(',', '.'));
+      return {
+        description: l.description.trim(),
+        quantity: Number(l.quantity.replace(',', '.')),
+        unit_price: Number(l.unit_price.replace(/['’\s]/g, '').replace(',', '.')),
+        vat_rate: l.vat_rate.trim() === '' ? 0 : Number(l.vat_rate.replace(',', '.')),
+        ...(d !== 0 ? { discount: d } : {})
+      };
+    });
 }
 
+/** Importo della riga salvata, sconto compreso. */
 export function lineAmount(l: InvoiceLine): number {
-  return Number(roundDiv(parseScaled(String(l.quantity), 3)! * parseScaled(String(l.unit_price), 2)!, 1000n)) / 100;
+  const d = Number(l.discount) > 0 ? parseScaled(String(l.discount), 2)! : 0n;
+  return Number(amountCents(parseScaled(String(l.quantity), 3)!, parseScaled(String(l.unit_price), 2)!, d)) / 100;
 }
+
+/** Almeno una riga con sconto in percentuale: serve la colonna «Sconto». */
+export const hasDiscount = (lines: { discount?: number | string }[]) => lines.some((l) => Number(l.discount) > 0);
 
 /** «22» → «22%», «8.1» → «8.1%». */
 export const formatRate = (r: number) => `${Number(r).toLocaleString('de-CH', { maximumFractionDigits: 2 })}%`;
