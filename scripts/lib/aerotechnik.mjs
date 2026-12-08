@@ -123,7 +123,8 @@ export function chiaveColore(s) {
 export const COLORI_AERO = {
   'SILVER BRUSHED SURFACE': ['Argento, superficie spazzolata', 'Silber, Oberfläche gebürstet', 'Argent, surface brossée', 'Silver, brushed surface', 'Argento'],
   'MATT BLACK GEFRÄST': ['Nero opaco, diamantato', 'Schwarz matt, gefräst', 'Noir mat, diamanté', 'Matt black, machined', 'Nero'],
-  'PURESPORTS': ['PureSports', 'PureSports', 'PureSports', 'PureSports', null],
+  // PureSports (Barracuda): base nero opaco con anello colorato intercambiabile (Color Trim)
+  'PURESPORTS': ['Nero opaco PureSports', 'Schwarz matt PureSports', 'Noir mat PureSports', 'Matt black PureSports', 'Nero'],
   'MATT BLACK PURESPORTS': ['Nero opaco PureSports', 'Schwarz matt PureSports', 'Noir mat PureSports', 'Matt black PureSports', 'Nero'],
   'FULL POLISHED': ['Completamente lucidato', 'Vollpoliert', 'Entièrement poli', 'Full polished', 'Argento'],
   'POLISHED': ['Lucidato', 'Poliert', 'Poli', 'Polished', 'Argento'],
@@ -134,7 +135,8 @@ export const COLORI_AERO = {
   'RACING WHITE': ['Bianco racing', 'Racing-Weiss', 'Blanc racing', 'Racing white', 'Bianco'],
   'MATT BLACK POLISHED': ['Nero opaco e lucidato', 'Schwarz matt poliert', 'Noir mat poli', 'Matt black polished', 'Nero'],
   'SATIN BLACK ML': ['Nero satinato, bordo diamantato', 'Schwarz satiniert, Felgenhorn glanzgedreht', 'Noir satiné, lèvre diamantée', 'Satin black, machined lip', 'Nero'],
-  'HYPER BLACK SILVER': ['Hyper Black Silver', 'Hyper Black Silver', 'Hyper Black Silver', 'Hyper Black Silver', null],
+  // argento "hyper" scuro (Team82 RS118): come hyper_black_silver negli altri listini
+  'HYPER BLACK SILVER': ['Hyper Black Silver', 'Hyper Black Silver', 'Hyper Black Silver', 'Hyper Black Silver', 'Argento'],
   'BLACK CHROME': ['Cromo nero', 'Schwarzchrom', 'Chrome noir', 'Black chrome', 'Nero'],
   'BLACK MACHINED RIM': ['Nero, bordo diamantato', 'Schwarz, Felgenhorn glanzgedreht', 'Noir, lèvre diamantée', 'Black, machined lip', 'Nero'],
   'BLACK MACHINED LIP': ['Nero, bordo diamantato', 'Schwarz, Felgenhorn glanzgedreht', 'Noir, lèvre diamantée', 'Black, machined lip', 'Nero'],

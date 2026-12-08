@@ -13,10 +13,11 @@
      npm run import:listini -- felgeo "<felgeostocks.csv>"         [--dry-run]
      npm run import:listini -- traduzioni-cerchi                   [--dry-run]
      npm run import:listini -- aerotechnik "<cartella Aerotechnik>"  [--dry-run] [--solo-giacenze]
-     … [--aggiorna-testi]  riscrive nome, descrizione breve e testi SEO
-                           (4 lingue) dei prodotti già importati con
-                           quelli generati ora; indirizzo (slug), foto,
-                           stato e modifiche agli altri campi restano.
+     … [--aggiorna-testi]  riscrive nome, descrizioni, testi SEO e
+                           attributi (colore, finitura…; 4 lingue) dei
+                           prodotti già importati con quelli generati ora;
+                           indirizzo (slug), foto, stato e gli altri campi
+                           restano.
 
    Regole comuni:
      • un prodotto per modello + finitura (cerchi) o per codice base
@@ -3295,7 +3296,7 @@ async function scrivi(prodotti, extra = {}) {
   const catId = Object.fromEntries(cats.map(c => [c.slug, c.id]));
   for (const p of prodotti) if (!catId[p.category]) { console.error(`✗ categoria "${p.category}" inesistente: applica le migrazioni`); process.exit(1); }
 
-  const esistenti = await tutte('products', 'id, import_key, slug, sku, translations, name, short_description, seo_title, seo_description');
+  const esistenti = await tutte('products', 'id, import_key, slug, sku, translations, name, short_description, seo_title, seo_description, description, attributes');
   const perKey = new Map(esistenti.filter(p => p.import_key).map(p => [p.import_key, p]));
   const slugUsati = new Set(esistenti.map(p => p.slug));
   const skuUsati = new Set(esistenti.map(p => p.sku).filter(Boolean));
@@ -3327,9 +3328,14 @@ async function scrivi(prodotti, extra = {}) {
   }
   if (nuovi.length) process.stdout.write('\n');
 
-  // prodotti già presenti: solo traduzioni mancanti (con --aggiorna-testi anche nome, descrizione breve e SEO)
+  // prodotti già presenti: solo traduzioni mancanti (con --aggiorna-testi anche nome, descrizioni, SEO e attributi)
   let tradotti = 0, riscritti = 0;
-  const TESTI = ['name', 'short_description', 'seo_title', 'seo_description'];
+  const TESTI = ['name', 'short_description', 'seo_title', 'seo_description', 'description', 'attributes'];
+  /** confronto che ignora l'ordine delle chiavi (jsonb le riordina) */
+  const stabile = (/** @type {any} */ x) => JSON.stringify(x, (_, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(k => [k, v[k]])) : v));
+  const uguali = (/** @type {any} */ a, /** @type {any} */ b) => stabile(a ?? null) === stabile(b ?? null);
+  /** @type {Record<string, number>} */
+  const campiRiscritti = {};
   for (const p of prodotti.filter(p => !nuovi.includes(p))) {
     const e = perKey.get(p.import_key);
     const manca = ALTRE.filter(l => !e.translations?.[l]?.name && p.translations[l]);
@@ -3338,22 +3344,24 @@ async function scrivi(prodotti, extra = {}) {
     /** @type {Record<string, any>} */
     const agg = {};
     if (AGGIORNA_TESTI) {
-      for (const k of TESTI) if (p[k] != null && p[k] !== e[k]) agg[k] = p[k];
+      for (const k of TESTI) if (p[k] != null && !uguali(p[k], e[k])) { agg[k] = p[k]; campiRiscritti[k] = (campiRiscritti[k] || 0) + 1; }
       for (const l of ALTRE) {
         if (manca.includes(l) || !p.translations[l] || !tr[l]) continue;
         const nuovo = { ...tr[l] };
         for (const k of TESTI) if (p.translations[l][k] != null) nuovo[k] = p.translations[l][k];
-        if (TESTI.some(k => nuovo[k] !== tr[l][k])) tr[l] = nuovo;
+        const diversi = TESTI.filter(k => !uguali(nuovo[k], tr[l][k]));
+        for (const k of diversi) campiRiscritti[`${k} ${l}`] = (campiRiscritti[`${k} ${l}`] || 0) + 1;
+        if (diversi.length) tr[l] = nuovo;
       }
     }
-    const trCambiate = manca.length || JSON.stringify(tr) !== JSON.stringify(e.translations || {});
+    const trCambiate = manca.length || !uguali(tr, e.translations || {});
     if (!trCambiate && !Object.keys(agg).length) continue;
     if (trCambiate) agg.translations = tr;
     if (!DRY) must(await db.from('products').update(agg).eq('id', e.id), `testi ${p.name}`);
     if (manca.length) tradotti++;
     if (AGGIORNA_TESTI) riscritti++;
   }
-  if (AGGIORNA_TESTI) console.log(`✓ testi riscritti: ${riscritti} prodotti già presenti`);
+  if (AGGIORNA_TESTI) console.log(`✓ testi riscritti: ${riscritti} prodotti già presenti${riscritti ? ` (${Object.entries(campiRiscritti).map(([k, n]) => `${k}: ${n}`).join(' · ')})` : ''}`);
 
   // varianti
   const ids = prodotti.map(p => perKey.get(p.import_key).id);
