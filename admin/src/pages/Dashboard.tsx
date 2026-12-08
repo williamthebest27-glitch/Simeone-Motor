@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Plus, Inbox, Package, FileEdit, CircleSlash, Sparkles, Loader, CheckCircle2, ArrowRight, Activity as ActivityIcon, FolderTree, UserRound, ArrowLeftRight } from 'lucide-react';
 import { sb } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
@@ -7,6 +7,7 @@ import { errorMessage } from '../lib/errors';
 import { formatDate, formatDateTime, timeAgo } from '../lib/format';
 import type { Activity, DashboardStats, RequestOverview } from '../lib/types';
 import { EmptyState, ErrorState, PageHeader, PageLoader, RequestBadge } from '../ui/kit';
+import { SitoPubblico } from '../ui/sito';
 
 export function Dashboard() {
   const { admin } = useAuth();
@@ -40,6 +41,13 @@ export function Dashboard() {
 
   useEffect(() => { void load(); }, [load]);
 
+  // arrivo dall'indicatore in alto ("Modifiche da pubblicare"): porta al riquadro del sito
+  const { hash } = useLocation();
+  const pronta = Boolean(stats);
+  useEffect(() => {
+    if (pronta && hash === '#sito') document.getElementById('sito')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [pronta, hash]);
+
   if (error) return <ErrorState error={error} onRetry={load} />;
   if (!stats) return <PageLoader />;
 
@@ -69,6 +77,8 @@ export function Dashboard() {
         <Kpi to="/prodotti?stato=draft" icon={<FileEdit size={18} />} label="In bozza" value={stats.products_draft} />
         <Kpi to="/prodotti?disponibilita=unavailable" icon={<CircleSlash size={18} />} label="Non disponibili" value={stats.products_unavailable} />
       </section>
+
+      <SitoPubblico />
 
       {rate && (
         <p className="rate-note">

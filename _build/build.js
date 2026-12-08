@@ -194,15 +194,15 @@ function catalogoLive(sez){
     '        Prezzi trasparenti e montaggio incluso: scegli il prodotto e inviaci una richiesta.',
     'hero: niente promessa di consegna in 48 ore');
 
-  // testi allineati ai reparti attivi (cerchi e assetti): niente scarichi,
+  // testi allineati ai reparti attivi (cerchi, assetti e scarichi): niente
   // chip, freni né marchi che il catalogo non tratta
   shop = sub(shop,
     '        Cerchi, scarichi, chip, freni e assetti selezionati dai migliori marchi al mondo.',
-    '        Cerchi in lega e assetti sportivi selezionati dai migliori marchi.',
+    '        Cerchi in lega, assetti sportivi e scarichi selezionati dai migliori marchi.',
     'hero: solo i reparti attivi');
   shop = sub(shop,
     'Dalla ruota al software motore: naviga per reparto e trova solo ciò che è compatibile con la tua auto.',
-    'Dai cerchi alle sospensioni: naviga per reparto e trova solo ciò che è compatibile con la tua auto.',
+    'Dai cerchi agli scarichi: naviga per reparto e trova solo ciò che è compatibile con il tuo veicolo.',
     'reparti: sottotitolo senza "software motore"');
   // marchi veri del catalogo (in ordine di prodotti); catalogo-live.html
   // li riallinea poi con quelli pubblicati
@@ -466,12 +466,12 @@ const head = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Imperial Performance — Ricambi e performance auto</title>
-<meta name="description" content="Cerchi in lega e assetti sportivi: molle, kit assetto e assetti a ghiera. Catalogo di ricambi e accessori auto: scegli il prodotto e richiedi disponibilità e preventivo.">
+<meta name="description" content="Cerchi in lega, assetti sportivi e scarichi per auto e moto: molle, kit assetto, assetti a ghiera e impianti Remus. Scegli il prodotto e richiedi disponibilità e preventivo.">
 <meta name="theme-color" content="#050505">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Imperial Performance — Ricambi e performance auto">
 <meta property="og:site_name" content="Imperial Performance">
-<meta property="og:description" content="Catalogo di cerchi in lega e assetti sportivi: molle ribassate, kit assetto, assetti a ghiera e accessori.">
+<meta property="og:description" content="Catalogo di cerchi in lega, assetti sportivi e scarichi: molle ribassate, kit assetto, assetti a ghiera, impianti di scarico e accessori.">
 <meta property="og:image" content="https://simeone-motor.vercel.app/img/hero-porsche-og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">

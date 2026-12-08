@@ -25,15 +25,15 @@ export const TESTI = {
     fr: 'Imperial Performance — Pièces auto et performance',
     en: 'Imperial Performance — Car parts and performance'
   },
-  'Cerchi in lega e assetti sportivi: molle, kit assetto e assetti a ghiera. Catalogo di ricambi e accessori auto: scegli il prodotto e richiedi disponibilità e preventivo.': {
-    de: 'Leichtmetallfelgen und Sportfahrwerke: Federn, Fahrwerkskits und Gewindefahrwerke. Katalog für Autoteile und Zubehör: Produkt wählen und Verfügbarkeit und Angebot anfragen.',
-    fr: 'Jantes en alliage et suspensions sport : ressorts, kits suspension et combinés filetés. Catalogue de pièces et accessoires auto : choisissez le produit et demandez disponibilité et devis.',
-    en: 'Alloy wheels and sports suspension: springs, suspension kits and coilovers. Car parts and accessories catalogue: choose the product and request availability and a quote.'
+  'Cerchi in lega, assetti sportivi e scarichi per auto e moto: molle, kit assetto, assetti a ghiera e impianti Remus. Scegli il prodotto e richiedi disponibilità e preventivo.': {
+    de: 'Leichtmetallfelgen, Sportfahrwerke und Auspuffanlagen für Auto und Motorrad: Federn, Fahrwerkskits, Gewindefahrwerke und Remus-Anlagen. Produkt wählen und Verfügbarkeit und Angebot anfragen.',
+    fr: 'Jantes en alliage, suspensions sport et échappements pour auto et moto : ressorts, kits suspension, combinés filetés et lignes Remus. Choisissez le produit et demandez disponibilité et devis.',
+    en: 'Alloy wheels, sports suspension and exhausts for cars and motorcycles: springs, suspension kits, coilovers and Remus systems. Choose the product and request availability and a quote.'
   },
-  'Catalogo di cerchi in lega e assetti sportivi: molle ribassate, kit assetto, assetti a ghiera e accessori.': {
-    de: 'Katalog für Leichtmetallfelgen und Sportfahrwerke: Tieferlegungsfedern, Fahrwerkskits, Gewindefahrwerke und Zubehör.',
-    fr: 'Catalogue de jantes en alliage et de suspensions sport : ressorts courts, kits suspension, combinés filetés et accessoires.',
-    en: 'Alloy wheels and sports suspension catalogue: lowering springs, suspension kits, coilovers and accessories.'
+  'Catalogo di cerchi in lega, assetti sportivi e scarichi: molle ribassate, kit assetto, assetti a ghiera, impianti di scarico e accessori.': {
+    de: 'Katalog für Leichtmetallfelgen, Sportfahrwerke und Auspuffanlagen: Tieferlegungsfedern, Fahrwerkskits, Gewindefahrwerke, Auspuffanlagen und Zubehör.',
+    fr: 'Catalogue de jantes en alliage, de suspensions sport et d’échappements : ressorts courts, kits suspension, combinés filetés, lignes d’échappement et accessoires.',
+    en: 'Alloy wheels, sports suspension and exhaust catalogue: lowering springs, suspension kits, coilovers, exhaust systems and accessories.'
   },
 
   // ---------- testata e menu ----------
@@ -52,14 +52,14 @@ export const TESTI = {
   'Menu': { de: 'Menü', fr: 'Menu', en: 'Menu' },
 
   // ---------- hero ----------
-  'Ricambi, Cerchi &amp; Assetti': { de: 'Teile, Felgen &amp; Fahrwerke', fr: 'Pièces, jantes &amp; suspensions', en: 'Parts, Wheels &amp; Suspension' },
+  'Cerchi, Assetti &amp; Scarichi': { de: 'Felgen, Fahrwerke &amp; Auspuff', fr: 'Jantes, suspensions &amp; échappements', en: 'Wheels, Suspension &amp; Exhausts' },
   'La tua auto': { de: 'Ihr Auto', fr: 'Votre voiture', en: 'Your car' },
   'merita il': { de: 'verdient das', fr: 'mérite le', en: 'deserves the' },
   'massimo.': { de: 'Beste.', fr: 'meilleur.', en: 'best.' },
-  'Scopri il nostro catalogo di ricambi, cerchi in lega e assetti sportivi selezionati. Qualità, affidabilità e assistenza su misura per ogni esigenza.': {
-    de: 'Entdecken Sie unseren Katalog mit ausgewählten Ersatzteilen, Leichtmetallfelgen und Sportfahrwerken. Qualität, Zuverlässigkeit und massgeschneiderte Betreuung für jeden Bedarf.',
-    fr: 'Découvrez notre catalogue de pièces, de jantes en alliage et de suspensions sport sélectionnées. Qualité, fiabilité et assistance sur mesure pour chaque besoin.',
-    en: 'Discover our catalogue of selected parts, alloy wheels and sports suspension. Quality, reliability and tailored support for every need.'
+  'Scopri il nostro catalogo di ricambi, cerchi in lega, assetti sportivi e scarichi selezionati. Qualità, affidabilità e assistenza su misura per ogni esigenza.': {
+    de: 'Entdecken Sie unseren Katalog mit ausgewählten Ersatzteilen, Leichtmetallfelgen, Sportfahrwerken und Auspuffanlagen. Qualität, Zuverlässigkeit und massgeschneiderte Betreuung für jeden Bedarf.',
+    fr: 'Découvrez notre catalogue de pièces, de jantes en alliage, de suspensions sport et d’échappements sélectionnés. Qualité, fiabilité et assistance sur mesure pour chaque besoin.',
+    en: 'Discover our catalogue of selected parts, alloy wheels, sports suspension and exhausts. Quality, reliability and tailored support for every need.'
   },
   'Esplora il catalogo': { de: 'Katalog entdecken', fr: 'Explorer le catalogue', en: 'Explore the catalogue' },
   'Contattaci': { de: 'Kontaktieren Sie uns', fr: 'Contactez-nous', en: 'Contact us' },
@@ -100,10 +100,10 @@ export const TESTI = {
   'Il tuo reparto': { de: 'Ihre eigene', fr: 'Votre écurie', en: 'Your own' },
   'corse': { de: 'Rennabteilung', fr: 'de course', en: 'race shop' },
   ', online.': { de: ', online.', fr: ', en ligne.', en: ', online.' },
-  'Cerchi in lega e assetti sportivi selezionati dai migliori marchi. Prezzi trasparenti e montaggio incluso: scegli il prodotto e inviaci una richiesta.': {
-    de: 'Leichtmetallfelgen und Sportfahrwerke der besten Marken. Transparente Preise und Montage inklusive: Wählen Sie das Produkt und senden Sie uns eine Anfrage.',
-    fr: 'Jantes en alliage et suspensions sport sélectionnées parmi les meilleures marques. Prix transparents et montage inclus : choisissez le produit et envoyez-nous une demande.',
-    en: 'Alloy wheels and sports suspension from the best brands. Transparent prices and fitting included: choose the product and send us a request.'
+  'Cerchi in lega, assetti sportivi e scarichi selezionati dai migliori marchi. Prezzi trasparenti e montaggio incluso: scegli il prodotto e inviaci una richiesta.': {
+    de: 'Leichtmetallfelgen, Sportfahrwerke und Auspuffanlagen der besten Marken. Transparente Preise und Montage inklusive: Wählen Sie das Produkt und senden Sie uns eine Anfrage.',
+    fr: 'Jantes en alliage, suspensions sport et échappements sélectionnés parmi les meilleures marques. Prix transparents et montage inclus : choisissez le produit et envoyez-nous une demande.',
+    en: 'Alloy wheels, sports suspension and exhausts from the best brands. Transparent prices and fitting included: choose the product and send us a request.'
   },
   'Cerca': { de: 'Suchen', fr: 'Rechercher', en: 'Search' },
   'Cerca prodotti': { de: 'Produkte suchen', fr: 'Rechercher des produits', en: 'Search products' },
@@ -129,10 +129,10 @@ export const TESTI = {
   'Ogni componente,': { de: 'Jede Komponente,', fr: 'Chaque composant,', en: 'Every component,' },
   'un': { de: 'eine', fr: 'un', en: 'a' },
   'reparto dedicato.': { de: 'eigene Abteilung.', fr: 'rayon dédié.', en: 'dedicated department.' },
-  'Dai cerchi alle sospensioni: naviga per reparto e trova solo ciò che è compatibile con la tua auto.': {
-    de: 'Von Felgen bis Fahrwerk: Stöbern Sie nach Abteilung und finden Sie nur, was zu Ihrem Auto passt.',
-    fr: 'Des jantes aux suspensions : naviguez par rayon et trouvez uniquement ce qui est compatible avec votre voiture.',
-    en: 'From wheels to suspension: browse by department and find only what fits your car.'
+  'Dai cerchi agli scarichi: naviga per reparto e trova solo ciò che è compatibile con il tuo veicolo.': {
+    de: 'Von Felgen bis Auspuff: Stöbern Sie nach Abteilung und finden Sie nur, was zu Ihrem Fahrzeug passt.',
+    fr: 'Des jantes aux échappements : naviguez par rayon et trouvez uniquement ce qui est compatible avec votre véhicule.',
+    en: 'From wheels to exhausts: browse by department and find only what fits your vehicle.'
   },
   ...Object.fromEntries(Array.from({ length: 11 }, (_, i) => {
     const n = String(i + 1).padStart(2, '0');

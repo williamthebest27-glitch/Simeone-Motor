@@ -13,6 +13,7 @@ import { useToast } from '../../ui/toast';
 import { ImageManager, type ImageDraft } from './ImageManager';
 import { VariantsEditor, variantLabel, type VariantDraft } from './VariantsEditor';
 import { deleteProducts, prepareImage } from './productOps';
+import { catalogoCambiato, SUL_SITO } from '../../lib/sito';
 
 interface FormState {
   name: string;
@@ -265,7 +266,8 @@ export function ProductEditor() {
       await saveVariants(productId!);
       await saveImages(productId!);
       toast.success(isNew ? 'Prodotto creato' : 'Modifiche salvate',
-        status === 'published' ? 'Visibile sul sito entro un minuto.' : status === 'draft' ? 'Salvato come bozza: non è visibile sul sito.' : 'Archiviato: non è visibile sul sito.');
+        status === 'published' ? SUL_SITO : status === 'draft' ? 'Salvato come bozza: non è visibile sul sito.' : 'Archiviato: non è visibile sul sito.');
+      catalogoCambiato();
       if (isNew) {
         snapshot.current = serialize(form, variants, images);
         nav(`/prodotti/${productId}`, { replace: true });
@@ -358,6 +360,7 @@ export function ProductEditor() {
       await deleteProducts([product.id]);
       snapshot.current = serialize(form, variants, images);
       toast.success('Prodotto eliminato');
+      catalogoCambiato();
       nav('/prodotti', { replace: true });
     } catch (e) {
       toast.error(e);

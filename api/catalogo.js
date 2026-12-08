@@ -13,13 +13,13 @@
      offerte=1  max=prezzo massimo   ordine=rel|name|asc|desc
      pagina=1  per=24  facets=1 (valori dei filtri e categorie)
 
-   Cache CDN 60 s per combinazione di parametri: le modifiche dal
-   pannello compaiono sul sito entro un minuto, senza deploy.
-   Con facets=1 (il calcolo pesante dei filtri) la CDN, passati i
-   60 s, continua a servire la copia che ha fino a un giorno e la
-   rinnova in background: nessun visitatore aspetta il calcolo e un
-   rinnovo fallito non arriva al sito. Le modifiche compaiono dalla
-   visita successiva al rinnovo.
+   I dati vengono dalla copia del catalogo (vedi _lib/copia.js): le
+   modifiche fatte nel pannello compaiono con il prossimo
+   aggiornamento del sito (ogni notte, o subito con "Aggiorna il
+   sito"). Ogni pubblicazione su Vercel svuota la cache della CDN,
+   quindi la cache può durare: 10 minuti, poi la CDN serve la copia
+   che ha (fino a un giorno) e la rinnova in background. Il limite
+   dei 10 minuti resta per il cambio EUR/CHF, aggiornato ogni giorno.
    ============================================================ */
 import { handle, json, env, HttpError } from './_lib/server.js';
 import { searchCatalog, catalogStats, categoryOut, fieldsOf } from './_lib/catalogo.js';
@@ -91,6 +91,5 @@ export const GET = handle(async (req) => {
       config: { turnstileSiteKey: env('TURNSTILE_SITE_KEY') || null }
     });
   }
-  const swr = wantFacets ? 86400 : 300;
-  return json(body, 200, { 'cache-control': `public, max-age=0, s-maxage=60, stale-while-revalidate=${swr}` });
+  return json(body, 200, { 'cache-control': 'public, max-age=0, s-maxage=600, stale-while-revalidate=86400' });
 });

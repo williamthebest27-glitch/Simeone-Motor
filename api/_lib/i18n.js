@@ -184,7 +184,10 @@ const VEHICLE = {
     offroad_open: { it: 'Fuoristrada aperto', de: 'Geländewagen offen', fr: 'Tout-terrain découvrable', en: 'Open off-roader' },
     van_wagon: { it: 'Furgone / station wagon', de: 'Kastenwagen / Kombi', fr: 'Fourgon / break', en: 'Van / estate' },
     targa: { it: 'Targa', de: 'Targa', fr: 'Targa', en: 'Targa' },
-    pickup: { it: 'Pick-up', de: 'Pick-up', fr: 'Pick-up', en: 'Pick-up' }
+    pickup: { it: 'Pick-up', de: 'Pick-up', fr: 'Pick-up', en: 'Pick-up' },
+    // moto e scooter (listino Remus moto di Aerotechnik)
+    motorcycle: { it: 'Moto', de: 'Motorrad', fr: 'Moto', en: 'Motorcycle' },
+    scooter: { it: 'Scooter', de: 'Roller', fr: 'Scooter', en: 'Scooter' }
   },
   drive: {
     fwd: { it: 'Trazione anteriore', de: 'Frontantrieb', fr: 'Traction avant', en: 'Front-wheel drive' },

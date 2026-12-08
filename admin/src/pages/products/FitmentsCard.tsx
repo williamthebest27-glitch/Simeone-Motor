@@ -11,7 +11,8 @@ const PAGE = 1000;
 const MAX_PAGES = 50;
 
 /**
- * Veicoli compatibili del prodotto (assetti MTS), in sola lettura:
+ * Veicoli compatibili del prodotto (assetti MTS, cerchi e scarichi
+ * Aerotechnik), in sola lettura:
  * arrivano dal listino del fornitore e si aggiornano reimportandolo.
  * Raggruppati per marca e modello, con il numero di versioni (motori).
  * Non compare nulla se il prodotto non ha compatibilità.
@@ -100,7 +101,7 @@ export function FitmentsCard({ productId, publicHref }: { productId: string; pub
     <section className="card">
       <header className="card__head">
         <h2>Veicoli compatibili</h2>
-        <span className="muted">Dal listino MTS · sola lettura</span>
+        <span className="muted">Dal listino del fornitore · sola lettura</span>
       </header>
       <div className="card__body stack">
         <div className="variants__bar">

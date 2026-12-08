@@ -13,6 +13,7 @@ import type { ProductOverview, RequestOverview } from '../lib/types';
 import { Field, Menu, Spinner, Thumb, useDebounced } from '../ui/kit';
 import { Modal } from '../ui/dialog';
 import { useToast } from '../ui/toast';
+import { SitoPill } from '../ui/sito';
 
 export function AppShell({ children }: { children: ReactNode }) {
   const [navOpen, setNavOpen] = useState(false);
@@ -93,6 +94,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <button className="icon-btn top__burger" onClick={() => setNavOpen(true)} aria-label="Apri menu"><MenuIcon size={20} /></button>
           <GlobalSearch />
           <div className="top__right">
+            <SitoPill />
             <Menu
               align="right"
               trigger={<span className="top__profile"><span className="avatar avatar--sm">{initials(admin?.full_name || '', admin?.email)}</span><span className="top__name">{admin?.full_name || admin?.email}</span><ChevronDown size={15} /></span>}

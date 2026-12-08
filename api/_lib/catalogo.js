@@ -1,50 +1,36 @@
 // @ts-check
 /* ============================================================
-   Lettura del catalogo pubblico.
-   Solo prodotti PUBBLICATI in categorie ATTIVE; colonne scelte
-   una per una: il prezzo d'acquisto (cost_price), le bozze e i
-   dati interni non escono mai da qui.
+   Lettura del catalogo pubblico, dalla copia del catalogo
+   (copia.js): il sito non interroga il database per mostrare
+   prodotti, filtri, schede o veicoli. La copia si crea a ogni
+   pubblicazione su Vercel (scripts/copia-catalogo.mjs), ogni notte
+   se nel pannello è cambiato qualcosa, o subito con "Aggiorna il
+   sito" nel pannello.
+   Solo prodotti PUBBLICATI in categorie ATTIVE; la copia contiene
+   solo colonne pubbliche: prezzo d'acquisto, fornitore, bozze e
+   dati interni non ci entrano mai.
    Ogni testo esce nella lingua richiesta (italiano se manca la
    traduzione) e ogni prezzo nella valuta del visitatore, già come
    prezzo per il cliente IVA inclusa (vedi prezzi.js).
    ============================================================ */
-import { db, storageUrl } from './server.js';
+import { storageUrl } from './server.js';
 import { normLang, tr } from './i18n.js';
 import { convert } from './valuta.js';
 import { prezzoCliente, testoIvaInclusa } from './prezzi.js';
+import { leggiCopia, ricavato, fileScheda, esisteCopia } from './copia.js';
+import {
+  indiceCatalogo, indiceVeicoli, cercaCatalogo, filtriCatalogo, statisticheCatalogo, V, LISTA_ATTR
+} from './ricerca.js';
+
+export { LISTA_ATTR };
 
 /** @typedef {{ lang: string, currency?: string | null, rate?: number | null }} Ctx */
 
-const VARIANT_COLUMNS = 'id, sku, label, attributes, price, availability, quantity, active, sort_order, translations';
-const PRODUCT_COLUMNS = `
-  id, category_id, name, slug, sku, brand, short_description, price, currency,
-  price_visible, availability, quantity, attributes, specs, badge, updated_at, translations,
-  product_variants ( ${VARIANT_COLUMNS} ),
-  product_images ( storage_path, alt, sort_order, is_primary, width, height )`;
-
 /* ---------- categorie ---------- */
-let catMemo = /** @type {{ at: number, list: any[] } | null} */ (null);
 
-/**
- * Categorie con stato effettivo (una sottocategoria è attiva solo se lo è anche la principale).
- * In memoria 30 s; con fresh=true si rileggono subito: serve solo se un prodotto
- * punta a una categoria non ancora in memoria (appena creata dal pannello).
- * @param {boolean} [fresh]
- */
-export async function loadCategories(fresh = false) {
-  if (!fresh && catMemo && Date.now() - catMemo.at < 30_000) return catMemo.list;
-  const { data, error } = await db()
-    .from('categories')
-    .select('id, parent_id, name, slug, description, sort_order, active, spec_fields, image_path, translations')
-    .order('sort_order').order('name');
-  if (error) throw error;
-  const byId = new Map(data.map(c => [c.id, c]));
-  const list = data.map(c => {
-    const parent = c.parent_id ? byId.get(c.parent_id) : null;
-    return { ...c, parent, visible: c.active && (!parent || parent.active) };
-  });
-  catMemo = { at: Date.now(), list };
-  return list;
+/** Categorie con stato effettivo (una sottocategoria è attiva solo se lo è anche la principale). */
+export async function loadCategories() {
+  return indiceCatalogo().categorie;
 }
 
 /** Campi tecnici della categoria (e della principale) con etichette nella lingua. */
@@ -70,28 +56,6 @@ export function categoryOut(c, lang, count = 0) {
     parent: c.parent?.slug || null, count,
     image: storageUrl('category-images', c.image_path)
   };
-}
-
-/* ---------- filtri: un solo calcolo per combinazione ----------
-   catalog_facets è la query più pesante (tutto il catalogo). In
-   produzione bastavano pochi calcoli insieme per superare lo
-   statement_timeout di 8 s (errore 57014 → 500). Le richieste uguali
-   che arrivano insieme, o entro 60 s, sulla stessa istanza aspettano
-   lo stesso calcolo; un errore non resta in memoria. */
-const FACETS_TTL = 60_000;
-const facetsMemo = /** @type {Map<string, { at: number, p: Promise<any> }>} */ (new Map());
-
-/** @param {Record<string, unknown>} args */
-function cachedFacets(args) {
-  const key = JSON.stringify(args);
-  const hit = facetsMemo.get(key);
-  if (hit && Date.now() - hit.at < FACETS_TTL) return hit.p;
-  const forget = () => { if (facetsMemo.get(key)?.p === p) facetsMemo.delete(key); };
-  const p = Promise.resolve(db().rpc('catalog_facets', args))
-    .then(r => { if (r.error) forget(); return r; }, e => { forget(); throw e; });
-  facetsMemo.set(key, { at: Date.now(), p });
-  if (facetsMemo.size > 200) facetsMemo.delete(/** @type {string} */ (facetsMemo.keys().next().value));
-  return p;
 }
 
 /* ---------- prodotti ---------- */
@@ -120,7 +84,7 @@ export function shapeProduct(p, cat, ctx) {
   const money = n => (n == null ? null : canConvert ? conv(n) : cliente(n));
 
   const variants = (p.product_variants || [])
-    .filter(v => v.active)
+    .filter(v => v.active !== false)
     .sort((a, b) => a.sort_order - b.sort_order)
     .map(v => ({
       id: v.id, sku: v.sku,
@@ -130,7 +94,7 @@ export function shapeProduct(p, cat, ctx) {
       availability: v.availability, quantity: v.quantity
     }));
   const name = tr(p, 'name', lang);
-  const images = (p.product_images || [])
+  const images = (p.product_images || []).slice()
     .sort((a, b) => Number(b.is_primary) - Number(a.is_primary) || a.sort_order - b.sort_order)
     // testo alternativo: se è il nome italiano del prodotto (import), usa il nome nella lingua della pagina
     .map(i => ({ url: storageUrl('product-images', i.storage_path), alt: i.alt && i.alt !== p.name ? i.alt : name, width: i.width, height: i.height }));
@@ -166,7 +130,7 @@ export function shapeProduct(p, cat, ctx) {
 
 /**
  * Una pagina del catalogo con filtri, ordinamento e (a richiesta) i
- * valori dei filtri. Tutto il lavoro pesante lo fa il database.
+ * valori dei filtri, calcolati sulla copia in memoria.
  * @param {{ category?: string | null, q?: string | null, make?: string | null, model?: string | null,
  *   vehicle?: number | null, brands?: string[], avail?: string[], attrs?: Record<string, string[]>,
  *   sale?: boolean, priceMax?: number | null, sort?: string, page?: number, per?: number, facets?: boolean }} f
@@ -174,50 +138,42 @@ export function shapeProduct(p, cat, ctx) {
  */
 export async function searchCatalog(f, ctx) {
   const lang = normLang(ctx.lang);
-  const per = Math.min(Math.max(f.per || 24, 1), 96);
-  const page = Math.max(f.page || 1, 1);
+  const per = Math.min(Math.max(Math.trunc(f.per || 24), 1), 96);
+  const page = Math.max(Math.trunc(f.page || 1), 1);
   const common = {
-    p_lang: lang, p_category: f.category || null, p_q: f.q || null,
-    p_make: f.make || null, p_model: f.model || null, p_vehicle: f.vehicle || null, p_sale: Boolean(f.sale)
+    lang, category: f.category || null, q: f.q || null,
+    make: f.make || null, model: f.model || null, vehicle: f.vehicle || null, sale: Boolean(f.sale),
+    currency: ctx.currency || 'CHF', rate: ctx.rate ?? null
   };
-  const money = { p_currency: ctx.currency || 'CHF', p_rate: ctx.rate ?? null };
-
-  const [categories, res, facets] = await Promise.all([
-    loadCategories(),
-    db().rpc('catalog_search', {
-      ...common, ...money,
-      p_brands: f.brands?.length ? f.brands : null,
-      p_avail: f.avail?.length ? f.avail : null,
-      p_attrs: f.attrs || {},
-      p_price_max: f.priceMax ?? null,
-      p_sort: f.sort || 'rel',
-      p_limit: per, p_offset: (page - 1) * per
-    }),
-    f.facets ? cachedFacets({ ...common, ...money }) : Promise.resolve(null)
-  ]);
-  if (res.error) throw res.error;
-  if (facets?.error) throw facets.error;
-
-  /** @type {string[]} */
-  const ids = res.data?.ids || [];
-  let items = [];
-  if (ids.length) {
-    const { data, error } = await db().from('products').select(PRODUCT_COLUMNS).in('id', ids);
-    if (error) throw error;
-    let catById = new Map(categories.map(c => [c.id, c]));
-    if (data.some(p => !catById.has(p.category_id))) catById = new Map((await loadCategories(true)).map(c => [c.id, c]));
-    const byId = new Map(data.map(p => [p.id, p]));
-    items = ids.map(id => byId.get(id)).filter(Boolean).map(p => shapeProduct(p, catById.get(p.category_id), ctx));
-  }
-  const total = Number(res.data?.total || 0);
-  return { items, total, page, per, pages: Math.max(1, Math.ceil(total / per)), categories, facets: facets?.data || null };
+  const idx = indiceCatalogo();
+  const res = cercaCatalogo({
+    ...common,
+    brands: f.brands?.length ? f.brands : null,
+    avail: f.avail?.length ? f.avail : null,
+    attrs: f.attrs || {},
+    priceMax: f.priceMax ?? null,
+    sort: f.sort || 'rel',
+    limit: per, offset: (page - 1) * per
+  });
+  const catById = new Map(idx.categorie.map(c => [c.id, c]));
+  const items = res.voci.map(e => shapeProduct(e.p, catById.get(e.p.category_id), ctx));
+  const facets = f.facets ? filtriCatalogo(common) : null;
+  return { items, total: res.total, page, per, pages: Math.max(1, Math.ceil(res.total / per)), categories: idx.categorie, facets };
 }
 
 /** Numeri reali per la hero (prodotti, varianti, veicoli). */
 export async function catalogStats() {
-  const { data, error } = await db().rpc('catalog_stats');
-  if (error) throw error;
-  return data;
+  return statisticheCatalogo();
+}
+
+/** Tutti i prodotti pubblicati per slug (anche nelle categorie nascoste, per rispondere 404 alle loro pagine). */
+function prodottiPerSlug() {
+  return ricavato('prodotti-per-slug', () => {
+    /** @type {Map<string, any>} */
+    const m = new Map();
+    for (const p of leggiCopia('prodotti.json.gz').prodotti) m.set(p.slug, p);
+    return m;
+  });
 }
 
 /**
@@ -227,15 +183,23 @@ export async function catalogStats() {
  */
 export async function loadProduct(slug, ctx) {
   const lang = normLang(ctx.lang);
-  const { data, error } = await db()
-    .from('products')
-    .select(PRODUCT_COLUMNS + ', description, seo_title, seo_description')
-    .eq('slug', slug).eq('status', 'published').maybeSingle();
-  if (error) throw error;
-  if (!data) return null;
-  const cat = (await loadCategories()).find(c => c.id === data.category_id)
-    || (await loadCategories(true)).find(c => c.id === data.category_id);
+  const p = prodottiPerSlug().get(slug);
+  if (!p) return null;
+  const cat = indiceCatalogo().categorie.find(c => c.id === p.category_id);
   if (!cat || !cat.visible) return null;
+
+  // descrizione, testi SEO e compatibilità: nel file della scheda
+  const nome = fileScheda(slug);
+  const scheda = esisteCopia(nome) ? leggiCopia(nome).schede?.[slug] : null;
+  const d = scheda?.d || {};
+  /** @type {Record<string, any>} */
+  const translations = {};
+  for (const [l, t] of Object.entries(p.translations || {})) translations[l] = { ...t, ...(d.translations?.[l] || {}) };
+  const data = {
+    ...p, translations,
+    description: d.description ?? null, seo_title: d.seo_title ?? null, seo_description: d.seo_description ?? null
+  };
+
   const product = shapeProduct(data, cat, ctx);
   return {
     product: {
@@ -249,29 +213,25 @@ export async function loadProduct(slug, ctx) {
       parent: cat.parent ? { slug: cat.parent.slug, name: tr(cat.parent, 'name', lang) } : null,
       fields: fieldsOf(cat, lang)
     },
-    fitments: await loadFitments(data.id, product.variants, lang)
+    fitments: loadFitments(scheda?.fit || null, product.variants, lang)
   };
 }
 
 /**
  * Veicoli compatibili raggruppati per veicolo, con le note di montaggio
  * specifiche (quelle valide per tutti i veicoli sono già nella descrizione).
- * @param {string} productId @param {{ id: string, label: string, sku: string }[]} variants @param {string} lang
+ * @param {{ v: string[], r: any[][] } | null} fit compatibilità della scheda
+ * @param {{ id: string, label: string, sku: string }[]} variants @param {string} lang
  */
-async function loadFitments(productId, variants, lang) {
-  const rows = [];
-  for (let from = 0; ; from += 1000) {
-    const { data, error } = await db().from('product_fitments')
-      .select('variant_id, vehicle_id, lowering_front, lowering_rear, axle_load_front, axle_load_rear, info_id, note_ids, ' +
-        'vehicles ( make, model, engine, type_code, years, year_from, year_to, power_kw, power_hp, ccm, body, drive, fuel, engine_codes )')
-      .eq('product_id', productId)
-      .order('vehicle_id').order('variant_id')
-      .range(from, from + 999);
-    if (error) throw error;
-    rows.push(...data);
-    if (data.length < 1000) break;
-  }
-  if (!rows.length) return null;
+function loadFitments(fit, variants, lang) {
+  if (!fit || !fit.r?.length) return null;
+  const veicoli = indiceVeicoli();
+  // [indice variante, veicolo, ribassamento ant., post., carico ant., post., testo info, note]
+  const rows = fit.r.map(([vi, vehicleId, lf, lr, af, ar, info, notes]) => ({
+    variant_id: fit.v[vi] ?? null, vehicle_id: vehicleId,
+    lowering_front: lf, lowering_rear: lr, axle_load_front: af, axle_load_rear: ar,
+    info_id: info, note_ids: notes, vehicle: veicoli.perId.get(vehicleId) || null
+  }));
 
   const order = new Map(variants.map((v, i) => [v.id, i]));
   rows.sort((a, b) => (order.get(a.variant_id) ?? 99) - (order.get(b.variant_id) ?? 99));
@@ -288,7 +248,7 @@ async function loadFitments(productId, variants, lang) {
   for (const r of rows) {
     let g = byVehicle.get(r.vehicle_id);
     if (!g) {
-      g = { vehicle: r.vehicles, variants: new Set(), lowering: [r.lowering_front, r.lowering_rear], axle: [r.axle_load_front, r.axle_load_rear], notes: new Set(), info: new Set() };
+      g = { vehicle: r.vehicle, variants: new Set(), lowering: [r.lowering_front, r.lowering_rear], axle: [r.axle_load_front, r.axle_load_rear], notes: new Set(), info: new Set() };
       byVehicle.set(r.vehicle_id, g);
     }
     g.variants.add(r.variant_id);
@@ -296,32 +256,30 @@ async function loadFitments(productId, variants, lang) {
     if (r.info_id) g.info.add(r.info_id);
   }
 
-  const textIds = new Set();
-  for (const g of byVehicle.values()) { g.notes.forEach(n => textIds.add(n)); g.info.forEach(n => textIds.add(n)); }
-  const texts = new Map();
-  if (textIds.size) {
-    const { data, error } = await db().from('fitment_texts').select('id, de, it, fr, en').in('id', [...textIds]);
-    if (error) throw error;
-    const l = normLang(lang);
-    for (const x of data) texts.set(x.id, x[l] || x.it || x.de);
-  }
+  const l = normLang(lang);
+  const testo = (/** @type {number} */ id) => {
+    const x = veicoli.testi.get(id);
+    return x ? x[l] || x.it || x.de || '' : '';
+  };
 
   // numerazione delle note specifiche nell'ordine di apparizione
   const legend = [];
   const num = new Map();
   const ref = id => {
-    if (!num.has(id)) { num.set(id, legend.length + 1); legend.push({ n: legend.length + 1, text: texts.get(id) || '' }); }
+    if (!num.has(id)) { num.set(id, legend.length + 1); legend.push({ n: legend.length + 1, text: testo(id) }); }
     return num.get(id);
   };
   const variantLabel = new Map(variants.map(v => [v.id, v.label || v.sku]));
   const all = variants.length;
+  const s = (/** @type {any[] | null} */ v, /** @type {number} */ i) => (v ? v[i] : null);
 
   const list = [...byVehicle.values()].map(g => ({
-    make: g.vehicle?.make || '', model: g.vehicle?.model || '', engine: g.vehicle?.engine || '',
-    type: g.vehicle?.type_code || '', years: g.vehicle?.years || '', yearFrom: g.vehicle?.year_from ?? null, yearTo: g.vehicle?.year_to ?? null,
-    kw: g.vehicle?.power_kw ?? null, hp: g.vehicle?.power_hp ?? null, ccm: g.vehicle?.ccm ?? null,
-    body: g.vehicle?.body || '', drive: g.vehicle?.drive || '', fuel: g.vehicle?.fuel || '',
-    engineCodes: g.vehicle?.engine_codes || '',
+    make: s(g.vehicle, V.make) || '', model: s(g.vehicle, V.model) || '', engine: s(g.vehicle, V.engine) || '',
+    type: s(g.vehicle, V.type) || '', years: s(g.vehicle, V.years) || '',
+    yearFrom: s(g.vehicle, V.yearFrom) ?? null, yearTo: s(g.vehicle, V.yearTo) ?? null,
+    kw: s(g.vehicle, V.kw) ?? null, hp: s(g.vehicle, V.hp) ?? null, ccm: s(g.vehicle, V.ccm) ?? null,
+    body: s(g.vehicle, V.body) || '', drive: s(g.vehicle, V.drive) || '', fuel: s(g.vehicle, V.fuel) || '',
+    engineCodes: s(g.vehicle, V.codes) || '',
     lowering: g.lowering, axle: g.axle,
     only: g.variants.size < all ? [...g.variants].map(id => variantLabel.get(id)).filter(Boolean) : [],
     /** @type {number[]} */ refs: [], _g: g
@@ -347,6 +305,3 @@ export function formatSpec(value, field) {
   // un elenco ("19, 20" = set con due diametri) prende l'unità su ogni valore
   return LISTA_ATTR.has(field?.key) ? v.split(', ').map(conUnita).join(', ') : conUnita(v);
 }
-
-/** Attributi che possono contenere più valori separati da ", ". */
-export const LISTA_ATTR = new Set(['foratura', 'diametro', 'larghezza', 'foro_centrale']);

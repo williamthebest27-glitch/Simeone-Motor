@@ -5,6 +5,18 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "regions": ["fra1"],
+  "functions": {
+    "api/catalogo.js": { "includeFiles": "copia-catalogo/**" },
+    "api/pagina-prodotto.js": { "includeFiles": "copia-catalogo/**" },
+    "api/vetrina-cerchi.js": { "includeFiles": "copia-catalogo/**" },
+    "api/veicoli.js": { "includeFiles": "copia-catalogo/**" },
+    "api/sitemap.js": { "includeFiles": "copia-catalogo/**" },
+    "api/richieste.js": { "includeFiles": "copia-catalogo/meta.json" },
+    "api/admin/aggiorna-sito.js": { "includeFiles": "copia-catalogo/meta.json" }
+  },
+  "crons": [
+    { "path": "/api/admin/aggiorna-sito", "schedule": "0 3 * * *" }
+  ],
   "cleanUrls": true,
   "trailingSlash": false,
   "redirects": [
@@ -46,6 +58,13 @@
       "source": "/api/(.*)",
       "headers": [
         { "key": "X-Robots-Tag", "value": "noindex" }
+      ]
+    },
+    {
+      "source": "/_copia/(.*)",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex" },
+        { "key": "Cache-Control", "value": "no-store" }
       ]
     }
   ]

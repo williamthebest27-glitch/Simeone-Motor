@@ -6,8 +6,13 @@
    - Aversus, Mille Miglia, WP Wheels: il prezzo del listino è già
      quello di vendita, IVA inclusa: resta com'è.
    - Brock, RC Design: il listino ha già l'IVA svizzera: resta com'è.
-   - Tutti gli altri marchi (MTS Technik e Wheelforce compresi):
-     prezzo del listino (UVP brutto) + 22%.
+   - Cerchi Aerotechnik (Barracuda, Corspeed, Sigma, Team82, WORK):
+     prezzi già IVA inclusa, restano come sono (indicazione del
+     negozio, 8 dicembre 2026).
+   - Tutti gli altri marchi (MTS Technik, Wheelforce e gli scarichi
+     Remus di Aerotechnik, listino "exkl" cioè IVA esclusa, compresi):
+     prezzo del listino + 22%.
+   Gli articoli a prezzo 0 nel listino sono a prezzo su richiesta.
    Arrotondamento: CHF a 0.05, EUR al centesimo; poi l'eventuale
    cambio CHF/EUR come sempre (valuta.js).
 
@@ -15,14 +20,19 @@
    il prezzo del listino, invariato.
 
    La stessa regola è nel database (public.prezzo_cliente,
-   migrazione 20261206180000_prezzo_cliente.sql), che la usa per
-   ordinamento e filtro per prezzo del catalogo e per il prezzo
-   salvato nelle richieste: se cambiano i marchi o la percentuale,
-   vanno cambiati in entrambi i posti.
+   migrazioni 20261206180000_prezzo_cliente.sql e
+   20261208130000_prezzo_aerotechnik.sql), che la usa per il prezzo
+   salvato nelle richieste (e nelle funzioni catalog_* tenute per
+   tornare indietro): se cambiano i marchi o la percentuale, vanno
+   cambiati in entrambi i posti. Il catalogo del sito (copia) usa
+   questa.
    ============================================================ */
 
 /** Marchi con il prezzo del listino già finale, scritti senza spazi né trattini. */
-export const MARCHI_PREZZO_LISTINO = new Set(['aversus', 'millemiglia', 'wpwheels', 'brock', 'rcdesign']);
+export const MARCHI_PREZZO_LISTINO = new Set([
+  'aversus', 'millemiglia', 'wpwheels', 'brock', 'rcdesign',
+  'barracuda', 'corspeed', 'sigma', 'team82', 'work'   // cerchi Aerotechnik (Remus no: IVA esclusa)
+]);
 
 /** Ricarico sugli altri marchi: +22% (in centesimi di unità, per conti esatti). */
 const RICARICO_PERCENTO = 122;

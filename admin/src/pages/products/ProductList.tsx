@@ -9,6 +9,7 @@ import { AvailabilityBadge, EmptyState, ErrorState, Menu, PageHeader, Pagination
 import { useConfirm } from '../../ui/dialog';
 import { useToast } from '../../ui/toast';
 import { deleteProducts } from './productOps';
+import { catalogoCambiato, SUL_SITO } from '../../lib/sito';
 
 const PAGE_SIZE = 25;
 type SortKey = 'updated_at' | 'created_at' | 'name' | 'display_price';
@@ -90,7 +91,8 @@ export function ProductList() {
     setBusy(false);
     if (err) return toast.error(err);
     toast.success(ids.length === 1 ? `Prodotto: ${PRODUCT_STATUS[s].toLowerCase()}` : `${ids.length} prodotti: ${PRODUCT_STATUS[s].toLowerCase()}`,
-      s === 'published' ? 'Visibile sul sito entro un minuto.' : s === 'archived' ? 'Non più visibile sul sito.' : undefined);
+      s === 'published' ? SUL_SITO : s === 'archived' ? 'Non sarà più visibile sul sito dal prossimo aggiornamento.' : undefined);
+    catalogoCambiato();
     setSelected(new Set());
     void load();
   }
@@ -107,6 +109,7 @@ export function ProductList() {
     try {
       await deleteProducts(ids);
       toast.success(ids.length === 1 ? 'Prodotto eliminato' : `${ids.length} prodotti eliminati`);
+      catalogoCambiato();
       setSelected(new Set());
       void load();
     } catch (e) {
@@ -125,7 +128,7 @@ export function ProductList() {
     <>
       <PageHeader
         title="Prodotti"
-        subtitle="Gestisci il catalogo: le modifiche ai prodotti pubblicati compaiono sul sito entro un minuto."
+        subtitle="Gestisci il catalogo: le modifiche compaiono sul sito con il prossimo aggiornamento (stanotte, o subito dalla Dashboard)."
         actions={<Link to="/prodotti/nuovo" className="btn btn--primary"><Plus size={16} />Nuovo prodotto</Link>}
       />
 

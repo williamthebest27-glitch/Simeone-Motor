@@ -10,6 +10,7 @@ import { LangTabs, langHint } from '../../ui/langTabs';
 import { Modal, useConfirm } from '../../ui/dialog';
 import { useToast } from '../../ui/toast';
 import { prepareImage, validateImage } from '../products/productOps';
+import { catalogoCambiato, SUL_SITO } from '../../lib/sito';
 
 export function Categories() {
   const [rows, setRows] = useState<Category[] | null>(null);
@@ -54,7 +55,8 @@ export function Categories() {
     const { error: err } = await sb().from('categories').update({ active }).eq('id', c.id);
     setBusyId(null);
     if (err) return toast.error(err);
-    toast.success(active ? 'Categoria attivata' : 'Categoria disattivata', active ? undefined : 'I suoi prodotti non compaiono più sul sito.');
+    toast.success(active ? 'Categoria attivata' : 'Categoria disattivata', active ? SUL_SITO : 'I suoi prodotti spariranno dal sito con il prossimo aggiornamento.');
+    catalogoCambiato();
     void load();
   }
 
@@ -75,6 +77,7 @@ export function Categories() {
     setBusyId(null);
     if (err) return toast.error(err);
     toast.success('Categoria eliminata');
+    catalogoCambiato();
     void load();
   }
 
@@ -259,7 +262,8 @@ function CategoryDialog({ category, open, all, onClose, onSaved }: { category: C
         throw res.error;
       }
       if (category?.image_path && category.image_path !== image_path) await sb().storage.from('category-images').remove([category.image_path]);
-      toast.success(category ? 'Categoria aggiornata' : 'Categoria creata');
+      toast.success(category ? 'Categoria aggiornata' : 'Categoria creata', SUL_SITO);
+      catalogoCambiato();
       onSaved();
     } catch (err) {
       toast.error(errorMessage(err));

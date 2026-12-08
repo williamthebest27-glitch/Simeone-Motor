@@ -10,6 +10,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createClient } from '@supabase/supabase-js';
+import { creaCopia } from '../scripts/copia-catalogo.mjs';
 
 const URL_ = process.env.SUPABASE_URL;
 const ANON = process.env.SUPABASE_ANON_KEY;
@@ -41,19 +42,16 @@ const api = (path, { method = 'GET', token, body, headers = {} } = {}) =>
     body: body !== undefined ? JSON.stringify(body) : undefined
   }).then(async (r) => ({ status: r.status, body: await r.json().catch(() => null), headers: r.headers }));
 
-/* Il catalogo pubblico legge le tabelle precalcolate catalogo_*, che il
-   database aggiorna ogni minuto (pg_cron "catalogo-coda"): un prodotto
-   appena pubblicato entra nell'elenco del sito entro un minuto. Prezzi,
-   testi, marca e categoria invece si leggono subito. Qui si riprova
-   finché fn() restituisce qualcosa, al massimo `timeout` ms. */
-async function attendiCatalogo(fn, msg, timeout = 75_000) {
-  const fine = Date.now() + timeout;
-  for (;;) {
-    const v = await fn();
-    if (v) return v;
-    if (Date.now() > fine) assert.fail(`${msg} (atteso ${timeout / 1000} s)`);
-    await new Promise((r) => setTimeout(r, 1500));
-  }
+/* Il sito pubblico (catalogo, schede prodotto, cerca veicolo, sitemap)
+   legge la copia del catalogo in copia-catalogo/, non il database:
+   online si rigenera a ogni pubblicazione del sito (pulsante "Aggiorna
+   il sito" del pannello o controllo notturno). Qui la si rigenera dopo
+   ogni modifica che il sito deve mostrare; il server di sviluppo rilegge
+   i file quando meta.json cambia (controlla al massimo una volta al
+   secondo, da cui la breve attesa). */
+async function aggiornaCopia() {
+  await creaCopia();
+  await new Promise((r) => setTimeout(r, 1100));
 }
 
 async function makeUser(email, password, { adminRole } = {}) {
@@ -87,6 +85,8 @@ after(async () => {
   for (const id of created.categories) await service.from('categories').delete().eq('id', id);
   for (const id of created.users) await service.auth.admin.deleteUser(id);
   await service.from('request_rate_limits').delete().neq('id', 0);
+  // la copia locale non deve tenere i prodotti di prova appena eliminati
+  if (created.products.length || created.categories.length) await creaCopia();
 });
 
 /* ---------------- sicurezza: ruolo anonimo ---------------- */
@@ -181,15 +181,44 @@ test('admin: categoria, prodotto, varianti, immagine, pubblicazione e visibilit�
 
   const pub = await admin.from('products').update({ status: 'published' }).eq('id', prod.data.id);
   assert.ifError(pub.error);
-  const pp = await attendiCatalogo(async () => (await testItems()).find((p) => p.id === prod.data.id), 'pubblicato → nel catalogo');
-  // prezzo per il cliente: listino + 22% (marca non tra Aversus, Mille Miglia, WP Wheels)
+  // sul sito appare con la copia successiva (come online alla prossima pubblicazione)
+  assert.ok(!(await testItems()).some((p) => p.id === prod.data.id), 'prima di aggiornare il sito resta fuori');
+  // il pannello lo segnala: modifiche da pubblicare (solo per gli admin)
+  assert.equal((await api('/api/admin/aggiorna-sito')).status, 401);
+  const st = await api('/api/admin/aggiorna-sito', { token: adminToken });
+  assert.equal(st.status, 200);
+  assert.equal(st.body.daPubblicare, true, 'modifica dal pannello → da pubblicare');
+  await aggiornaCopia();
+  const st2 = await api('/api/admin/aggiorna-sito', { token: adminToken });
+  assert.ok(st2.body.online.versione >= st.body.database.versione, 'la copia nuova contiene la modifica');
+  const pp = (await testItems()).find((p) => p.id === prod.data.id);
+  assert.ok(pp, "pubblicato → nel catalogo dopo l'aggiornamento del sito");
+  // prezzo per il cliente: listino + 22% (marca non tra quelle a prezzo di listino)
   assert.deepEqual([pp.price.from, pp.price.to, pp.variants.length], [134.2, 158.6, 2]);
   assert.ok(!JSON.stringify(pp).includes('cost'), 'prezzo d\'acquisto mai esposto');
-  // Aversus, Mille Miglia, WP Wheels: prezzo del listino com'è (anche scritti in altro modo)
+  // Aversus, Mille Miglia, WP Wheels, Brock, RC Design e i marchi Aerotechnik:
+  // prezzo del listino com'è (anche scritti in altro modo)
   await admin.from('products').update({ brand: 'WP-Wheels' }).eq('id', prod.data.id);
+  await aggiornaCopia();
   const wp = (await testItems()).find((p) => p.id === prod.data.id);
   assert.deepEqual([wp.price.from, wp.price.to], [110, 130], 'marca a prezzo di listino');
+  await admin.from('products').update({ brand: 'Team 82' }).eq('id', prod.data.id);
+  await aggiornaCopia();
+  const te = (await testItems()).find((p) => p.id === prod.data.id);
+  assert.deepEqual([te.price.from, te.price.to], [110, 130], 'cerchi Aerotechnik: prezzo IVA inclusa del listino');
+  // scarichi Remus: listino IVA esclusa → + 22%
+  await admin.from('products').update({ brand: 'REMUS' }).eq('id', prod.data.id);
+  await aggiornaCopia();
+  const re = (await testItems()).find((p) => p.id === prod.data.id);
+  assert.deepEqual([re.price.from, re.price.to], [134.2, 158.6], 'Remus: listino + 22%');
+  // stessa regola nel database (prezzo salvato nelle richieste)
+  for (const [brand, atteso] of [['Team 82', 100], ['WORK', 100], ['remus', 122], ['Keskin', 122]]) {
+    const r = await service.rpc('prezzo_cliente', { p_price: 100, p_brand: brand, p_currency: 'CHF' });
+    assert.ifError(r.error);
+    assert.equal(Number(r.data), atteso, `prezzo_cliente nel database: ${brand}`);
+  }
   await admin.from('products').update({ brand: '' }).eq('id', prod.data.id);
+  await aggiornaCopia();
   const page = await fetch(pageUrl('it', 'prodotti'));
   assert.equal(page.status, 200);
   const html = await page.text();
@@ -204,11 +233,13 @@ test('admin: categoria, prodotto, varianti, immagine, pubblicazione e visibilit�
   assert.equal(new URL(old.headers.get('location'), SITE).pathname, `/it/prodotti/prodotto-test-${RUN}`);
 
   await admin.from('products').update({ price_visible: false }).eq('id', prod.data.id);
+  await aggiornaCopia();
   const hidden = (await testItems()).find((p) => p.id === prod.data.id);
   assert.equal(hidden.price.visible, false);
   assert.ok(hidden.variants.every((x) => x.price === null), 'prezzo nascosto anche sulle varianti');
 
   await admin.from('categories').update({ active: false }).eq('id', cat.data.id);
+  await aggiornaCopia();
   assert.ok(!(await testItems()).some((p) => p.id === prod.data.id), 'categoria inattiva → prodotti nascosti');
 
   const delCat = await admin.from('categories').delete().eq('id', cat.data.id);
@@ -237,7 +268,8 @@ test('admin: traduzioni salvate dal pannello compaiono sul sito nella lingua giu
   created.products.push(prod.data.id);
 
   const list = async (lang, valuta) => (await api(`/api/catalogo?cat=lingue-${RUN}&lang=${lang}&valuta=${valuta}`)).body;
-  const item = await attendiCatalogo(async () => (await list('de', 'EUR')).items.find((p) => p.id === prod.data.id), 'prodotto pubblicato nel catalogo');
+  await aggiornaCopia();
+  const item = (await list('de', 'EUR')).items.find((p) => p.id === prod.data.id);
   assert.equal(item?.name, `Testfelge ${RUN}`, 'nome tedesco nel catalogo');
   assert.equal(item.short, 'Deutsche Beschreibung');
   assert.equal(item.categoryName, `Sprachen ${RUN}`, 'nome categoria tedesco');
@@ -264,6 +296,7 @@ test('admin: traduzioni salvate dal pannello compaiono sul sito nella lingua giu
   // modificando il testo italiano dal pannello resta la traduzione tedesca dei testi
   const upd = await admin.from('products').update({ name: `Cerchio prova ${RUN} bis` }).eq('id', prod.data.id);
   assert.ifError(upd.error);
+  await aggiornaCopia();
   const again = (await list('de', 'EUR')).items.find((p) => p.id === prod.data.id);
   assert.equal(again?.name, `Testfelge ${RUN}`);
 });
@@ -284,6 +317,27 @@ test('admin: legge compatibilità veicoli e cambio; i visitatori solo tramite AP
   assert.equal(geo.body.currency, 'EUR', 'Germania → EUR');
   const ch = await api('/api/geo', { headers: { 'x-vercel-ip-country': 'CH' } });
   assert.equal(ch.body.currency, 'CHF', 'Svizzera → CHF');
+});
+
+test('cerca veicolo: scelta auto o moto', async () => {
+  const tutte = (await api('/api/veicoli?lang=it')).body.makes;
+  const auto = (await api('/api/veicoli?lang=it&tipo=auto')).body.makes;
+  const moto = (await api('/api/veicoli?lang=it&tipo=moto')).body.makes;
+  assert.equal((await api('/api/veicoli?tipo=bici')).status, 400, 'tipo non valido rifiutato');
+  // ogni marca sta in una lista sola (le moto hanno marche proprie: "Honda Moto", "BMW Motorrad")
+  const slug = (/** @type {any[]} */ l) => l.map((m) => m.slug).sort();
+  assert.deepEqual(slug([...auto, ...moto]), slug(tutte), 'auto + moto = tutte le marche');
+  assert.ok(!auto.some((m) => moto.some((x) => x.slug === m.slug)), 'nessuna marca in entrambe le liste');
+  if (moto.length) {
+    // nella lista moto il nome è senza "Moto"; modelli e motori sono solo moto/scooter
+    assert.ok(!moto.some((m) => / Moto$/.test(m.name)), 'nomi delle marche moto senza "Moto"');
+    const m = moto[0];
+    const modelli = (await api(`/api/veicoli?lang=de&tipo=moto&marca=${m.slug}`)).body.models;
+    assert.ok(modelli.length > 0);
+    const motori = (await api(`/api/veicoli?lang=de&tipo=moto&marca=${m.slug}&modello=${modelli[0].slug}`)).body.engines;
+    assert.ok(motori.length > 0 && motori.every((e) => ['Motorrad', 'Roller'].includes(e.body)), 'solo moto e scooter');
+    assert.equal((await api(`/api/veicoli?lang=it&tipo=auto&marca=${m.slug}`)).body.models.length, 0, 'marca moto vuota tra le auto');
+  }
 });
 
 /* ---------------- richieste dal sito ---------------- */

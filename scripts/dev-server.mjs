@@ -7,6 +7,8 @@
    Uso:  npm run dev   →  http://localhost:3000
    Paese simulato per la valuta: variabile DEV_PAESE (es. DE), che
    diventa l'header x-vercel-ip-country messo da Vercel in produzione.
+   Il catalogo pubblico legge copia-catalogo/: se manca si crea
+   all'avvio; per aggiornarla con il server acceso: npm run copia.
    ============================================================ */
 import http from 'node:http';
 import fs from 'node:fs';
@@ -14,6 +16,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+process.chdir(ROOT);   // come su Vercel: i percorsi relativi (copia-catalogo/) partono dalla radice del progetto
 const DIST = path.join(ROOT, 'dist');
 const PORT = Number(process.env.PORT || 3000);
 const conf = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8'));
@@ -76,6 +79,11 @@ async function runApi(req, res, pathname, search) {
   response.headers.forEach((v, k) => { out[k] = v; });
   res.writeHead(response.status, out);
   res.end(Buffer.from(await response.arrayBuffer()));
+}
+
+if (!fs.existsSync(path.join(ROOT, 'copia-catalogo', 'meta.json'))) {
+  const { creaCopia } = await import('./copia-catalogo.mjs');
+  try { await creaCopia(); } catch (e) { console.error('✗ copia del catalogo non creata:', e instanceof Error ? e.message : e); }
 }
 
 http.createServer(async (req, res) => {

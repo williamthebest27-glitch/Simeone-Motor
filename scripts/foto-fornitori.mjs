@@ -5,7 +5,7 @@
    Gli import dei listini salvano nel prodotto gli indirizzi delle
    foto del fornitore. Questo script le carica davvero:
 
-     node --env-file=.env.local scripts/foto-fornitori.mjs Wheeltrade TWG [--dry-run] [--limit N]
+     node --env-file=.env.local scripts/foto-fornitori.mjs Wheeltrade TWG Aerotechnik [--dry-run] [--limit N]
 
    • solo prodotti di quei fornitori che non hanno ancora una foto;
    • prova i link nell'ordine salvato (il primo è la foto principale
@@ -23,7 +23,8 @@ import { fotoValida, caricaTutte } from './lib/foto.mjs';
 const HOST = {
   Wheeltrade: ['b2b.wheeltrade.pl'],
   TWG: ['www.dealer.twgonline.co.uk'],
-  Felgeo: ['felgeo.pl']
+  Felgeo: ['felgeo.pl'],
+  Aerotechnik: ['shop.aerotechnik.ch']
 };
 
 const args = process.argv.slice(2);
@@ -35,7 +36,7 @@ const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY } = process.env;
 const ignoti = fornitori.filter(f => !HOST[f]);
 if (!fornitori.length || ignoti.length || !SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
   if (ignoti.length) console.error(`Fornitore non previsto: ${ignoti.join(', ')} (previsti: ${Object.keys(HOST).join(', ')})`);
-  console.error('Uso: node --env-file=.env.local scripts/foto-fornitori.mjs <Wheeltrade|TWG|Felgeo> … [--dry-run] [--limit N]');
+  console.error('Uso: node --env-file=.env.local scripts/foto-fornitori.mjs <Wheeltrade|TWG|Felgeo|Aerotechnik> … [--dry-run] [--limit N]');
   process.exit(1);
 }
 

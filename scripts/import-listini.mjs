@@ -12,6 +12,11 @@
      npm run import:listini -- mts-listino "<pricelist.xlsx(.html)>" [--dry-run]
      npm run import:listini -- felgeo "<felgeostocks.csv>"         [--dry-run]
      npm run import:listini -- traduzioni-cerchi                   [--dry-run]
+     npm run import:listini -- aerotechnik "<cartella Aerotechnik>"  [--dry-run] [--solo-giacenze]
+     … [--aggiorna-testi]  riscrive nome, descrizione breve e testi SEO
+                           (4 lingue) dei prodotti già importati con
+                           quelli generati ora; indirizzo (slug), foto,
+                           stato e modifiche agli altri campi restano.
 
    Regole comuni:
      • un prodotto per modello + finitura (cerchi) o per codice base
@@ -25,7 +30,11 @@
      • rilanciarlo è sicuro: i prodotti già importati (import_key)
        mantengono testi e stato; si aggiornano prezzi e dati tecnici
        delle varianti e le compatibilità, si aggiungono le varianti
-       nuove, e si completano le traduzioni mancanti.
+       nuove, e si completano le traduzioni mancanti;
+     • testi lunghi (nome 200, titolo SEO 120, descrizione SEO 320
+       caratteri, limiti del database) tagliati a parola intera con
+       "…", mai a metà parola; ciò che distingue due prodotti dal nome
+       simile (componenti, codice) resta sempre intero.
    ============================================================ */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -37,18 +46,28 @@ import {
   ALTRE, FINITURE, COLORI, finituraIn, coloreIn, descrizioneCerchio, NOTE_VARIANTE,
   CARROZZERIE, TRAZIONI, ALIMENTAZIONI
 } from './lib/lingue.mjs';
+import {
+  csvRighe, leggiCsv, pulito, leggiGiacenze, MARCHE_CERCHI, modelloCerchio, chiaveColore, coloreAero, extraNomeCerchio, tipoOmologazione,
+  marcaVeicolo, soloPeriodo, veicoloCerchio, SOLO_ANT, SOLO_POST, distanziale, notaDistanziali, notaHinweis, hinweisRidondante,
+  veicoloPW, TIPI_SCARICO, testaPW, tipoComponente, configPW, traduciComponente, traduciConfig
+} from './lib/aerotechnik.mjs';
+import {
+  veicoloMoto, analizzaNomeMoto, testiMoto, distintiviMoto, righeHtml, rigaMoto, opzioneMoto, lineaMoto, specificheMoto, attributiMoto, SEZIONI
+} from './lib/remus-moto.mjs';
 
 const args = process.argv.slice(2);
 const tipo = args[0];
 const files = args.slice(1).filter(a => !a.startsWith('--'));
 const DRY = args.includes('--dry-run');
-const TIPI = ['wf', 'brock', 'mam', 'mts', 'wheeltrade', 'twg', 'mts-listino', 'felgeo', 'traduzioni-cerchi'];
+const SOLO_GIACENZE = args.includes('--solo-giacenze');
+const AGGIORNA_TESTI = args.includes('--aggiorna-testi');
+const TIPI = ['wf', 'brock', 'mam', 'mts', 'wheeltrade', 'twg', 'mts-listino', 'felgeo', 'traduzioni-cerchi', 'aerotechnik'];
 if (!TIPI.includes(tipo) || (tipo !== 'traduzioni-cerchi' && !files.length)) {
   console.error(`Uso: npm run import:listini -- <${TIPI.join('|')}> "<file>" … [--dry-run]`);
   process.exit(1);
 }
 const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY } = process.env;
-if ((!DRY || tipo === 'traduzioni-cerchi' || tipo === 'mts-listino' || tipo === 'felgeo') && (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY)) {
+if ((!DRY || tipo === 'traduzioni-cerchi' || tipo === 'mts-listino' || tipo === 'felgeo' || SOLO_GIACENZE) && (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY)) {
   console.error('Mancano SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY (file .env.local).');
   process.exit(1);
 }
@@ -109,7 +128,24 @@ const ET = {
   versione: { it: 'Versione', de: 'Ausführung', fr: 'Version', en: 'Version' },
   diametroMax: { it: 'Diametro massimo', de: 'Maximaler Durchmesser', fr: 'Diamètre maximal', en: 'Maximum diameter' },
   lunghezzaTot: { it: 'Lunghezza totale', de: 'Gesamtlänge', fr: 'Longueur totale', en: 'Total length' },
-  lunghezzaFiletto: { it: 'Lunghezza filetto', de: 'Gewindelänge', fr: 'Longueur filetée', en: 'Thread length' }
+  lunghezzaFiletto: { it: 'Lunghezza filetto', de: 'Gewindelänge', fr: 'Longueur filetée', en: 'Thread length' },
+  tipoGutachten: { it: 'Tipo (certificato)', de: 'Typ (Gutachten)', fr: 'Type (certificat)', en: 'Type (certificate)' },
+  materiale: { it: 'Materiale', de: 'Material', fr: 'Matériau', en: 'Material' },
+  omologazione: { it: 'Omologazione', de: 'Zulassung', fr: 'Homologation', en: 'Approval' },
+  linea: { it: 'Linea', de: 'Serie', fr: 'Gamme', en: 'Product line' },
+  codice: { it: 'Codice articolo', de: 'Artikelnummer', fr: 'Référence', en: 'Part number' },
+  terminale: { it: 'Fondello', de: 'Endkappe', fr: 'Embout de silencieux', en: 'End cap' },
+  raccordo: { it: 'Tubo di raccordo', de: 'Verbindungsrohr', fr: 'Tube de raccordement', en: 'Connection tube' },
+  collettore: { it: 'Collettore', de: 'Krümmer', fr: 'Collecteur', en: 'Header' },
+  catalizzatore: { it: 'Catalizzatore', de: 'Katalysator', fr: 'Catalyseur', en: 'Catalytic converter' },
+  accessorio: { it: 'Accessorio', de: 'Zubehör', fr: 'Accessoire', en: 'Accessory' },
+  powerring: { it: 'Power ring', de: 'Powerring', fr: 'Power ring', en: 'Power ring' },
+  presilenziatore: { it: 'Pre-silenziatore', de: 'Vorschalldämpfer', fr: 'Pré-silencieux', en: 'Pre-silencer' },
+  paracalore: { it: 'Paracalore', de: 'Hitzeschutzblech', fr: 'Protection thermique', en: 'Heat shield' },
+  inserto: { it: 'Inserto fonoassorbente', de: 'Soundeinsatz', fr: 'Insert sonore', en: 'Sound insert' },
+  diametro: { it: 'Diametro', de: 'Durchmesser', fr: 'Diamètre', en: 'Diameter' },
+  lato: { it: 'Lato', de: 'Seite', fr: 'Côté', en: 'Side' },
+  schema: { it: 'Schema', de: 'Bauart', fr: 'Configuration', en: 'Layout' }
 };
 const spec = (key, val) => ({ key, val });   // val: stringa uguale per tutte le lingue o { it, de, fr, en }
 function specsIn(lista) {
@@ -144,12 +180,12 @@ function prodottoCerchio({ key, category = 'cerchi', brand, model, finIt, finTr,
     short_description: shortT.it, description: '',
     attributes: { ...(colore ? { colore } : {}), ...(finIt ? { finitura: finIt } : {}) },
     specs: sp.it,
-    seo_title: `${name('it')} | ${cat.it}`.slice(0, 120), seo_description: shortT.it.slice(0, 320),
+    seo_title: titoloSeo(name('it'), cat.it), seo_description: accorcia(shortT.it, 320),
     translations: tradotto({
       name: Object.fromEntries(ALTRE.map(l => [l, name(l)])),
       short_description: shortT,
-      seo_title: Object.fromEntries(ALTRE.map(l => [l, `${name(l)} | ${cat[l]}`.slice(0, 120)])),
-      seo_description: Object.fromEntries(ALTRE.map(l => [l, shortT[l].slice(0, 320)])),
+      seo_title: Object.fromEntries(ALTRE.map(l => [l, titoloSeo(name(l), cat[l])])),
+      seo_description: Object.fromEntries(ALTRE.map(l => [l, accorcia(shortT[l], 320)])),
       attributes: Object.fromEntries(ALTRE.map(l => [l, { ...(colore ? { colore: col[l] } : {}), ...(finIt ? { finitura: fin[l] } : {}) }])),
       specs: sp
     }),
@@ -658,7 +694,7 @@ function leggiMTS(fileList) {
     }
     const top = [...modelli.entries()].sort((a, b) => b[1] - a[1]).map(([m]) => m);
     const sommario = top.slice(0, 2).join(', ') + (top.length > 2 ? ` +${top.length - 2}` : '');
-    const nome = l => `${label[l]} ${g.base} – ${sommario}`.slice(0, 200);
+    const nome = l => accorcia(`${label[l]} ${g.base} – ${sommario}`, 200);
 
     // ribassamento (se uguale per tutti i veicoli)
     const rib = new Set(fitments.map(f => `${f.lowering_front}|${f.lowering_rear}`).filter(s => s !== '|'));
@@ -707,14 +743,14 @@ function leggiMTS(fileList) {
     out.push({
       import_key: `mts:${t.kind}:${g.base}`, category: t.cat, brand: 'MTS Technik',
       name: nome('it'), slug: slugify(`${label.it} ${g.base} ${top[0] || ''}`), sku: g.base,
-      short_description: breve.it.slice(0, 500), description: '', __noteComuni: comuni,
+      short_description: accorcia(breve.it, 500), description: '', __noteComuni: comuni,
       attributes: {}, specs: sp.it,
-      seo_title: `${label.it} ${g.base} – ${top[0] || ''} | MTS Technik`.slice(0, 120), seo_description: breve.it.slice(0, 320),
+      seo_title: titoloSeo(`${label.it} ${g.base} – ${top[0] || ''}`, 'MTS Technik'), seo_description: accorcia(breve.it, 320),
       translations: tradotto({
         name: Object.fromEntries(ALTRE.map(l => [l, nome(l)])),
-        short_description: Object.fromEntries(ALTRE.map(l => [l, breve[l].slice(0, 500)])),
-        seo_title: Object.fromEntries(ALTRE.map(l => [l, `${label[l]} ${g.base} – ${top[0] || ''} | MTS Technik`.slice(0, 120)])),
-        seo_description: Object.fromEntries(ALTRE.map(l => [l, breve[l].slice(0, 320)])),
+        short_description: Object.fromEntries(ALTRE.map(l => [l, accorcia(breve[l], 500)])),
+        seo_title: Object.fromEntries(ALTRE.map(l => [l, titoloSeo(`${label[l]} ${g.base} – ${top[0] || ''}`, 'MTS Technik')])),
+        seo_description: Object.fromEntries(ALTRE.map(l => [l, accorcia(breve[l], 320)])),
         specs: sp
       }),
       currency: 'EUR', price_visible: prezzo.length > 0, availability: 'on_order', badge: null,
@@ -756,6 +792,25 @@ function descrizioniMTS(prodotti, trad) {
 const L4 = ['it', 'de', 'fr', 'en'];
 const stesso = s => ({ it: s, de: s, fr: s, en: s });
 const per4 = f => Object.fromEntries(L4.map(l => [l, f(l)]));
+
+/** Testo entro max caratteri: tagliato all'ultima parola intera, con "…" (mai a metà parola). */
+function accorcia(testo, max) {
+  const t = String(testo ?? '');
+  if (t.length <= max) return t;
+  const pezzo = t.slice(0, max - 1);
+  const i = pezzo.lastIndexOf(' ');
+  return (i >= max / 2 ? pezzo.slice(0, i) : pezzo).replace(/[\s,;:·–\-+(/]+$/, '') + '…';
+}
+/** base + separatore + coda entro max caratteri: si accorcia la base, la coda (ciò che distingue) resta intera. */
+function conCoda(base, sep, coda, max) {
+  const tutto = `${base}${sep}${coda}`;
+  return tutto.length <= max ? tutto : `${accorcia(base, max - sep.length - coda.length)}${sep}${coda}`;
+}
+/** Titolo per Google: "nome | categoria" se sta in 120 caratteri, altrimenti il solo nome (accorciato). */
+function titoloSeo(nome, categoria) {
+  const t = `${nome} | ${categoria}`;
+  return t.length <= 120 ? t : accorcia(nome, 120);
+}
 
 /** Finiture dei listini in inglese: [it, de, fr, en, colore base].
     I nomi commerciali (Hyper Black, Platinum Black…) restano invariati. */
@@ -988,12 +1043,12 @@ function ordinaCerchi(vs) {
 /** aggiunge una frase alla descrizione breve (e SEO) in tutte le lingue */
 function aggiungiFrase(p, frase) {
   if (!frase) return;
-  p.short_description = `${p.short_description} ${frase.it}`.trim().slice(0, 500);
-  p.seo_description = p.short_description.slice(0, 320);
+  p.short_description = accorcia(`${p.short_description} ${frase.it}`.trim(), 500);
+  p.seo_description = accorcia(p.short_description, 320);
   for (const l of ALTRE) {
     const t = p.translations[l] || (p.translations[l] = {});
-    t.short_description = `${t.short_description || ''} ${frase[l]}`.trim().slice(0, 500);
-    t.seo_description = t.short_description.slice(0, 320);
+    t.short_description = accorcia(`${t.short_description || ''} ${frase[l]}`.trim(), 500);
+    t.seo_description = accorcia(t.short_description, 320);
   }
 }
 /** prodotto semplice (accessori, ricambi, abbigliamento) */
@@ -1001,13 +1056,13 @@ function prodottoSemplice({ key, category, brand, nome, breve, descr = null, cat
   const sp = specsIn(specs);
   return {
     import_key: key, category, brand,
-    name: nome.it.slice(0, 200), slug: slugify(nome.it), sku: (sku || slugify(nome.it)).toUpperCase().slice(0, 70),
-    short_description: breve.it.slice(0, 500), description: descr?.it || '', attributes: {}, specs: sp.it,
-    seo_title: `${nome.it} | ${cat.it}`.slice(0, 120), seo_description: breve.it.slice(0, 320),
+    name: accorcia(nome.it, 200), slug: slugify(nome.it), sku: (sku || slugify(nome.it)).toUpperCase().slice(0, 70),
+    short_description: accorcia(breve.it, 500), description: descr?.it || '', attributes: {}, specs: sp.it,
+    seo_title: titoloSeo(nome.it, cat.it), seo_description: accorcia(breve.it, 320),
     translations: tradotto({
-      name: per4(l => nome[l].slice(0, 200)), short_description: per4(l => breve[l].slice(0, 500)),
+      name: per4(l => accorcia(nome[l], 200)), short_description: per4(l => accorcia(breve[l], 500)),
       description: descr ? per4(l => descr[l]) : null,
-      seo_title: per4(l => `${nome[l]} | ${cat[l]}`.slice(0, 120)), seo_description: per4(l => breve[l].slice(0, 320)),
+      seo_title: per4(l => titoloSeo(nome[l], cat[l])), seo_description: per4(l => accorcia(breve[l], 320)),
       specs: sp
     }),
     currency, price_visible: varianti.some(v => v.price != null), availability: 'on_order', badge, source,
@@ -2439,7 +2494,7 @@ async function leggiMTSListino(file) {
       return { sku: l.code, label: lab.it, attributes, translations: trVariante(lab, attr4), ...prezzo };
     });
     const label = d.label;
-    const nome = per4(l => `${label[l]} ${g.base}`.slice(0, 200));
+    const nome = per4(l => accorcia(`${label[l]} ${g.base}`, 200));
     const breve = suRichiesta(label, g.base);
     out.push({
       ...prodottoSemplice({ key: g.key, category: d.cat, brand: 'MTS Technik', nome, breve, cat: { it: 'MTS Technik', de: 'MTS Technik', fr: 'MTS Technik', en: 'MTS Technik' }, sku: g.base, source, varianti: etichetteUniche(varianti) }),
@@ -2536,6 +2591,687 @@ function parseCsv(text, sep = ';') {
 }
 
 /* ============================================================
+   AEROTECHNIK (shop.aerotechnik.ch) — prezzi in CHF, IVA inclusa
+   (il fornitore li dà già finali: nessuna maggiorazione).
+     cerchi:  un prodotto per modello + colore, le misure come varianti,
+              compatibilità dai ≈ 350 000 abbinamenti del fornitore;
+     Remus:   un prodotto per articolo (scarichi auto e moto);
+     giacenze: Bestand > 0 o "20+" → disponibile, altrimenti su ordinazione.
+   ============================================================ */
+const AERO_FOTO = 'https://shop.aerotechnik.ch/images/produkt/';
+const AERO_FILE = {
+  felgen: 'felgen_stammdaten.csv', anwendungen: 'felgenanwendungen.csv', pw: 'remus_pw_stammdaten.csv',
+  moto: 'remus_moto_stammdaten.csv', bestand: 'bestand_aero.csv'
+};
+/** cartella o elenco di file → { felgen, anwendungen, pw, moto, bestand } (percorsi) */
+function fileAerotechnik(lista) {
+  const out = {};
+  const tutti = lista.flatMap(p => (fs.existsSync(p) && fs.statSync(p).isDirectory() ? fs.readdirSync(p).map(f => path.join(p, f)) : [p]));
+  for (const f of tutti) for (const [k, nome] of Object.entries(AERO_FILE)) if (path.basename(f).toLowerCase() === nome) out[k] = f;
+  return out;
+}
+const fotoAero = nomi => [...new Set(nomi.map(bis).filter(Boolean))].map(n => /^https?:\/\//.test(n) ? n : AERO_FOTO + encodeURI(n));
+const PREZZO_CERCHIO_IVA = { it: 'Prezzo per cerchio, IVA inclusa.', de: 'Preis pro Felge, inkl. MWST.', fr: 'Prix par jante, TVA incluse.', en: 'Price per wheel, including VAT.' };
+const ALTRE_VERSIONI = { it: 'Altre versioni', de: 'Andere Ausführungen', fr: 'Autres versions', en: 'Other versions' };
+const NOTE_GENERALI = { it: 'Note di montaggio (valide per tutti i veicoli)', de: 'Montagehinweise (für alle Fahrzeuge)', fr: 'Remarques de montage (pour tous les véhicules)', en: 'Fitting notes (valid for all vehicles)' };
+
+/** raccoglitore di veicoli e note di montaggio (formato di scrivi()) */
+function nuovoArchivioAero() {
+  const veicoli = new Map();
+  const testi = { note: new Map(), info: new Map() };
+  const trad = Object.fromEntries(['it', 'fr', 'en'].map(l => [l, { note: {}, info: {} }]));   // come lo legge scrivi()
+  return {
+    veicoli, testi, trad,
+    /** registra una nota { it, de, fr, en } e restituisce la chiave (testo tedesco) */
+    nota(t4) {
+      if (!t4) return null;
+      if (!testi.note.has(t4.de)) { testi.note.set(t4.de, ''); for (const l of ['it', 'fr', 'en']) trad[l].note[t4.de] = t4[l]; }
+      return t4.de;
+    },
+    veicolo(v) {
+      const key = v.key;
+      if (!veicoli.has(key)) {
+        veicoli.set(key, {
+          make: v.make, model: v.model, make_slug: slugify(v.make), model_slug: slugify(v.model), engine: v.engine || '', type_code: v.type_code || '',
+          years: v.years || '', year_from: v.year_from ?? null, year_to: v.year_to ?? null, power_kw: v.power_kw ?? null,
+          power_hp: v.power_kw ? Math.round(v.power_kw * 1.35962) : null, ccm: v.ccm ?? null, body: v.body || '', drive: '', fuel: v.fuel || '',
+          codes: new Set(), key
+        });
+      }
+      return key;
+    }
+  };
+}
+
+/** note di asse e distanziali da un insieme di righe "VA\tHA\tdistanziale ant.\tdistanziale post." */
+function noteTecnicheAero(firme) {
+  let ant = false, post = false;
+  const F = new Set(), R = new Set();
+  for (const s of firme) {
+    const [va, ha, fd, rd] = s.split('\t');
+    if (va === '1') { ant = true; F.add(fd); }
+    if (ha === '1') { post = true; R.add(rd); }
+  }
+  const out = [];
+  if (ant && !post) out.push(SOLO_ANT);
+  if (post && !ant) out.push(SOLO_POST);
+  const uguali = F.size === R.size && [...F].every(x => R.has(x));
+  if (ant && post && uguali) out.push(notaDistanziali('both', F));
+  else { if (ant) out.push(notaDistanziali('front', F)); if (post) out.push(notaDistanziali('rear', R)); }
+  return out.filter(Boolean);
+}
+
+/** cerchi: felgen_stammdaten + felgenanwendungen */
+function leggiCerchiAero(f, disp, arch) {
+  const { head, rows } = leggiCsv(f.felgen);
+  const c = n => { const i = head.indexOf(n); if (i < 0) { console.error(`✗ ${AERO_FILE.felgen}: manca la colonna ${n}`); process.exit(1); } return i; };
+  const I = Object.fromEntries(['Artikelnummer', 'Name', 'Design', 'Farbe', 'Breite', 'Durchmesser', 'Nabe', 'Lochzahl', 'Lochkreis1', 'Lochkreis2', 'ET', 'TYP', 'Preis', 'Bild1', 'Bild2', 'Bild3'].map(n => [n, c(n)]));
+  const art = new Map();
+  for (const r of rows) {
+    const a = bis(r[I.Artikelnummer]);
+    if (!a) continue;
+    if (art.has(a)) { avvisa(a, 'codice ripetuto in felgen_stammdaten → tenuta la prima riga'); continue; }
+    art.set(a, r);
+  }
+  console.log(`  · ${AERO_FILE.felgen}: ${rows.length} righe → ${art.size} cerchi`);
+
+  // abbinamenti: un solo passaggio sul file (≈ 90 MB)
+  const carico = new Map();
+  const abb = new Map();          // `${art}\t${chiave veicolo}` → Map(nota Hinweis | '' → { h, firme:Set })
+  const cacheV = new Map();       // Marke|Typ|Modell|Hinweis → { key, h }
+  let nRighe = 0, nNote = 0, invertiti = new Set();
+  if (f.anwendungen) {
+    const it = csvRighe(fs.readFileSync(f.anwendungen, 'utf8'));
+    const h = it.next().value.map(x => x.trim());
+    const J = Object.fromEntries(['Marke', 'Typ', 'Modell', 'Hinweis', 'VA', 'HA', 'VA Scheibe', 'VA Scheibe ArtNr', 'HA Scheibe', 'HA Scheibe ArtNr', 'Artikelnummer', 'Traglast']
+      .map(n => { const i = h.indexOf(n); if (i < 0) { console.error(`✗ ${AERO_FILE.anwendungen}: manca la colonna ${n}`); process.exit(1); } return [n, i]; }));
+    for (const r of it) {
+      nRighe++;
+      const a = bis(r[J.Artikelnummer]);
+      if (!art.has(a)) continue;
+      const tl = num(r[J.Traglast]);
+      if (tl && !carico.has(a)) carico.set(a, tl);
+      const marke = bis(r[J.Marke]), typ = bis(r[J.Typ]), modell = bis(r[J.Modell]), hinw = bis(r[J.Hinweis]);
+      const ck = `${marke}|${typ}|${modell}|${hinw}`;
+      let cv = cacheV.get(ck);
+      if (!cv) {
+        const make = marcaVeicolo(marke);
+        const per = soloPeriodo(hinw);
+        const v = veicoloCerchio(make, typ, modell, per);
+        if (v.invertito) invertiti.add(`${marke} ${typ} ${modell} → ${v.years}`);
+        const key = `aero:f:${slugify(make)}:${slugify(v.model)}:${slugify(v.engine) || '-'}:${slugify(v.years) || '-'}`;
+        arch.veicolo({ ...v, make, key });
+        const hn = !per && hinw && !hinweisRidondante(hinw, marke, typ, modell) ? notaHinweis(hinw) : null;
+        cv = { key, h: hn };
+        cacheV.set(ck, cv);
+      }
+      const k = `${a}\t${cv.key}`;
+      let g = abb.get(k);
+      if (!g) abb.set(k, g = new Map());
+      const hk = cv.h ? cv.h.de : '';
+      let e = g.get(hk);
+      if (!e) g.set(hk, e = { h: cv.h, firme: new Set() });
+      e.firme.add(`${bis(r[J.VA])}\t${bis(r[J.HA])}\t${distanziale(r[J['VA Scheibe']], r[J['VA Scheibe ArtNr']])}\t${distanziale(r[J['HA Scheibe']], r[J['HA Scheibe ArtNr']])}`);
+    }
+    console.log(`  · ${AERO_FILE.anwendungen}: ${nRighe} righe → ${abb.size} abbinamenti cerchio-veicolo, ${arch.veicoli.size} veicoli`);
+    for (const x of invertiti) avvisa('periodo', `${x}: anno di fine prima dell'inizio nel listino (refuso del fornitore), periodo corretto`);
+  } else avvisa('compatibilità', `manca ${AERO_FILE.anwendungen}: cerchi importati senza veicoli compatibili`);
+
+  // note per abbinamento (art + veicolo)
+  const notePer = new Map();   // art → Map(vehicleKey → [t4])
+  for (const [k, g] of abb) {
+    const [a, vk] = k.split('\t');
+    const gruppi = [...g.values()];
+    const tech = gruppi.map(x => noteTecnicheAero(x.firme));
+    const firme = tech.map(t => t.map(n => n.de).sort().join('\n'));
+    const note = [];
+    if (new Set(firme).size <= 1) { for (const x of gruppi) if (x.h) note.push(x.h); note.push(...(tech[0] || [])); }
+    else gruppi.forEach((x, i) => {
+      const pre = x.h || ALTRE_VERSIONI;
+      if (x.h && !tech[i].length) note.push(x.h);
+      for (const n of tech[i]) note.push(per4(l => `${pre[l]} – ${n[l]}`));
+    });
+    const uniche = [...new Map(note.map(n => [n.de, n])).values()];
+    if (!notePer.has(a)) notePer.set(a, new Map());
+    notePer.get(a).set(vk, uniche);
+  }
+
+  // prodotti: marca + modello + colore
+  const gruppi = new Map();
+  for (const [a, r] of art) {
+    const design = bis(r[I.Design]).replace(/\s+/g, ' ');
+    const sp = design.indexOf(' ');
+    const b = (sp < 0 ? design : design.slice(0, sp)).toUpperCase();
+    const brand = MARCHE_CERCHI[b] || titleCase(b);
+    if (!MARCHE_CERCHI[b]) avvisa(a, `marca "${b}" non prevista → "${brand}"`);
+    const model = modelloCerchio(sp < 0 ? '' : design.slice(sp + 1)) || bis(r[I.Name]);
+    const k = chiaveColore(r[I.Farbe]);
+    const gk = `${brand}|${model}|${k}`;
+    if (!gruppi.has(gk)) gruppi.set(gk, { brand, model, k, farbe: bis(r[I.Farbe]), righe: [] });
+    gruppi.get(gk).righe.push([a, r]);
+  }
+  const out = [];
+  let nFit = 0, conPrefisso = 0;
+  for (const g of gruppi.values()) {
+    const fin = coloreAero(g.k) || finituraEn(g.k, `${g.brand} ${g.model}`) || { ...stesso(g.farbe), colore: null };
+    if (!fin.colore) avvisa(`${g.brand} ${g.model}`, `colore "${g.farbe}" senza colore di base: il prodotto non compare nel filtro per colore`);
+    // forgiato: tutto il modello (Design "… FORGED …") o solo alcune misure ("CORSPEED ATMOS FORGED 10.5x23")
+    const forgiate = new Set(g.righe.filter(([, r]) => /forged/i.test(g.model) || extraNomeCerchio(r[I.Name]).forgiato).map(([a]) => a));
+    const forgiato = forgiate.size === g.righe.length;
+    const tipi = new Set();
+    const varianti = g.righe.map(([a, r]) => {
+      const ex = extraNomeCerchio(r[I.Name]);
+      if (!forgiato && forgiate.has(a)) ex.extra = ex.extra ? per4(l => `${ex.extra[l]} · ${TECNO_EN.FORGED[l].toLowerCase()}`) : per4(l => TECNO_EN.FORGED[l].toLowerCase());
+      const pcds = [pcdNorm(`${bis(r[I.Lochzahl])}x${bis(r[I.Lochkreis1])}`), bis(r[I.Lochkreis2]) ? pcdNorm(`${bis(r[I.Lochzahl])}x${bis(r[I.Lochkreis2])}`) : null].filter(Boolean);
+      if (!pcds.length) avvisa(a, `foratura "${r[I.Lochzahl]}x${r[I.Lochkreis1]}" non riconosciuta`);
+      const t = tipoOmologazione(r[I.TYP]);
+      if (t) tipi.add(t);
+      const at = {
+        diametro: num(r[I.Durchmesser]), larghezza: num(r[I.Breite]), foratura: [...new Set(pcds)].sort(cmpPcd).join(', '),
+        et: num(r[I.ET]), foro_centrale: num(r[I.Nabe]), carico: carico.get(a) ?? null, profilo: ex.profilo
+      };
+      for (const x of Object.keys(at)) if (at[x] == null || at[x] === '') delete at[x];
+      const lab = etichettaCerchio(at, pcds.length, ex.extra, false);
+      const prezzo = num(r[I.Preis]);
+      return {
+        sku: a, label: lab.it, attributes: at, translations: trVariante(lab), price: prezzo > 0 ? prezzo : null, cost_price: null,
+        availability: disp(a), supplier_ref: a, __foto: [r[I.Bild1], r[I.Bild2], r[I.Bild3]]
+      };
+    });
+    const vs = ordinaCerchi(etichetteUniche(varianti));
+    const primo = vs.find(v => bis(v.__foto[0])) || vs[0];
+    const foto = fotoAero(primo.__foto);
+    for (const v of vs) delete v.__foto;
+    const key = `aero:cerchi:${slugify(g.brand)}:${slugify(g.model)}:${slugify(g.k)}`;
+    const p = prodottoCerchio({
+      key, brand: g.brand, model: g.model, finIt: fin.it, finTr: { de: fin.de, fr: fin.fr, en: fin.en }, colore: fin.colore,
+      varianti: vs, currency: 'CHF', priceVisible: vs.some(v => v.price != null),
+      source: { supplier: 'Aerotechnik', file: AERO_FILE.felgen, imported_at: new Date().toISOString(), price: 'Preis CHF, IVA inclusa', foto },
+      skuBase: `AERO-${slugify(g.brand)}-${slugify(g.model)}-${slugify(g.k)}`,
+      specs: [spec('tecnologia', forgiato ? TECNO_EN.FORGED : null), spec('tipoGutachten', [...tipi].join(' · ') || null)]
+    });
+    if (vs.some(v => v.price != null)) aggiungiFrase(p, PREZZO_CERCHIO_IVA);
+
+    // compatibilità: per veicolo, note diverse tra le misure → prefisso con la misura
+    const label4 = new Map(vs.map(v => [v.sku, { it: v.label, ...Object.fromEntries(ALTRE.map(l => [l, v.translations?.[l]?.label || v.label])) }]));
+    const perVeicolo = new Map();
+    for (const v of vs) for (const [vk, note] of notePer.get(v.sku) || []) {
+      if (!perVeicolo.has(vk)) perVeicolo.set(vk, []);
+      perVeicolo.get(vk).push({ sku: v.sku, note });
+    }
+    const righe = [];
+    for (const [vk, lista] of perVeicolo) {
+      const comuni = lista.length > 1 ? new Set(lista[0].note.map(n => n.de).filter(d => lista.every(x => x.note.some(n => n.de === d)))) : null;
+      for (const x of lista) {
+        const note = x.note.map(n => {
+          if (!comuni || comuni.has(n.de)) return n;
+          conPrefisso++;
+          const lb = label4.get(x.sku);
+          return per4(l => `${lb[l]}: ${n[l]}`);
+        });
+        righe.push({ sku: x.sku, vehicleKey: vk, note });
+      }
+    }
+    // note presenti in tutte le righe: il sito le considera generali (le nasconde) → vanno in descrizione
+    if (righe.length) {
+      const tutte = righe[0].note.filter(n => righe.every(r => r.note.some(m => m.de === n.de)));
+      if (tutte.length) {
+        const testo = per4(l => `${NOTE_GENERALI[l]}:\n${tutte.map(n => `• ${n[l]}`).join('\n')}`);
+        p.description = testo.it;
+        for (const l of ALTRE) (p.translations[l] = p.translations[l] || {}).description = testo[l];
+      }
+    }
+    p.fitments = righe.map(r => ({
+      sku: r.sku, vehicleKey: r.vehicleKey, lowering_front: '', lowering_rear: '', axle_load_front: '', axle_load_rear: '',
+      info: null, notes: r.note.map(n => arch.nota(n))
+    }));
+    nFit += p.fitments.length;
+    out.push(p);
+  }
+  console.log(`  cerchi: ${out.length} prodotti, ${art.size} misure, ${nFit} compatibilità (${conPrefisso} note riferite a una sola misura)`);
+  return out;
+}
+
+/** lettura completa: { prodotti, extra } */
+function leggiAerotechnik(lista) {
+  const f = fileAerotechnik(lista);
+  const mancano = Object.keys(AERO_FILE).filter(k => !f[k]);
+  if (mancano.length) console.log(`  ! file non trovati: ${mancano.map(k => AERO_FILE[k]).join(', ')}`);
+  const giac = f.bestand ? leggiGiacenze(f.bestand) : new Map();
+  if (f.bestand) console.log(`  · ${AERO_FILE.bestand}: ${giac.size} codici, ${[...giac.values()].filter(Boolean).length} disponibili`);
+  const disp = a => (giac.get(a) ? 'in_stock' : 'on_order');
+  const arch = nuovoArchivioAero();
+  const prodotti = [];
+  if (f.felgen) prodotti.push(...leggiCerchiAero(f, disp, arch));
+  if (f.pw) prodotti.push(...leggiRemusPW(f, disp, arch));
+  if (f.moto) {
+    const moto = leggiRemusMoto(f, disp, arch);
+    // codici presenti in entrambi i listini Remus: nel PW sono righe spoglie (nome generico, nessun veicolo),
+    // la scheda moto è completa → il codice resta solo al prodotto moto
+    const skuMoto = new Set(moto.flatMap(p => p.varianti.map(v => v.sku)));
+    for (let i = prodotti.length - 1; i >= 0; i--) {
+      const p = prodotti[i];
+      if (!p.import_key.startsWith('aero:remus:') ||!p.varianti.some(v => skuMoto.has(v.sku))) continue;
+      p.varianti = p.varianti.filter(v => !skuMoto.has(v.sku));
+      if (p.fitments) p.fitments = p.fitments.filter(x => !skuMoto.has(x.sku));
+      if (!p.varianti.length) prodotti.splice(i, 1);
+    }
+    prodotti.push(...moto);
+  }
+  if (process.env.AERO_DEBUG) {
+    const d = process.env.AERO_DEBUG;
+    const nl = s => String(s || '').replace(/\n/g, ' ⏎ ');
+    fs.writeFileSync(`${d}/veicoli.txt`, [...arch.veicoli.values()].map(v => `${v.make} | ${v.model} | ${v.engine} | ${v.type_code} | ${v.years} | ${v.power_kw ?? ''} | ${v.body} | ${v.fuel} | ${v.key}`).sort().join('\n'));
+    fs.writeFileSync(`${d}/note.txt`, [...arch.testi.note.keys()].map(de => `${de}\n   it: ${arch.trad.it.note[de]}\n   fr: ${arch.trad.fr.note[de]}\n   en: ${arch.trad.en.note[de]}`).join('\n'));
+    fs.writeFileSync(`${d}/prodotti.txt`, prodotti.map(p => [`[${p.category}] ${p.name} · ${p.import_key} · ${p.sku} · ${p.availability} · ${p.price_visible}`,
+      `   de: ${p.translations.de?.name}`, `   fr: ${p.translations.fr?.name}`, `   en: ${p.translations.en?.name}`,
+      `   breve: ${p.short_description}`, `   de: ${p.translations.de?.short_description}`, `   en: ${p.translations.en?.short_description}`,
+      p.description ? `   descr: ${nl(p.description)}` : '', p.translations.de?.description ? `   descr de: ${nl(p.translations.de.description)}` : '',
+      p.translations.en?.description ? `   descr en: ${nl(p.translations.en.description)}` : '',
+      `   attr: ${JSON.stringify(p.attributes)} ${JSON.stringify(p.translations.en?.attributes || {})}`,
+      ...(p.specs || []).map(s => `   spec ${s.label}: ${s.value}`), ...(p.translations.en?.specs || []).map(s => `   spec en ${s.label}: ${s.value}`),
+      `   foto: ${(p.source.foto || []).join(' ')}`,
+      ...p.varianti.slice(0, 5).map(v => `   - ${v.sku} | ${v.label} | en: ${v.translations?.en?.label || ''} | ${v.price ?? '—'} | ${v.availability} | ${JSON.stringify(v.attributes)}`),
+      p.varianti.length > 5 ? `   … ${p.varianti.length} varianti` : '',
+      ...(p.fitments || []).slice(0, 4).map(f => `   ~ ${f.sku} → ${f.vehicleKey} | ${f.notes.join(' ‖ ')}`),
+      p.fitments?.length > 4 ? `   ~ … ${p.fitments.length} compatibilità` : ''].filter(Boolean).join('\n')).join('\n'));
+    console.log(`  (debug: ${arch.testi.note.size} note in ${d})`);
+  }
+  return { prodotti, extra: { veicoli: [...arch.veicoli.values()], testi: arch.testi, trad: arch.trad }, giac };
+}
+
+/*AERO-REMUS*/
+const PER4 = { it: 'per', de: 'für', fr: 'pour', en: 'for' };
+const KIT_TESTO = { it: 'Componenti del kit', de: 'Lieferumfang', fr: 'Contenu du kit', en: 'Kit contents' };
+const COD_TESTO = { it: 'cod.', de: 'Art.-Nr.', fr: 'réf.', en: 'part no.' };
+const COMPONENTE_T = { it: 'Componente', de: 'Teil', fr: 'Pièce', en: 'Part', ignoto: false };
+const OMOLOGAZIONE_CE = { it: 'CE', de: 'EG', fr: 'CE', en: 'EC' };
+const CAT_SCARICHI = {
+  auto: { it: 'Scarichi auto', de: 'Auspuffanlagen Auto', fr: 'Échappements auto', en: 'Car exhausts' },
+  moto: { it: 'Scarichi moto', de: 'Auspuffanlagen Motorrad', fr: 'Échappements moto', en: 'Motorcycle exhausts' }
+};
+const minuscola = s => (s ? s.charAt(0).toLowerCase() + s.slice(1) : s);
+/** opzione Remus "Etichetta: CODICE" → { lab, cod } (codice ripetuto e "Part: 045014 1500" ripuliti) */
+function opzioneRemus(o) {
+  const m = o.match(/^(.*?):\s*([^:]+)$/);
+  let lab = m ? m[1].trim() : o, cod = m ? m[2].trim() : '';
+  if (cod && lab.endsWith(`: ${cod}`)) lab = lab.slice(0, -(cod.length + 2)).trim();
+  if (/^Part\b/i.test(lab)) lab = '';
+  return { lab, cod };
+}
+/** elenco breve dei veicoli per il nome di un componente: "BMW M3 (G80), M4 (G82) …" */
+function riassuntoVeicoli(vs) {
+  const perMarca = new Map();
+  for (const v of vs) { if (!perMarca.has(v.make)) perMarca.set(v.make, new Set()); perMarca.get(v.make).add(v.model); }
+  const parti = [];
+  let n = 0, tot = 0;
+  for (const [mk, ms] of perMarca) {
+    tot += ms.size;
+    const lst = [...ms].slice(0, Math.max(0, 3 - n));
+    if (lst.length) { parti.push(`${mk} ${lst.join(', ')}`); n += lst.length; }
+  }
+  return parti.join(', ') + (tot > n ? ' …' : '');
+}
+/** nomi uguali in più prodotti → in coda ciò che li distingue (i componenti diversi, terminali per primi), altrimenti il codice.
+ *  p.__comp: [{ t: {it,de,fr,en}, cod, tipo }] (non salvato) */
+function nomiUnici(prodotti) {
+  const g = new Map();
+  for (const p of prodotti) { if (!g.has(p.name)) g.set(p.name, []); g.get(p.name).push(p); }
+  let nComp = 0, nCod = 0;
+  const testo = (lista, l) => lista.map(x => (l === 'de' ? x.t[l] : minuscola(x.t[l]))).join(' + ');
+  const aggiungi = (p, suff) => {
+    const sep = p.name.includes(' – ') ? ' · ' : ' – ';
+    p.name = conCoda(p.name, sep, suff.it, 200);
+    p.slug = slugify(p.name);
+    for (const l of ALTRE) if (p.translations[l]?.name) p.translations[l].name = conCoda(p.translations[l].name, sep, suff[l], 200);
+  };
+  for (const ps of g.values()) {
+    if (ps.length < 2) continue;
+    const comuni = new Set((ps[0].__comp || []).map(x => x.cod).filter(c => ps.every(p => (p.__comp || []).some(x => x.cod === c))));
+    const diversi = ps.map(p => (p.__comp || []).filter(x => !comuni.has(x.cod)));
+    // prima solo i terminali (gli adattatori che li accompagnano non servono a distinguere), poi tutto
+    const prova = filtro => diversi.map(d => per4(l => testo(d.filter(filtro), l)));
+    const distinti = suff => new Set(suff.map(s => s.it)).size;
+    let suff = prova(x => x.tipo === 'terminali');
+    if (!(suff.every(s => s.it) && distinti(suff) === ps.length)) { const s2 = prova(() => true); if (distinti(s2) > distinti(suff)) suff = s2; }
+    ps.forEach((p, i) => { if (suff[i].it) { aggiungi(p, suff[i]); nComp++; } });
+    // ancora uguali (stessi componenti con codici diversi): il codice articolo
+    const ancora = new Map();
+    for (const p of ps) { if (!ancora.has(p.name)) ancora.set(p.name, []); ancora.get(p.name).push(p); }
+    for (const qs of ancora.values()) if (qs.length > 1) for (const p of qs) { aggiungi(p, stesso(p.varianti[0].sku)); nCod++; }
+  }
+  for (const p of prodotti) delete p.__comp;
+  nCod += codiceSeUguali(prodotti);
+  return { nComp, nCod };
+}
+
+/** Ultima garanzia, lingua per lingua: nomi ancora uguali (anche diventati
+ *  uguali accorciandoli a 200 caratteri) → in coda il codice articolo. */
+function codiceSeUguali(prodotti) {
+  let n = 0;
+  for (const l of L4) {
+    const nomeDi = p => (l === 'it' ? p.name : p.translations[l]?.name);
+    const g = new Map();
+    for (const p of prodotti) { const k = nomeDi(p); if (!k) continue; if (!g.has(k)) g.set(k, []); g.get(k).push(p); }
+    for (const ps of g.values()) {
+      if (ps.length < 2) continue;
+      for (const p of ps) {
+        const cod = p.varianti[0].sku;
+        if (l === 'it') { p.name = conCoda(p.name, ' · ', cod, 200); p.slug = slugify(p.name); }
+        else p.translations[l].name = conCoda(p.translations[l].name, ' · ', cod, 200);
+        n++;
+      }
+    }
+  }
+  return n;
+}
+
+/** Remus auto: remus_pw_stammdaten (nomi e componenti in inglese) */
+function leggiRemusPW(f, disp, arch) {
+  const { head, rows } = leggiCsv(f.pw);
+  const c = n => { const i = head.indexOf(n); if (i < 0) { console.error(`✗ ${AERO_FILE.pw}: manca la colonna ${n}`); process.exit(1); } return i; };
+  const I = { art: c('Artikelnummer'), nome: c('Name'), descr: c('Beschreibung'), prezzo: c('Listenpreis (exkl)') };
+  const iFoto = head.map((h, i) => (/^Bild \d$/.test(h) ? i : -1)).filter(i => i >= 0);
+  const iOpz = head.map((h, i) => (h.startsWith('Option') ? i : -1)).filter(i => i >= 0);
+  const iVei = head.map((h, i) => (h.startsWith('Fahrzeug') ? i : -1)).filter(i => i >= 0);
+  const visti = new Set(), scartati = new Set(), ignoti = new Map();
+  const segnaIgnoto = (s, a) => { if (s && !ignoti.has(s)) ignoti.set(s, a); };
+  const radice = cod => String(cod).split('-')[0];
+  // impianto = nome "… for <veicolo>"; "Racing Sport Exhaust" o "Cat-Back System" da soli sono pezzi di ricambio
+  const impianto = s => { if (/^Part\b/i.test(s)) return null; const t = testaPW(s); return t && t.perChi ? t : null; };
+
+  // 1) lettura righe
+  const rec = [];
+  for (const r of rows) {
+    const art = bis(r[I.art]);
+    if (!art) continue;
+    if (visti.has(art)) { avvisa(art, `codice ripetuto in ${AERO_FILE.pw} → tenuta la prima riga`); continue; }
+    visti.add(art);
+    let nome = pulito(r[I.nome]);
+    const descr = pulito(r[I.descr]);
+    // impianti col nome di un loro componente ("Part: 751024 1000", "Non-resonated RACING cat-back-section"):
+    // il nome vero è all'inizio della descrizione
+    if (!impianto(nome) && descr && descr.toLowerCase() !== nome.toLowerCase()) {
+      const primo = configPW(nome, descr).primo;
+      if (impianto(primo)) nome = primo;
+    }
+    const pr = num(r[I.prezzo]);
+    const veic = new Map();
+    for (const i of iVei) {
+      const raw = pulito(r[i]);
+      if (!raw) continue;
+      const v = veicoloPW(raw);
+      if (!v) { scartati.add(raw); continue; }
+      const key = `aero:r:${slugify(v.make)}:${slugify(v.model)}:${slugify(v.engine) || '-'}:${slugify(v.years) || '-'}:${v.power_kw ?? '-'}${v.type_code ? ':' + slugify(v.type_code) : ''}`;
+      arch.veicolo({ ...v, key });
+      veic.set(key, v);
+    }
+    const visteOpz = new Set();
+    const comp = [];
+    for (const i of iOpz) {
+      const o = pulito(r[i]);
+      if (!o || visteOpz.has(o)) continue;
+      visteOpz.add(o);
+      const { lab, cod } = opzioneRemus(o);
+      const t = lab ? traduciComponente(lab) : COMPONENTE_T;
+      if (t.ignoto) segnaIgnoto(lab, art);
+      comp.push({ t, cod, lab, tipo: lab ? tipoComponente(lab) : 'accessori' });
+    }
+    rec.push({ art, nome, descr, price: pr > 0 ? pr : null, veic, comp, th: impianto(nome), foto: fotoAero(iFoto.map(i => r[i])), derivati: false });
+  }
+
+  // 2) veicoli mancanti, ricavati dal listino stesso:
+  //    impianto senza veicoli → quelli degli impianti con lo stesso "for …";
+  //    componente senza veicoli → quelli degli impianti dello stesso codice base che lo contengono (185016-1500 in 185016-1000-x)
+  const perChi = new Map(), perComp = new Map();
+  for (const x of rec) {
+    if (!x.veic.size) continue;
+    if (x.th?.perChi) { if (!perChi.has(x.th.perChi)) perChi.set(x.th.perChi, new Map()); for (const [k, v] of x.veic) perChi.get(x.th.perChi).set(k, v); }
+    if (x.th) for (const cp of x.comp) {
+      if (!cp.cod || radice(cp.cod) !== radice(x.art)) continue;
+      if (!perComp.has(cp.cod)) perComp.set(cp.cod, new Map());
+      for (const [k, v] of x.veic) perComp.get(cp.cod).set(k, v);
+    }
+  }
+  let nDaNome = 0, nDaKit = 0;
+  for (const x of rec) {
+    if (x.veic.size) continue;
+    const da = x.th ? perChi.get(x.th.perChi) : perComp.get(x.art);
+    if (da?.size) { x.veic = new Map(da); x.derivati = true; if (x.th) nDaNome++; else nDaKit++; }
+  }
+
+  // 3) prodotti
+  const out = [];
+  let nFit = 0, nImpianti = 0;
+  for (const x of rec) {
+    const { art, nome, descr, th, comp, veic } = x;
+    const ce = /\bEC\b/.test(nome) || comp.some(cp => /\bEC\b/.test(cp.lab));
+    let tipo, nome4, breve4;
+    if (th) {
+      nImpianti++;
+      tipo = th.tipo;
+      const { config } = configPW(nome, descr);
+      const cfg = config ? traduciConfig(config) : null;
+      for (const s of cfg?.ignoti || []) segnaIgnoto(s, art);
+      const q = th.qualifica ? traduciComponente(th.qualifica) : null;
+      const coda = per4(l => [q ? minuscola(q[l]) : '', cfg ? cfg[l] : ''].filter(Boolean).join(' · '));
+      const chi = th.perChi;
+      const base = {
+        it: `${th.testa.it} Remus${chi ? ` per ${chi}` : ''}`, de: `Remus ${th.testa.de}${chi ? ` für ${chi}` : ''}`,
+        fr: `${th.testa.fr} Remus${chi ? ` pour ${chi}` : ''}`, en: `Remus ${minuscola(th.testa.en)}${chi ? ` for ${chi}` : ''}`
+      };
+      nome4 = per4(l => (coda[l] ? `${base[l]} – ${coda[l]}` : base[l]));
+      const n = comp.length;
+      breve4 = {
+        it: `${th.testa.it} originale Remus${chi ? ` per ${chi}` : ''}.${coda.it ? ` Configurazione: ${coda.it}.` : ''}${n ? ` Il kit comprende ${n === 1 ? '1 componente' : `${n} componenti`}, elencati nella descrizione.` : ''}`,
+        de: `Original ${th.testa.de} von Remus${chi ? ` für ${chi}` : ''}.${coda.de ? ` Konfiguration: ${coda.de}.` : ''}${n ? ` Das Set umfasst ${n === 1 ? '1 Teil' : `${n} Teile`}, aufgeführt in der Beschreibung.` : ''}`,
+        fr: `${th.testa.fr} d'origine Remus${chi ? ` pour ${chi}` : ''}.${coda.fr ? ` Configuration : ${coda.fr}.` : ''}${n ? ` Le kit comprend ${n === 1 ? '1 pièce' : `${n} pièces`}, détaillées dans la description.` : ''}`,
+        en: `Genuine Remus ${minuscola(th.testa.en)}${chi ? ` for ${chi}` : ''}.${coda.en ? ` Configuration: ${coda.en}.` : ''}${n ? ` The kit includes ${n === 1 ? '1 part' : `${n} parts`}, listed in the description.` : ''}`
+      };
+    } else {
+      // "Part: 751024 1000" senza altro: componente col solo codice
+      const t = /^Part\b/i.test(nome) ? per4(l => `${COMPONENTE_T[l]} ${art}`) : traduciComponente(nome);
+      if (t.ignoto) segnaIgnoto(nome, art);
+      tipo = /^Part\b/i.test(nome) ? 'accessori' : tipoComponente(nome);
+      const rs = veic.size ? riassuntoVeicoli([...veic.values()]) : '';
+      nome4 = per4(l => `Remus ${t[l]}${rs ? ` – ${rs}` : ''}`);
+      breve4 = {
+        it: `Componente originale Remus: ${minuscola(t.it)}${rs ? `, per ${rs}` : ''}.`,
+        de: `Original-Remus-Teil: ${t.de}${rs ? `, für ${rs}` : ''}.`,
+        fr: `Pièce d'origine Remus : ${minuscola(t.fr)}${rs ? `, pour ${rs}` : ''}.`,
+        en: `Genuine Remus part: ${minuscola(t.en)}${rs ? `, for ${rs}` : ''}.`
+      };
+    }
+    const descr4 = comp.length ? per4(l => `${KIT_TESTO[l]}:\n${comp.map(cp => `• ${cp.t[l]}${cp.cod ? ` (${COD_TESTO[l]} ${cp.cod})` : ''}`).join('\n')}`) : null;
+    const tp = TIPI_SCARICO[tipo] || TIPI_SCARICO.accessori;
+    const p = prodottoSemplice({
+      key: `aero:remus:${art}`, category: 'scarichi-auto', brand: 'Remus', nome: nome4, breve: breve4, descr: descr4, cat: CAT_SCARICHI.auto,
+      currency: 'CHF', sku: `AERO-REMUS-${art}`, specs: [spec('omologazione', ce ? OMOLOGAZIONE_CE : null)],
+      source: { supplier: 'Aerotechnik', file: AERO_FILE.pw, imported_at: new Date().toISOString(), price: 'Listenpreis CHF IVA esclusa (exkl): sul sito + 22%', foto: x.foto, ...(x.derivati ? { veicoli: 'ricavati dal listino' } : {}) },
+      varianti: [{ sku: art, label: art, attributes: {}, translations: {}, price: x.price, cost_price: null, availability: disp(art), supplier_ref: art }]
+    });
+    p.availability = disp(art);
+    p.attributes = { tipo: tp.it };
+    for (const l of ALTRE) (p.translations[l] = p.translations[l] || {}).attributes = { tipo: tp[l] };
+    p.fitments = [...veic.keys()].map(k => ({ sku: art, vehicleKey: k, lowering_front: '', lowering_rear: '', axle_load_front: '', axle_load_rear: '', info: null, notes: [] }));
+    p.__comp = comp;
+    nFit += p.fitments.length;
+    out.push(p);
+  }
+  const u = nomiUnici(out);
+  for (const [s, a] of ignoti) avvisa(a, `testo Remus tradotto solo in parte: "${s}"`);
+  if (scartati.size) avvisa('Remus auto', `${scartati.size} voci nella colonna Fahrzeug non sono veicoli (adattatori, "UNIVERSAL") → ignorate: ${[...scartati].slice(0, 4).join(' · ')}`);
+  console.log(`  · ${AERO_FILE.pw}: ${rows.length} righe → ${out.length} prodotti (${nImpianti} impianti, ${out.length - nImpianti} componenti), ${nFit} compatibilità, ${out.filter(p => p.price_visible).length} con prezzo`);
+  console.log(`    veicoli ricavati: ${nDaNome} impianti dallo stesso "for …", ${nDaKit} componenti dai kit che li contengono · nomi uguali distinti: ${u.nComp} coi componenti, ${u.nCod} col codice`);
+  return out;
+}
+/*AERO-REMUS-PW-FINE*/
+/** nomi uguali tra prodotti moto → in coda ciò che li distingue (catalizzatore, raccordo, diametro…), poi il codice.
+ *  p.__dist: [{ k, t: {it,de,fr,en} }] (non salvato) */
+function nomiUniciMoto(prodotti) {
+  const gruppi = lista => { const g = new Map(); for (const p of lista) { if (!g.has(p.name)) g.set(p.name, []); g.get(p.name).push(p); } return [...g.values()].filter(x => x.length > 1); };
+  const aggiungi = (p, suff) => {
+    const sep = p.name.includes(' – ') ? ', ' : ' – ';
+    p.name = conCoda(p.name, sep, suff.it, 200);
+    p.slug = slugify(p.name);
+    for (const l of ALTRE) if (p.translations[l]?.name) p.translations[l].name = conCoda(p.translations[l].name, sep, suff[l], 200);
+  };
+  let nDist = 0, nCod = 0;
+  for (const ps of gruppi(prodotti)) {
+    const comuni = new Set(ps[0].__dist.map(d => d.k).filter(k => ps.every(p => p.__dist.some(d => d.k === k))));
+    for (const p of ps) {
+      const diff = p.__dist.filter(d => !comuni.has(d.k));
+      if (diff.length) { aggiungi(p, per4(l => diff.map(d => d.t[l]).join(', '))); nDist++; }
+    }
+  }
+  for (const ps of gruppi(prodotti)) for (const p of ps) { aggiungi(p, stesso(p.varianti[0].sku)); nCod++; }
+  for (const p of prodotti) delete p.__dist;
+  nCod += codiceSeUguali(prodotti);
+  return { nDist, nCod };
+}
+
+/** Remus moto: remus_moto_stammdaten (nomi e descrizioni HTML in tedesco) */
+function leggiRemusMoto(f, disp, arch) {
+  const { head, rows } = leggiCsv(f.moto);
+  const c = n => { const i = head.indexOf(n); if (i < 0) { console.error(`✗ ${AERO_FILE.moto}: manca la colonna ${n}`); process.exit(1); } return i; };
+  const I = { art: c('Artikelnummer'), nome: c('Name'), descr: c('Beschreibung'), prezzo: c('Listenpreis (exkl)') };
+  const iFoto = head.map((h, i) => (/^Bild \d$/.test(h) ? i : -1)).filter(i => i >= 0);
+  const iOpz = head.map((h, i) => (h.startsWith('Option') ? i : -1)).filter(i => i >= 0);
+  const iVei = head.map((h, i) => (h.startsWith('Fahrzeug') ? i : -1)).filter(i => i >= 0);
+  const artPw = f.pw ? new Set(leggiCsv(f.pw).rows.map(r => bis(r[0]))) : new Set();
+  const visti = new Set(), scartati = new Set(), resti = new Map(), ignote = new Map(), opzIgnote = new Set();
+  const conta = (m, k, a) => { const x = m.get(k) || { n: 0, a }; x.n++; m.set(k, x); };
+  // descrizione che dichiara "senza omologazione" (usata solo se il nome non dice nulla)
+  const NEG_DESCR = /RACING\s*-\s*Ohne|\b(?:keine|ohne)\s*\(?\s*(?:EG|ECE)\b|\bNO EC\b|Ohne Genehmigung/i;
+
+  // 1) lettura righe
+  const rec = [];
+  for (const r of rows) {
+    const art = bis(r[I.art]);
+    if (!art) continue;
+    if (visti.has(art)) { avvisa(art, `codice ripetuto in ${AERO_FILE.moto} → tenuta la prima riga`); continue; }
+    visti.add(art);
+    if (artPw.has(art)) avvisa(art, `codice presente anche in ${AERO_FILE.pw}: tenuta la scheda moto (più completa), scartata la riga PW`);
+    const nome = pulito(r[I.nome]);
+    const fz = analizzaNomeMoto(nome);
+    if (!fz.linea && !fz.speciale && !fz.auto) fz.linea = lineaMoto(r[I.descr]);
+    if (fz.resto) conta(resti, fz.resto, art);
+    const veic = new Map();
+    if (!fz.auto) for (const i of iVei) {
+      const raw = pulito(r[i]);
+      if (!raw) continue;
+      const v = veicoloMoto(raw);
+      if (!v) { scartati.add(raw); continue; }
+      const key = `aero:m:${slugify(v.make)}:${slugify(v.model)}:${slugify(v.engine) || '-'}:${slugify(v.years) || '-'}:${v.power_kw ?? '-'}${v.type_code ? ':' + slugify(v.type_code) : ''}`;
+      arch.veicolo({ ...v, key });
+      veic.set(key, v);
+    }
+    const opz = [];
+    for (const i of iOpz) {
+      const o = pulito(r[i]);
+      if (!o) continue;
+      const x = opzioneMoto(o);
+      if (x) opz.push(x); else if (!/:\s*$/.test(o)) opzIgnote.add(o);
+    }
+    // descrizione: elenchi, avvertenze, composizione
+    const d = { punti: [], asc: [], note: [], comp: [], dePunti: [], deNote: [], deComp: [] };
+    let cond = false;
+    const html = String(r[I.descr] || '');
+    for (const x of righeHtml(html)) {
+      const k = rigaMoto(x.t, x.li);
+      if (k.k === 'via') continue;
+      if (k.k === 'punto') { (/ASC|ACTIVE SOUND/i.test(x.sez || '') ? d.asc : d.punti).push(k.t); continue; }
+      if (k.k === 'nota') { for (const t of [k.t].flat()) if (t) d.note.push(t); if (k.cond) cond = true; continue; }
+      if (k.k === 'comp') { d.comp.push(k.t); continue; }
+      // non tradotta: resta solo in tedesco se è un dato tecnico o un'avvertenza
+      conta(ignote, `${x.li ? '•' : '¶'} ${x.t}`, art);
+      if (k.comp) d.deComp.push(x.t.replace(/\s*[.!]*$/, '.'));
+      else if (x.li) d.dePunti.push(x.t);
+      else if (/^(?:ACHTUNG|Achtung|ATTENTION|Nur |Nicht |Bitte|Wichtig)/.test(x.t)) d.deNote.push(x.t);
+    }
+    if (fz.omol == null && NEG_DESCR.test(pulito(html.replace(/<[^>]+>/g, ' ')))) fz.omol = false;
+    fz.condizioni = cond && fz.omol === true;
+    const pr = num(r[I.prezzo]);
+    rec.push({ art, nome, fz, veic, opz, d, price: pr > 0 ? pr : null, foto: fotoAero(iFoto.map(i => r[i])), derivati: false });
+  }
+
+  // 2) veicoli degli accessori: quelli dei prodotti che li propongono come opzione (fondelli, raccordi, collettori…)
+  const perOpz = new Map();
+  for (const x of rec) {
+    if (!x.veic.size) continue;
+    for (const o of x.opz) for (const cod of o.codici) {
+      if (!perOpz.has(cod)) perOpz.set(cod, new Map());
+      for (const [k, v] of x.veic) perOpz.get(cod).set(k, v);
+    }
+  }
+  let nDaOpz = 0;
+  for (const x of rec) {
+    if (x.veic.size || x.fz.auto) continue;
+    const da = perOpz.get(x.art);
+    if (da?.size) { x.veic = new Map(da); x.derivati = true; nDaOpz++; }
+  }
+
+  // 3) prodotti
+  const dedup = lista => [...new Map(lista.map(t => [t.de, t])).values()];
+  const sezione = (h, lista) => (lista.length ? `${h}:\n${lista.map(t => `• ${t}`).join('\n')}` : '');
+  const out = [];
+  let nFit = 0, nAuto = 0;
+  for (const x of rec) {
+    const { art, fz, veic, d } = x;
+    let nome4, breve4;
+    if (fz.auto) {
+      nAuto++;
+      const { perChi, n, dia } = fz.auto;
+      nome4 = T4(`Scarico sportivo Remus per ${perChi} – ${n} terminali Ø ${dia} mm`, `Remus Sportauspuff für ${perChi} – ${n} Endrohre Ø ${dia} mm`,
+        `Échappement sport Remus pour ${perChi} – ${n} sorties Ø ${dia} mm`, `Remus sports exhaust for ${perChi} – ${n} tailpipes Ø ${dia} mm`);
+      breve4 = T4(`Scarico sportivo originale Remus per ${perChi}, con ${n} terminali Ø ${dia} mm.`, `Original Remus Sportauspuff für ${perChi}, mit ${n} Endrohren Ø ${dia} mm.`,
+        `Échappement sport Remus d'origine pour ${perChi}, avec ${n} sorties Ø ${dia} mm.`, `Genuine Remus sports exhaust for ${perChi}, with ${n} tailpipes Ø ${dia} mm.`);
+    } else ({ nome: nome4, breve: breve4 } = testiMoto(fz, [...veic.values()]));
+    const punti = dedup(d.punti), asc = dedup(d.asc), note = dedup(d.note), comp = dedup(d.comp);
+    const descr4 = per4(l => [
+      [...comp.map(t => t[l]), ...(l === 'de' ? d.deComp : [])].join('\n'),
+      sezione(SEZIONI.caratt[l], [...punti.map(t => t[l]), ...(l === 'de' ? [...new Set(d.dePunti)] : [])]),
+      sezione(SEZIONI.asc[l], asc.map(t => t[l])),
+      sezione(SEZIONI.opz[l], x.opz.map(o => `${o.lab[l]}: ${o.codici.length > 1 ? `${SEZIONI.scelta[l]} ` : ''}${o.codici.join(', ')}`)),
+      sezione(SEZIONI.note[l], [...note.map(t => t[l]), ...(l === 'de' ? [...new Set(d.deNote)] : [])])
+    ].filter(Boolean).join('\n\n'));
+    const p = prodottoSemplice({
+      key: `aero:remus-moto:${art}`, category: fz.auto ? 'scarichi-auto' : 'scarichi-moto', brand: 'Remus', nome: nome4, breve: breve4,
+      descr: descr4.it || descr4.de ? descr4 : null, cat: fz.auto ? CAT_SCARICHI.auto : CAT_SCARICHI.moto, currency: 'CHF', sku: `AERO-REMUS-${art}`,
+      specs: fz.auto ? [] : specificheMoto(fz).map(s => spec(s.key, s.val)),
+      source: {
+        supplier: 'Aerotechnik', file: AERO_FILE.moto, imported_at: new Date().toISOString(), price: 'Listenpreis CHF IVA esclusa (exkl): sul sito + 22%',
+        nome_fornitore: x.nome, foto: x.foto, ...(x.derivati ? { veicoli: 'ricavati dalle opzioni dei prodotti che lo propongono' } : {})
+      },
+      varianti: [{ sku: art, label: art, attributes: {}, translations: {}, price: x.price, cost_price: null, availability: disp(art), supplier_ref: art }]
+    });
+    p.availability = disp(art);
+    const at = attributiMoto(fz);
+    p.attributes = at.it;
+    for (const l of ALTRE) (p.translations[l] = p.translations[l] || {}).attributes = at[l];
+    p.fitments = [...veic.keys()].map(k => ({ sku: art, vehicleKey: k, lowering_front: '', lowering_rear: '', axle_load_front: '', axle_load_rear: '', info: null, notes: [] }));
+    p.__dist = fz.auto ? [] : distintiviMoto(fz);
+    nFit += p.fitments.length;
+    out.push(p);
+  }
+  const u = nomiUniciMoto(out);
+  const top = (m, n) => [...m].sort((a, b) => b[1].n - a[1].n).slice(0, n).map(([k, v]) => `"${k}" (${v.n}× es. ${v.a})`);
+  if (resti.size) avvisa('Remus moto', `${resti.size} nomi con parole non usate nei testi generati: ${top(resti, 6).join(' · ')}`);
+  if (ignote.size) avvisa('Remus moto', `${ignote.size} righe di descrizione non tradotte (restano solo in tedesco se dati o avvertenze): ${top(ignote, 4).join(' · ')}`);
+  if (opzIgnote.size) avvisa('Remus moto', `opzioni non riconosciute: ${[...opzIgnote].slice(0, 4).join(' · ')}`);
+  if (scartati.size) avvisa('Remus moto', `${scartati.size} voci Fahrzeug non riconosciute come moto → ignorate: ${[...scartati].slice(0, 4).join(' · ')}`);
+  if (process.env.AERO_DEBUG) {
+    const dd = process.env.AERO_DEBUG;
+    fs.writeFileSync(`${dd}/moto-resti.txt`, top(resti, 1e9).join('\n'));
+    fs.writeFileSync(`${dd}/moto-ignote.txt`, top(ignote, 1e9).join('\n'));
+  }
+  console.log(`  · ${AERO_FILE.moto}: ${rows.length} righe → ${out.length} prodotti (${nAuto} per auto), ${nFit} compatibilità, ${out.filter(p => p.price_visible).length} con prezzo`);
+  console.log(`    veicoli ricavati dalle opzioni: ${nDaOpz} accessori · nomi uguali distinti: ${u.nDist} con le caratteristiche, ${u.nCod} col codice`);
+  return out;
+}
+const T4 = (it, de, fr, en) => ({ it, de, fr, en });
+
+/* ============================================================
    SCRITTURA SU SUPABASE
    ============================================================ */
 const db = SUPABASE_URL ? createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } }) : null;
@@ -2559,7 +3295,7 @@ async function scrivi(prodotti, extra = {}) {
   const catId = Object.fromEntries(cats.map(c => [c.slug, c.id]));
   for (const p of prodotti) if (!catId[p.category]) { console.error(`✗ categoria "${p.category}" inesistente: applica le migrazioni`); process.exit(1); }
 
-  const esistenti = await tutte('products', 'id, import_key, slug, sku, translations');
+  const esistenti = await tutte('products', 'id, import_key, slug, sku, translations, name, short_description, seo_title, seo_description');
   const perKey = new Map(esistenti.filter(p => p.import_key).map(p => [p.import_key, p]));
   const slugUsati = new Set(esistenti.map(p => p.slug));
   const skuUsati = new Set(esistenti.map(p => p.sku).filter(Boolean));
@@ -2591,17 +3327,33 @@ async function scrivi(prodotti, extra = {}) {
   }
   if (nuovi.length) process.stdout.write('\n');
 
-  // prodotti già presenti: solo traduzioni mancanti
-  let tradotti = 0;
+  // prodotti già presenti: solo traduzioni mancanti (con --aggiorna-testi anche nome, descrizione breve e SEO)
+  let tradotti = 0, riscritti = 0;
+  const TESTI = ['name', 'short_description', 'seo_title', 'seo_description'];
   for (const p of prodotti.filter(p => !nuovi.includes(p))) {
     const e = perKey.get(p.import_key);
     const manca = ALTRE.filter(l => !e.translations?.[l]?.name && p.translations[l]);
-    if (!manca.length) continue;
     const tr = { ...(e.translations || {}) };
     for (const l of manca) tr[l] = p.translations[l];
-    must(await db.from('products').update({ translations: tr }).eq('id', e.id), `traduzioni ${p.name}`);
-    tradotti++;
+    /** @type {Record<string, any>} */
+    const agg = {};
+    if (AGGIORNA_TESTI) {
+      for (const k of TESTI) if (p[k] != null && p[k] !== e[k]) agg[k] = p[k];
+      for (const l of ALTRE) {
+        if (manca.includes(l) || !p.translations[l] || !tr[l]) continue;
+        const nuovo = { ...tr[l] };
+        for (const k of TESTI) if (p.translations[l][k] != null) nuovo[k] = p.translations[l][k];
+        if (TESTI.some(k => nuovo[k] !== tr[l][k])) tr[l] = nuovo;
+      }
+    }
+    const trCambiate = manca.length || JSON.stringify(tr) !== JSON.stringify(e.translations || {});
+    if (!trCambiate && !Object.keys(agg).length) continue;
+    if (trCambiate) agg.translations = tr;
+    if (!DRY) must(await db.from('products').update(agg).eq('id', e.id), `testi ${p.name}`);
+    if (manca.length) tradotti++;
+    if (AGGIORNA_TESTI) riscritti++;
   }
+  if (AGGIORNA_TESTI) console.log(`✓ testi riscritti: ${riscritti} prodotti già presenti`);
 
   // varianti
   const ids = prodotti.map(p => perKey.get(p.import_key).id);
@@ -2704,6 +3456,26 @@ async function scrivi(prodotti, extra = {}) {
   if (extra.veicoli) console.log(`✓ veicoli: ${extra.veicoli.length} · compatibilità: ${fit}`);
 }
 
+/** giacenze Aerotechnik → disponibilità di varianti e prodotti del fornitore (solo dove cambia) */
+async function aggiornaGiacenzeAero(giac) {
+  const prodotti = await tutte('products', 'id, availability', q => q.eq('source->>supplier', 'Aerotechnik').order('id'));
+  const varianti = [];
+  for (const blocco of chunks(prodotti.map(p => p.id), 150)) varianti.push(...await tutte('product_variants', 'id, sku, product_id, availability', q => q.in('product_id', blocco).order('id')));
+  const cambiaV = { in_stock: [], on_order: [] };
+  const disponibile = new Set();
+  for (const v of varianti) {
+    const d = giac.get(v.sku) ? 'in_stock' : 'on_order';
+    if (d === 'in_stock') disponibile.add(v.product_id);
+    if (v.availability !== d) cambiaV[d].push(v.id);
+  }
+  for (const [d, lista] of Object.entries(cambiaV)) for (const b of chunks(lista, 200)) must(await db.from('product_variants').update({ availability: d }).in('id', b), 'giacenze varianti');
+  const cambiaP = { in_stock: [], on_order: [] };
+  for (const p of prodotti) { const d = disponibile.has(p.id) ? 'in_stock' : 'on_order'; if (p.availability !== d) cambiaP[d].push(p.id); }
+  for (const [d, lista] of Object.entries(cambiaP)) for (const b of chunks(lista, 200)) must(await db.from('products').update({ availability: d }).in('id', b), 'giacenze prodotti');
+  console.log(`✓ giacenze Aerotechnik: ${varianti.length} varianti di ${prodotti.length} prodotti · disponibili ${varianti.filter(v => giac.get(v.sku)).length} varianti, ${disponibile.size} prodotti`
+    + ` · aggiornate ${cambiaV.in_stock.length + cambiaV.on_order.length} varianti e ${cambiaP.in_stock.length + cambiaP.on_order.length} prodotti`);
+}
+
 /* ============================================================
    TRADUZIONI DEI CERCHI GIÀ IN CATALOGO (listini "Felgen")
    ============================================================ */
@@ -2729,7 +3501,7 @@ async function traduciCerchiEsistenti() {
       if (tr[l]?.name) continue;
       const name = finIt ? `${p.brand} ${model} – ${fin[l]}` : `${p.brand} ${model}`;
       tr[l] = {
-        name, short_description: breve[l], seo_title: `${name} | ${cat[l]}`.slice(0, 120), seo_description: breve[l].slice(0, 320),
+        name, short_description: breve[l], seo_title: titoloSeo(name, cat[l]), seo_description: accorcia(breve[l], 320),
         attributes: { ...(p.attributes?.colore ? { colore: col[l] } : {}), ...(finIt ? { finitura: fin[l] } : {}) }
       };
       cambiato = true;
@@ -2765,8 +3537,18 @@ async function traduciCerchiEsistenti() {
 console.log(`\nImport listini · ${tipo}${DRY ? ' · PROVA (nessuna scrittura)' : ''}`);
 if (tipo === 'traduzioni-cerchi') {
   await traduciCerchiEsistenti();
+} else if (tipo === 'aerotechnik' && SOLO_GIACENZE) {
+  const f = fileAerotechnik(files);
+  if (!f.bestand) { console.error(`✗ manca ${AERO_FILE.bestand}`); process.exit(1); }
+  const giac = leggiGiacenze(f.bestand);
+  console.log(`  · ${AERO_FILE.bestand}: ${giac.size} codici, ${[...giac.values()].filter(Boolean).length} disponibili`);
+  await aggiornaGiacenzeAero(giac);
 } else {
-  let prodotti, extra = {};
+  let prodotti, extra = {}, giacAero = null;
+  if (tipo === 'aerotechnik') {
+    const r = leggiAerotechnik(files);
+    prodotti = r.prodotti; extra = r.extra; giacAero = r.giac;
+  }
   if (tipo === 'wf') prodotti = leggiWF(files[0]);
   if (tipo === 'brock') prodotti = leggiBrock(files[0]);
   if (tipo === 'mam') prodotti = leggiMAM(files[0]);
@@ -2824,6 +3606,7 @@ if (tipo === 'traduzioni-cerchi') {
       delete extra.prezziMTS;
     }
     await scrivi(prodotti, extra);
+    if (giacAero) await aggiornaGiacenzeAero(giacAero);
   }
 }
 if (avvisi.length) {

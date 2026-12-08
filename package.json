@@ -16,7 +16,8 @@
     "import:felgen": "node --env-file=.env.local scripts/import-felgen.mjs",
     "admin:crea": "node --env-file=.env.local scripts/crea-admin.mjs",
     "test": "node --env-file=.env.local --test --test-concurrency=1 tests/pannello.test.mjs tests/gestionale.test.mjs tests/qrfattura.test.mjs",
-    "import:listini": "node --env-file=.env.local scripts/import-listini.mjs"
+    "import:listini": "node --env-file=.env.local scripts/import-listini.mjs",
+    "copia": "node --env-file=.env.local scripts/copia-catalogo.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
