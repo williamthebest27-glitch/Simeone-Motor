@@ -151,3 +151,18 @@
 /* calendario: «Tutto il giorno / Ganztägig» nella colonna delle ore va a capo, allineato a destra */
 .cal-week__gutter{ text-align:right; line-height:1.2; hyphens:auto; }
 .cal-week__allday .cal-week__gutter{ padding:0 6px; font-size:11px; }
+
+/* ---------- elenco prodotti: barra dei filtri su smartphone ---------- */
+@media (max-width:900px), (pointer:coarse){
+  .fchip{ height:36px; font-size:13.5px; }
+}
+@media (max-width:640px){
+  .toolbar--prod{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+  .toolbar--prod .search{ grid-column:1 / -1; min-width:0; }
+  .toolbar--prod .toolbar__more{ grid-column:1 / -1; }
+  .filters{ padding:14px 14px 4px; }
+  .filters__grid{ grid-template-columns:minmax(0,1fr); }
+  .filters__grid > .field:has(> .range){ grid-column:auto; }
+  .range{ grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); }
+  .range > .select{ grid-column:1 / -1; }
+}

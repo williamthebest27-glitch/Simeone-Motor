@@ -319,6 +319,48 @@ test('admin: legge compatibilità veicoli e cambio; i visitatori solo tramite AP
   assert.equal(ch.body.currency, 'CHF', 'Svizzera → CHF');
 });
 
+test('pannello prodotti: filtri per marca, fornitore, veicolo e misure (solo admin)', async () => {
+  // menu senza categoria: marche, fornitori e marche di veicolo con il numero di prodotti
+  const tutti = await admin.rpc('admin_filtri_prodotti', { p_category: null, p_make: null });
+  assert.ifError(tutti.error);
+  const { brands, suppliers, makes } = tutti.data;
+  assert.ok(brands.length > 0 && brands.every((b) => b.v && b.n > 0), 'marche con conteggio');
+  const conta = async (q) => { const r = await q; assert.ifError(r.error); return r.count; };
+  const b = brands[0];
+  assert.equal(await conta(admin.from('product_overview').select('id', { count: 'exact', head: true }).eq('brand', b.v)), b.n, 'filtro marca = numero del menu');
+  if (suppliers.length) {
+    const s = suppliers[0];
+    assert.equal(await conta(admin.from('product_overview').select('id', { count: 'exact', head: true }).eq('supplier', s.v)), s.n, 'filtro fornitore = numero del menu');
+  }
+  if (makes.length) {
+    const m = makes[0];
+    assert.equal(await conta(admin.rpc('admin_prodotti', { p_make: m.v }, { count: 'exact', head: true })), m.n, 'filtro veicolo = numero del menu');
+    const mod = (await admin.rpc('admin_filtri_prodotti', { p_category: null, p_make: m.v })).data.models;
+    assert.ok(mod.length > 0, 'modelli della marca scelta');
+    assert.equal(await conta(admin.rpc('admin_prodotti', { p_make: m.v, p_model: mod[0].v }, { count: 'exact', head: true })), mod[0].n, 'filtro modello = numero del menu');
+  }
+
+  // misure della categoria (cerchi + sottocategorie): ogni valore, anche dentro "5x108, 5x112"
+  const cats = [cerchiId, ...((await service.from('categories').select('id').eq('parent_id', cerchiId)).data || []).map((c) => c.id)];
+  const cerchi = await admin.rpc('admin_filtri_prodotti', { p_category: cerchiId, p_make: null });
+  assert.ifError(cerchi.error);
+  for (const key of ['diametro', 'foratura']) {
+    const v = (cerchi.data.attrs[key] || [])[0];
+    if (!v) continue;
+    assert.ok(!v.v.includes(', '), `${key}: valori separati`);
+    const n = await conta(admin.rpc('admin_prodotti', { p_attrs: { [key]: [v.v] } }, { count: 'exact', head: true }).in('category_id', cats));
+    assert.equal(n, v.n, `filtro ${key} = numero del menu`);
+  }
+
+  // chi non è del pannello non vede nulla; i visitatori non possono chiamarle
+  const fuori = await outsider.rpc('admin_filtri_prodotti', { p_category: null, p_make: null });
+  assert.equal(fuori.data, null, 'utente esterno: nessun valore');
+  const fuori2 = await outsider.rpc('admin_prodotti', { p_make: null }).limit(1);
+  assert.deepEqual(fuori2.data, [], 'utente esterno: nessun prodotto');
+  assert.ok((await anon.rpc('admin_filtri_prodotti', {})).error, 'visitatore: funzione non eseguibile');
+  assert.ok((await anon.rpc('admin_prodotti', {})).error, 'visitatore: funzione non eseguibile');
+});
+
 test('cerca veicolo: scelta auto o moto', async () => {
   const tutte = (await api('/api/veicoli?lang=it')).body.makes;
   const auto = (await api('/api/veicoli?lang=it&tipo=auto')).body.makes;

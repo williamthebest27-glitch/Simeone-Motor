@@ -94,6 +94,8 @@ export interface ProductOverview {
   price_min: number | null;
   price_max: number | null;
   display_price: number | null;
+  /** listino di origine (products.source.supplier) */
+  supplier: string | null;
 }
 
 export interface Variant {
