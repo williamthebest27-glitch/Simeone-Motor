@@ -1,4 +1,5 @@
 /* Date del calendario, sempre nell'ora locale del browser. */
+import { uiLang, uiLocale } from '../../lib/i18n';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -22,9 +23,12 @@ export function startOfWeek(d: Date): Date {
 
 export const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 
-export const WEEKDAYS = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
+const WEEKDAYS_IT = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
+const WEEKDAYS_DE = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+/** Giorni della settimana abbreviati (da lunedì) nella lingua del pannello. */
+export const weekdays = () => (uiLang() === 'de' ? WEEKDAYS_DE : WEEKDAYS_IT);
 
-const monthFmt = new Intl.DateTimeFormat('it-CH', { month: 'long', year: 'numeric' });
-const dayFmt = new Intl.DateTimeFormat('it-CH', { day: 'numeric', month: 'short' });
-export const monthLabel = (d: Date) => monthFmt.format(d).replace(/^./, (c) => c.toUpperCase());
-export const shortDay = (d: Date) => dayFmt.format(d);
+// mesi e giorni nella lingua del pannello: il formatter si crea al momento
+export const monthLabel = (d: Date) =>
+  new Intl.DateTimeFormat(uiLocale(), { month: 'long', year: 'numeric' }).format(d).replace(/^./, (c) => c.toUpperCase());
+export const shortDay = (d: Date) => new Intl.DateTimeFormat(uiLocale(), { day: 'numeric', month: 'short' }).format(d);

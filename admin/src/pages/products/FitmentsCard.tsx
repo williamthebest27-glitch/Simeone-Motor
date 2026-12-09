@@ -3,6 +3,7 @@ import { ExternalLink, RotateCw, Search } from 'lucide-react';
 import { sb } from '../../lib/supabase';
 import { errorMessage } from '../../lib/errors';
 import { Spinner } from '../../ui/kit';
+import { t, tp } from '../../lib/i18n';
 
 interface Row { vehicle_id: number; vehicles: { make: string; model: string; year_from: number | null; year_to: number | null } | null }
 interface Group { make: string; model: string; versions: number; from: number | null; to: number | null; open: boolean }
@@ -78,10 +79,10 @@ export function FitmentsCard({ productId, publicHref }: { productId: string; pub
   if (error) {
     return (
       <section className="card">
-        <header className="card__head"><h2>Veicoli compatibili</h2></header>
+        <header className="card__head"><h2>{t('Veicoli compatibili')}</h2></header>
         <div className="card__body row-gap">
-          <p className="form-error" role="alert">Impossibile leggere i veicoli compatibili: {error}</p>
-          <button type="button" className="btn btn--sm" onClick={() => void load()}><RotateCw size={14} />Riprova</button>
+          <p className="form-error" role="alert">{t('Impossibile leggere i veicoli compatibili: {errore}', { errore: error })}</p>
+          <button type="button" className="btn btn--sm" onClick={() => void load()}><RotateCw size={14} />{t('Riprova')}</button>
         </div>
       </section>
     );
@@ -89,37 +90,37 @@ export function FitmentsCard({ productId, publicHref }: { productId: string; pub
   if (rows === null) {
     return (
       <section className="card" aria-busy="true">
-        <header className="card__head"><h2>Veicoli compatibili</h2><Spinner size={15} label="Caricamento veicoli compatibili…" /></header>
+        <header className="card__head"><h2>{t('Veicoli compatibili')}</h2><Spinner size={15} label={t('Caricamento veicoli compatibili…')} /></header>
       </section>
     );
   }
   if (!groups.length) return null;
 
-  const years = (g: Group) => (g.from == null ? '—' : `${g.from}–${g.open ? 'oggi' : g.to ?? ''}`);
+  const years = (g: Group) => (g.from == null ? '—' : `${g.from}–${g.open ? t('oggi') : g.to ?? ''}`);
 
   return (
     <section className="card">
       <header className="card__head">
-        <h2>Veicoli compatibili</h2>
-        <span className="muted">Dal listino del fornitore · sola lettura</span>
+        <h2>{t('Veicoli compatibili')}</h2>
+        <span className="muted">{t('Dal listino del fornitore · sola lettura')}</span>
       </header>
       <div className="card__body stack">
         <div className="variants__bar">
           <span className="muted">
-            {vehicles.toLocaleString('it-CH')} {vehicles === 1 ? 'veicolo' : 'veicoli'} · {groups.length} {groups.length === 1 ? 'modello' : 'modelli'} · {makes} {makes === 1 ? 'marca' : 'marche'}
-            {filter && ` · ${shown.length} mostrati`}
+            {tp(vehicles, '{n} veicolo', '{n} veicoli')} · {tp(groups.length, '{n} modello', '{n} modelli')} · {tp(makes, '{n} marca', '{n} marche')}
+            {filter && ` · ${tp(shown.length, '{n} mostrato', '{n} mostrati')}`}
           </span>
           {groups.length > 8 && (
             <div className="search search--sm">
               <Search size={14} aria-hidden="true" />
-              <input className="input input--sm" placeholder="Filtra per marca o modello…" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Filtra veicoli compatibili" />
+              <input className="input input--sm" placeholder={t('Filtra per marca o modello…')} value={filter} onChange={(e) => setFilter(e.target.value)} aria-label={t('Filtra veicoli compatibili')} />
             </div>
           )}
-          {publicHref && <a className="btn btn--sm btn--ghost" href={publicHref} target="_blank" rel="noreferrer"><ExternalLink size={14} />Tabella completa sul sito</a>}
+          {publicHref && <a className="btn btn--sm btn--ghost" href={publicHref} target="_blank" rel="noreferrer"><ExternalLink size={14} />{t('Tabella completa sul sito')}</a>}
         </div>
         <div className="table-wrap table-wrap--tight fit-wrap">
           <table className="table">
-            <thead><tr><th>Marca</th><th>Modello</th><th className="num">Versioni</th><th>Anni</th></tr></thead>
+            <thead><tr><th>{t('Marca')}</th><th>{t('Modello')}</th><th className="num">{t('Versioni')}</th><th>{t('Anni')}</th></tr></thead>
             <tbody>
               {shown.map((g) => (
                 <tr key={`${g.make}|${g.model}`}>
@@ -129,11 +130,11 @@ export function FitmentsCard({ productId, publicHref }: { productId: string; pub
                   <td className="nowrap">{years(g)}</td>
                 </tr>
               ))}
-              {!shown.length && <tr className="no-hover"><td colSpan={4} className="muted">Nessun modello corrisponde al filtro.</td></tr>}
+              {!shown.length && <tr className="no-hover"><td colSpan={4} className="muted">{t('Nessun modello corrisponde al filtro.')}</td></tr>}
             </tbody>
           </table>
         </div>
-        <p className="field__hint">Le compatibilità (ribassamento, carichi sugli assi, note di montaggio) arrivano dal listino del fornitore: per cambiarle si reimporta il listino aggiornato.</p>
+        <p className="field__hint">{t('Le compatibilità (ribassamento, carichi sugli assi, note di montaggio) arrivano dal listino del fornitore: per cambiarle si reimporta il listino aggiornato.')}</p>
       </div>
     </section>
   );

@@ -12,8 +12,9 @@ import {
 import {
   addMonthsIso, DEFAULT_WARRANTY_MONTHS, draftToItems, emptyItem, itemBlank, itemError, itemToDraft,
   RETURN_KIND, RETURN_REASON, RETURN_REASONS, RETURN_RESOLUTION, RETURN_RESOLUTIONS, RETURN_STATUS, RETURN_STATUS_HINT, RETURN_STATUSES,
-  type ItemDraft, type ReturnEvent, type ReturnKind, type ReturnOverview, type ReturnReason, type ReturnResolution, type ReturnStatus
+  returnEventText, type ItemDraft, type ReturnEvent, type ReturnKind, type ReturnOverview, type ReturnReason, type ReturnResolution, type ReturnStatus
 } from '../../lib/resi';
+import { L, t, tp, tx } from '../../lib/i18n';
 import { ErrorState, Field, PageLoader, Spinner } from '../../ui/kit';
 import { useConfirm } from '../../ui/dialog';
 import { useToast } from '../../ui/toast';
@@ -45,10 +46,11 @@ interface FormState {
 
 type InvoiceOption = Pick<InvoiceOverview, 'id' | 'number' | 'status' | 'currency' | 'issue_date' | 'total_amount' | 'paid_amount'> & { lines: InvoiceLine[] };
 
+// testi tradotti con t() quando si mostrano
 const DETAILS_LABEL: Record<Exclude<ReturnResolution, '' | 'rimborso'>, { label: string; placeholder: string }> = {
-  sostituzione: { label: 'Prodotto sostitutivo', placeholder: 'Es. Cerchio 19" BBS nuovo, stesso codice' },
-  riparazione: { label: 'Intervento eseguito', placeholder: 'Es. Sostituita la valvola, test al banco superato' },
-  buono: { label: 'Buono emesso', placeholder: 'Es. Buono BN-2026-014 da CHF 150, valido 12 mesi' }
+  sostituzione: { label: L('Prodotto sostitutivo'), placeholder: L('Es. Cerchio 19" BBS nuovo, stesso codice') },
+  riparazione: { label: L('Intervento eseguito'), placeholder: L('Es. Sostituita la valvola, test al banco superato') },
+  buono: { label: L('Buono emesso'), placeholder: L('Es. Buono BN-2026-014 da CHF 150, valido 12 mesi') }
 };
 
 export function ReturnEditor() {
@@ -89,7 +91,7 @@ export function ReturnEditor() {
     setClients((c.data || []) as Client[]);
     setNames(Object.fromEntries((u.data || []).map((x: { user_id: string; full_name: string; email: string }) => [x.user_id, x.full_name || x.email])));
     const src = r.data as ReturnOverview | null;
-    if (!isNew && !src) { setError('Pratica non trovata: potrebbe essere stata eliminata.'); return; }
+    if (!isNew && !src) { setError(t('Pratica non trovata: potrebbe essere stata eliminata.')); return; }
     let f: FormState;
     if (src) {
       f = {
@@ -136,7 +138,7 @@ export function ReturnEditor() {
         sb().from('invoices').select('id, lines').eq('client_id', clientId).neq('status', 'bozza').limit(300)
       ]);
       if (!alive) return;
-      if (ov.error || li.error) { toast.error('Fatture del cliente non caricate', errorMessage(ov.error || li.error)); return; }
+      if (ov.error || li.error) { toast.error(t('Fatture del cliente non caricate'), errorMessage(ov.error || li.error)); return; }
       const lines = new Map(((li.data || []) as { id: string; lines: InvoiceLine[] }[]).map((x) => [x.id, x.lines]));
       setInvoices(((ov.data || []) as Omit<InvoiceOption, 'lines'>[]).map((x) => ({ ...x, lines: lines.get(x.id) || [] })));
     })();
@@ -163,7 +165,7 @@ export function ReturnEditor() {
   const blocker = useBlocker(({ currentLocation, nextLocation }) => !leaving.current && dirty && !saving && currentLocation.pathname !== nextLocation.pathname);
   useEffect(() => {
     if (blocker.state !== 'blocked') return;
-    confirm({ title: 'Uscire senza salvare?', text: 'Hai modifiche non salvate alla pratica: andranno perse.', confirmLabel: 'Esci senza salvare', danger: true })
+    confirm({ title: t('Uscire senza salvare?'), text: t('Hai modifiche non salvate alla pratica: andranno perse.'), confirmLabel: t('Esci senza salvare'), danger: true })
       .then((ok) => (ok ? blocker.proceed() : blocker.reset()));
   }, [blocker, confirm]);
   useEffect(() => {
@@ -218,26 +220,26 @@ export function ReturnEditor() {
 
   const problems: { field: string; text: string }[] = [];
   const need = (field: string, text: string) => problems.push({ field, text });
-  if (!form.client_id) need('client', 'Scegli il cliente.');
-  if (!filledItems.length) need('items', 'Indica almeno un prodotto reso.');
-  if (itemErrors.some(Boolean)) need('items', 'Correggi i prodotti segnati in rosso.');
-  if (!form.opened_on) need('opened', 'Indica la data della richiesta.');
-  else if (form.opened_on > today) need('opened', 'La data della richiesta non può essere nel futuro.');
-  if (form.purchase_date && form.opened_on && form.purchase_date > form.opened_on) need('purchase', 'La data d\'acquisto è dopo la richiesta.');
-  if (monthsInvalid) need('months', 'I mesi di garanzia sono un numero da 0 a 120.');
+  if (!form.client_id) need('client', t('Scegli il cliente.'));
+  if (!filledItems.length) need('items', t('Indica almeno un prodotto reso.'));
+  if (itemErrors.some(Boolean)) need('items', t('Correggi i prodotti segnati in rosso.'));
+  if (!form.opened_on) need('opened', t('Indica la data della richiesta.'));
+  else if (form.opened_on > today) need('opened', t('La data della richiesta non può essere nel futuro.'));
+  if (form.purchase_date && form.opened_on && form.purchase_date > form.opened_on) need('purchase', t('La data d\'acquisto è dopo la richiesta.'));
+  if (monthsInvalid) need('months', t('I mesi di garanzia sono un numero da 0 a 120.'));
   if (form.resolution === 'rimborso') {
-    if (refundInvalid) need('refund', 'Importo del rimborso non valido.');
-    if (refund != null && maxRefund != null && refund > maxRefund) need('refund', `Si possono rimborsare al massimo ${formatMoney(maxRefund, invoice!.currency)} (incassato sulla fattura meno gli altri rimborsi).`);
-    if (form.refunded_on && refund == null) need('refund', 'Indica l\'importo rimborsato.');
-    if (form.refunded_on && form.refunded_on > today) need('refunded', 'La data del rimborso non può essere nel futuro.');
+    if (refundInvalid) need('refund', t('Importo del rimborso non valido.'));
+    if (refund != null && maxRefund != null && refund > maxRefund) need('refund', t('Si possono rimborsare al massimo {importo} (incassato sulla fattura meno gli altri rimborsi).', { importo: formatMoney(maxRefund, invoice!.currency) }));
+    if (form.refunded_on && refund == null) need('refund', t('Indica l\'importo rimborsato.'));
+    if (form.refunded_on && form.refunded_on > today) need('refunded', t('La data del rimborso non può essere nel futuro.'));
   }
-  if (form.shipped_on && form.shipped_on > today) need('shipped', 'La data di spedizione non può essere nel futuro.');
-  if ((form.status === 'approvata' || form.status === 'chiusa') && !form.resolution) need('resolution', 'Scegli l\'esito prima di approvare o chiudere.');
-  if (form.status === 'rifiutata' && !form.decision_notes.trim()) need('decision', 'Scrivi il motivo del rifiuto.');
+  if (form.shipped_on && form.shipped_on > today) need('shipped', t('La data di spedizione non può essere nel futuro.'));
+  if ((form.status === 'approvata' || form.status === 'chiusa') && !form.resolution) need('resolution', t('Scegli l\'esito prima di approvare o chiudere.'));
+  if (form.status === 'rifiutata' && !form.decision_notes.trim()) need('decision', t('Scrivi il motivo del rifiuto.'));
   if (form.status === 'chiusa') {
-    if (form.resolution === 'rimborso' && !form.refunded_on) need('refunded', 'Per chiudere registra il rimborso pagato (importo e data).');
-    if ((form.resolution === 'sostituzione' || form.resolution === 'riparazione') && !form.shipped_on) need('shipped', 'Per chiudere indica quando il prodotto è stato spedito o consegnato.');
-    if (form.resolution === 'buono' && !form.resolution_details.trim()) need('details', 'Per chiudere indica il buono emesso.');
+    if (form.resolution === 'rimborso' && !form.refunded_on) need('refunded', t('Per chiudere registra il rimborso pagato (importo e data).'));
+    if ((form.resolution === 'sostituzione' || form.resolution === 'riparazione') && !form.shipped_on) need('shipped', t('Per chiudere indica quando il prodotto è stato spedito o consegnato.'));
+    if (form.resolution === 'buono' && !form.resolution_details.trim()) need('details', t('Per chiudere indica il buono emesso.'));
   }
   const bad = (field: string) => showErrors && problems.some((p) => p.field === field);
   const errOf = (field: string) => (showErrors ? problems.find((p) => p.field === field)?.text || null : null);
@@ -245,7 +247,7 @@ export function ReturnEditor() {
   async function save() {
     if (!form) return;
     setShowErrors(true);
-    if (problems.length) { toast.error('Pratica non salvata', problems[0].text); return; }
+    if (problems.length) { toast.error(t('Pratica non salvata'), problems[0].text); return; }
     setSaving(true);
     const isRefund = form.resolution === 'rimborso' && refund != null;
     const row = {
@@ -265,21 +267,21 @@ export function ReturnEditor() {
       ? await sb().from('returns').insert(row).select('id, number').single()
       : await sb().from('returns').update(row).eq('id', ret!.id).select('id, number').single();
     setSaving(false);
-    if (res.error) { toast.error('Pratica non salvata', errorMessage(res.error)); return; }
+    if (res.error) { toast.error(t('Pratica non salvata'), errorMessage(res.error)); return; }
     const saved = res.data as { id: string; number: string };
-    toast.success(isNew ? `Pratica ${saved.number} aperta` : 'Pratica salvata');
+    toast.success(isNew ? t('Pratica {n} aperta', { n: saved.number }) : t('Pratica salvata'));
     snapshot.current = JSON.stringify(form);
     if (isNew) { leaving.current = true; nav(`/resi/${saved.id}`, { replace: true }); }
     else void load();
   }
 
   async function remove() {
-    const ok = await confirm({ title: `Eliminare la pratica ${ret!.number}?`, text: 'La pratica e il suo storico verranno eliminati. Il numero non verrà riusato. Non si può annullare.', confirmLabel: 'Elimina pratica', danger: true });
+    const ok = await confirm({ title: t('Eliminare la pratica {n}?', { n: ret!.number }), text: t('La pratica e il suo storico verranno eliminati. Il numero non verrà riusato. Non si può annullare.'), confirmLabel: t('Elimina pratica'), danger: true });
     if (!ok) return;
     const { error: err } = await sb().from('returns').delete().eq('id', ret!.id);
     if (err) return toast.error(err);
     leaving.current = true;
-    toast.success(`Pratica ${ret!.number} eliminata`);
+    toast.success(t('Pratica {n} eliminata', { n: ret!.number }));
     nav('/resi', { replace: true });
   }
 
@@ -302,16 +304,16 @@ export function ReturnEditor() {
     <>
       <div className="page-head">
         <div className="page-head__txt">
-          <Link to="/resi" className="back"><ArrowLeft size={15} />Resi e garanzie</Link>
-          <h1 className="row-gap">{isNew ? 'Nuova richiesta' : <>Pratica <span className="mono">{ret!.number}</span></>}{ret && <ReturnBadge status={ret.status} />}</h1>
+          <Link to="/resi" className="back"><ArrowLeft size={15} />{t('Resi e garanzie')}</Link>
+          <h1 className="row-gap">{isNew ? t('Nuova richiesta') : tx('Pratica {n}', { n: <span className="mono">{ret!.number}</span> })}{ret && <ReturnBadge status={ret.status} />}</h1>
           <p>
-            {isNew ? 'Il numero RMA lo assegna il database al salvataggio.'
-              : `${RETURN_KIND[ret!.kind]} · ${ret!.client_name} · aperta il ${formatDay(ret!.opened_on)}${ret!.closed_at ? ` · conclusa il ${formatDay(ret!.closed_at.slice(0, 10))}` : ''}`}
-            {dirty && <span className="unsaved"> · Modifiche non salvate</span>}
+            {isNew ? t('Il numero RMA lo assegna il database al salvataggio.')
+              : `${RETURN_KIND[ret!.kind]} · ${ret!.client_name} · ${t('aperta il {data}', { data: formatDay(ret!.opened_on) })}${ret!.closed_at ? ` · ${t('conclusa il {data}', { data: formatDay(ret!.closed_at.slice(0, 10)) })}` : ''}`}
+            {dirty && <span className="unsaved"> · {t('Modifiche non salvate')}</span>}
           </p>
         </div>
         <div className="page-head__actions">
-          <button className="btn btn--primary" onClick={() => void save()} disabled={saving || (!dirty && !isNew)}>{saving ? <Spinner size={15} /> : <Save size={15} />}{isNew ? 'Apri pratica' : 'Salva'}</button>
+          <button className="btn btn--primary" onClick={() => void save()} disabled={saving || (!dirty && !isNew)}>{saving ? <Spinner size={15} /> : <Save size={15} />}{isNew ? t('Apri pratica') : t('Salva')}</button>
         </div>
       </div>
 
@@ -320,47 +322,47 @@ export function ReturnEditor() {
           {/* ---------- richiesta ---------- */}
           <section className="card">
             <header className="card__head">
-              <h2>Richiesta di reso</h2>
-              {client && <Link to={`/clienti/${client.id}`} className="link-more">Scheda cliente</Link>}
+              <h2>{t('Richiesta di reso')}</h2>
+              {client && <Link to={`/clienti/${client.id}`} className="link-more">{t('Scheda cliente')}</Link>}
             </header>
             <div className="card__body stack">
-              <div className="seg" role="radiogroup" aria-label="Tipo di pratica">
+              <div className="seg" role="radiogroup" aria-label={t('Tipo di pratica')}>
                 {(['reso', 'garanzia'] as ReturnKind[]).map((k) => (
                   <button key={k} type="button" role="radio" aria-checked={form.kind === k} className={`seg__btn${form.kind === k ? ' is-on' : ''}`} onClick={() => set('kind', k)}>
-                    {k === 'reso' ? 'Reso' : 'Garanzia'}
+                    {RETURN_KIND[k]}
                   </button>
                 ))}
               </div>
-              <Field label="Cliente" required error={errOf('client')}>
+              <Field label={t('Cliente')} required error={errOf('client')}>
                 <div className="input-group">
-                  <select className={`input select${bad('client') ? ' is-invalid' : ''}`} value={form.client_id} onChange={(e) => setClient(e.target.value)} aria-label="Cliente">
-                    <option value="">{clients.length ? 'Scegli il cliente…' : 'Nessun cliente: creane uno'}</option>
+                  <select className={`input select${bad('client') ? ' is-invalid' : ''}`} value={form.client_id} onChange={(e) => setClient(e.target.value)} aria-label={t('Cliente')}>
+                    <option value="">{clients.length ? t('Scegli il cliente…') : t('Nessun cliente: creane uno')}</option>
                     {clients.map((c) => <option key={c.id} value={c.id}>{c.name}{c.city ? ` · ${c.city}` : ''}</option>)}
                   </select>
-                  <button className="btn" type="button" onClick={() => setClientDialog(true)}><UserPlus size={15} />Nuovo</button>
+                  <button className="btn" type="button" onClick={() => setClientDialog(true)}><UserPlus size={15} />{t('Nuovo')}</button>
                 </div>
               </Field>
               <div className="grid-2-tight">
-                <Field label="Fattura d'acquisto" htmlFor="rma-inv" hint={form.client_id && !linkable.length ? 'Il cliente non ha fatture emesse.' : 'Facoltativa: serve per il rimborso e la data d\'acquisto.'}>
+                <Field label={t('Fattura d\'acquisto')} htmlFor="rma-inv" hint={form.client_id && !linkable.length ? t('Il cliente non ha fatture emesse.') : t('Facoltativa: serve per il rimborso e la data d\'acquisto.')}>
                   <select id="rma-inv" className="input select" value={form.invoice_id} disabled={!form.client_id} onChange={(e) => setInvoice(e.target.value)}>
-                    <option value="">Nessuna fattura</option>
-                    {linkable.map((x) => <option key={x.id} value={x.id}>{x.number} · {formatDay(x.issue_date)} · {formatMoney(x.total_amount, x.currency)}{x.status === 'annullata' ? ' (annullata)' : ''}</option>)}
+                    <option value="">{t('Nessuna fattura')}</option>
+                    {linkable.map((x) => <option key={x.id} value={x.id}>{x.number} · {formatDay(x.issue_date)} · {formatMoney(x.total_amount, x.currency)}{x.status === 'annullata' ? ` (${t('annullata')})` : ''}</option>)}
                   </select>
                 </Field>
-                <Field label="Richiesta arrivata il" htmlFor="rma-open" required error={errOf('opened')}>
+                <Field label={t('Richiesta arrivata il')} htmlFor="rma-open" required error={errOf('opened')}>
                   <input id="rma-open" className={`input${bad('opened') ? ' is-invalid' : ''}`} type="date" value={form.opened_on} max={today} onChange={(e) => set('opened_on', e.target.value)} />
                 </Field>
               </div>
               <div className="grid-2-tight">
-                <Field label="Motivo del reso" htmlFor="rma-reason" required>
+                <Field label={t('Motivo del reso')} htmlFor="rma-reason" required>
                   <select id="rma-reason" className="input select" value={form.reason} onChange={(e) => set('reason', e.target.value as ReturnReason)}>
                     {RETURN_REASONS.map((r) => <option key={r} value={r}>{RETURN_REASON[r]}</option>)}
                   </select>
                 </Field>
               </div>
-              <Field label="Cosa racconta il cliente" htmlFor="rma-reason-d">
+              <Field label={t('Cosa racconta il cliente')} htmlFor="rma-reason-d">
                 <textarea id="rma-reason-d" className="input" rows={3} value={form.reason_details} maxLength={2000}
-                  placeholder="Es. Dopo 300 km il cerchio vibra oltre i 120 km/h; foto ricevute via email il 3 dicembre."
+                  placeholder={t('Es. Dopo 300 km il cerchio vibra oltre i 120 km/h; foto ricevute via email il 3 dicembre.')}
                   onChange={(e) => set('reason_details', e.target.value)} />
               </Field>
             </div>
@@ -368,11 +370,11 @@ export function ReturnEditor() {
 
           {/* ---------- prodotti ---------- */}
           <section className="card">
-            <header className="card__head"><h2>Prodotti resi</h2><span className="muted">{filledItems.length} {filledItems.length === 1 ? 'prodotto' : 'prodotti'}</span></header>
+            <header className="card__head"><h2>{t('Prodotti resi')}</h2><span className="muted">{tp(filledItems.length, '1 prodotto', '{n} prodotti')}</span></header>
             <div className="card__body stack">
               {invoice && invoice.lines.length > 0 && (
                 <div className="stack" style={{ gap: 6 }}>
-                  <small className="muted">Dalle righe della fattura {invoice.number}:</small>
+                  <small className="muted">{t('Dalle righe della fattura {n}:', { n: invoice.number ?? '' })}</small>
                   <div className="chips">
                     {invoice.lines.map((l, i) => (
                       <button key={i} type="button" className="chip" onClick={() => addItem({ description: l.description, code: '', quantity: String(Math.max(1, Math.round(Number(l.quantity)))), defect: '' })}>
@@ -382,23 +384,23 @@ export function ReturnEditor() {
                   </div>
                 </div>
               )}
-              <div className="items" role="list" aria-label="Prodotti resi">
+              <div className="items" role="list" aria-label={t('Prodotti resi')}>
                 {form.items.map((it, i) => {
                   const err = showErrors ? itemErrors[i] : null;
                   return (
                     <div key={i} role="listitem" className={`items__row${err ? ' is-invalid' : ''}`}>
-                      <input className="input" value={it.description} maxLength={300} placeholder="Prodotto (es. Cerchio 19&quot; BBS CI-R)" aria-label={`Prodotto ${i + 1}`} onChange={(e) => setItem(i, 'description', e.target.value)} />
-                      <input className="input mono" value={it.code} maxLength={60} placeholder="Codice / SKU" aria-label={`Codice prodotto ${i + 1}`} onChange={(e) => setItem(i, 'code', e.target.value)} />
-                      <input className="input num" inputMode="numeric" value={it.quantity} aria-label={`Quantità prodotto ${i + 1}`} onChange={(e) => setItem(i, 'quantity', e.target.value)} />
-                      <button type="button" className="icon-btn icon-btn--danger" onClick={() => removeItem(i)} aria-label={`Togli prodotto ${i + 1}`}><Trash2 size={15} /></button>
-                      <input className="input items__defect" value={it.defect} maxLength={1000} placeholder="Difetto riscontrato (es. crepa sul canale interno, numero di serie…)" aria-label={`Difetto prodotto ${i + 1}`} onChange={(e) => setItem(i, 'defect', e.target.value)} />
+                      <input className="input" value={it.description} maxLength={300} placeholder={t('Prodotto (es. Cerchio 19" BBS CI-R)')} aria-label={t('Prodotto {n}', { n: i + 1 })} onChange={(e) => setItem(i, 'description', e.target.value)} />
+                      <input className="input mono" value={it.code} maxLength={60} placeholder={t('Codice / SKU')} aria-label={t('Codice prodotto {n}', { n: i + 1 })} onChange={(e) => setItem(i, 'code', e.target.value)} />
+                      <input className="input num" inputMode="numeric" value={it.quantity} aria-label={t('Quantità prodotto {n}', { n: i + 1 })} onChange={(e) => setItem(i, 'quantity', e.target.value)} />
+                      <button type="button" className="icon-btn icon-btn--danger" onClick={() => removeItem(i)} aria-label={t('Togli prodotto {n}', { n: i + 1 })}><Trash2 size={15} /></button>
+                      <input className="input items__defect" value={it.defect} maxLength={1000} placeholder={t('Difetto riscontrato (es. crepa sul canale interno, numero di serie…)')} aria-label={t('Difetto prodotto {n}', { n: i + 1 })} onChange={(e) => setItem(i, 'defect', e.target.value)} />
                       {err && <small className="field__error items__err">{err}</small>}
                     </div>
                   );
                 })}
               </div>
               <div className="row-gap">
-                <button type="button" className="btn btn--sm" onClick={() => addItem()}><Plus size={14} />Aggiungi prodotto</button>
+                <button type="button" className="btn btn--sm" onClick={() => addItem()}><Plus size={14} />{t('Aggiungi prodotto')}</button>
                 {errOf('items') && <small className="field__error">{errOf('items')}</small>}
               </div>
             </div>
@@ -406,11 +408,11 @@ export function ReturnEditor() {
 
           {/* ---------- esito ---------- */}
           <section className="card">
-            <header className="card__head"><h2>Esito</h2><span className="muted">Rimborso, sostituzione, riparazione o buono</span></header>
+            <header className="card__head"><h2>{t('Esito')}</h2><span className="muted">{t('Rimborso, sostituzione, riparazione o buono')}</span></header>
             <div className="card__body stack">
-              {locked && <p className="notice notice--ok" style={{ margin: 0 }}>Rimborso pagato e pratica chiusa: per correggere l'esito riapri prima la pratica.</p>}
-              <div className="seg seg--wrap" role="radiogroup" aria-label="Esito">
-                <button type="button" role="radio" aria-checked={!form.resolution} className={`seg__btn${!form.resolution ? ' is-on' : ''}`} disabled={locked} onClick={() => setResolution('')}>Da decidere</button>
+              {locked && <p className="notice notice--ok" style={{ margin: 0 }}>{t('Rimborso pagato e pratica chiusa: per correggere l\'esito riapri prima la pratica.')}</p>}
+              <div className="seg seg--wrap" role="radiogroup" aria-label={t('Esito')}>
+                <button type="button" role="radio" aria-checked={!form.resolution} className={`seg__btn${!form.resolution ? ' is-on' : ''}`} disabled={locked} onClick={() => setResolution('')}>{t('Da decidere')}</button>
                 {RETURN_RESOLUTIONS.map((r) => (
                   <button key={r} type="button" role="radio" aria-checked={form.resolution === r} className={`seg__btn${form.resolution === r ? ' is-on' : ''}`} disabled={locked} onClick={() => setResolution(r)}>{RETURN_RESOLUTION[r]}</button>
                 ))}
@@ -420,19 +422,23 @@ export function ReturnEditor() {
               {form.resolution === 'rimborso' && (
                 <>
                   <div className="grid-2-tight">
-                    <Field label={`Importo da rimborsare (${invoice?.currency || form.refund_currency})`} htmlFor="rma-refund" error={errOf('refund')}
-                      hint={maxRefund != null && !errOf('refund') ? `Al massimo ${formatMoney(maxRefund, invoice!.currency)}: incassato sulla fattura${otherRefunds ? ' meno gli altri rimborsi' : ''}.` : undefined}>
+                    <Field label={t('Importo da rimborsare ({valuta})', { valuta: invoice?.currency || form.refund_currency })} htmlFor="rma-refund" error={errOf('refund')}
+                      hint={maxRefund != null && !errOf('refund')
+                        ? (otherRefunds
+                          ? t('Al massimo {importo}: incassato sulla fattura meno gli altri rimborsi.', { importo: formatMoney(maxRefund, invoice!.currency) })
+                          : t('Al massimo {importo}: incassato sulla fattura.', { importo: formatMoney(maxRefund, invoice!.currency) }))
+                        : undefined}>
                       <input id="rma-refund" className={`input num${bad('refund') ? ' is-invalid' : ''}`} inputMode="decimal" placeholder="0.00" value={form.refund_amount} disabled={locked}
                         onChange={(e) => set('refund_amount', e.target.value)} />
                     </Field>
                     {!invoice ? (
-                      <Field label="Valuta" htmlFor="rma-cur">
+                      <Field label={t('Valuta')} htmlFor="rma-cur">
                         <select id="rma-cur" className="input select" value={form.refund_currency} disabled={locked} onChange={(e) => set('refund_currency', e.target.value as Currency)}>
                           {CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}
                         </select>
                       </Field>
                     ) : (
-                      <Field label="Metodo" htmlFor="rma-method">
+                      <Field label={t('Metodo')} htmlFor="rma-method">
                         <select id="rma-method" className="input select" value={form.refund_method} disabled={locked} onChange={(e) => set('refund_method', e.target.value as PaymentMethod)}>
                           {PAYMENT_METHODS.map((m) => <option key={m} value={m}>{PAYMENT_METHOD[m]}</option>)}
                         </select>
@@ -441,42 +447,42 @@ export function ReturnEditor() {
                   </div>
                   <div className="grid-2-tight">
                     {!invoice && (
-                      <Field label="Metodo" htmlFor="rma-method">
+                      <Field label={t('Metodo')} htmlFor="rma-method">
                         <select id="rma-method" className="input select" value={form.refund_method} disabled={locked} onChange={(e) => set('refund_method', e.target.value as PaymentMethod)}>
                           {PAYMENT_METHODS.map((m) => <option key={m} value={m}>{PAYMENT_METHOD[m]}</option>)}
                         </select>
                       </Field>
                     )}
-                    <Field label="Rimborso pagato il" htmlFor="rma-refunded" error={errOf('refunded')} hint={!form.refunded_on ? 'Vuoto finché il rimborso non è stato pagato.' : undefined}>
+                    <Field label={t('Rimborso pagato il')} htmlFor="rma-refunded" error={errOf('refunded')} hint={!form.refunded_on ? t('Vuoto finché il rimborso non è stato pagato.') : undefined}>
                       <input id="rma-refunded" className={`input${bad('refunded') ? ' is-invalid' : ''}`} type="date" value={form.refunded_on} max={today} min={form.opened_on || undefined} disabled={locked}
                         onChange={(e) => set('refunded_on', e.target.value)} />
                     </Field>
                   </div>
-                  {!form.refunded_on && !locked && <div className="chips"><button type="button" className="chip" onClick={() => set('refunded_on', today)}>Pagato oggi</button></div>}
+                  {!form.refunded_on && !locked && <div className="chips"><button type="button" className="chip" onClick={() => set('refunded_on', today)}>{t('Pagato oggi')}</button></div>}
                 </>
               )}
 
               {resolutionDetails && (
-                <Field label={resolutionDetails.label} htmlFor="rma-details" error={errOf('details')}>
-                  <textarea id="rma-details" className={`input${bad('details') ? ' is-invalid' : ''}`} rows={2} maxLength={2000} placeholder={resolutionDetails.placeholder}
+                <Field label={t(resolutionDetails.label)} htmlFor="rma-details" error={errOf('details')}>
+                  <textarea id="rma-details" className={`input${bad('details') ? ' is-invalid' : ''}`} rows={2} maxLength={2000} placeholder={t(resolutionDetails.placeholder)}
                     value={form.resolution_details} onChange={(e) => set('resolution_details', e.target.value)} />
                 </Field>
               )}
 
               {(form.resolution === 'sostituzione' || form.resolution === 'riparazione') && (
                 <div className="grid-2-tight">
-                  <Field label={form.resolution === 'sostituzione' ? 'Sostituto spedito/consegnato il' : 'Riconsegnato al cliente il'} htmlFor="rma-shipped" error={errOf('shipped')}>
+                  <Field label={form.resolution === 'sostituzione' ? t('Sostituto spedito/consegnato il') : t('Riconsegnato al cliente il')} htmlFor="rma-shipped" error={errOf('shipped')}>
                     <input id="rma-shipped" className={`input${bad('shipped') ? ' is-invalid' : ''}`} type="date" value={form.shipped_on} max={today} onChange={(e) => set('shipped_on', e.target.value)} />
                   </Field>
-                  <Field label="Numero di spedizione" htmlFor="rma-track">
-                    <input id="rma-track" className="input mono" value={form.tracking} maxLength={120} placeholder="Facoltativo" onChange={(e) => set('tracking', e.target.value)} />
+                  <Field label={t('Numero di spedizione')} htmlFor="rma-track">
+                    <input id="rma-track" className="input mono" value={form.tracking} maxLength={120} placeholder={t('Facoltativo')} onChange={(e) => set('tracking', e.target.value)} />
                   </Field>
                 </div>
               )}
 
-              <Field label={form.status === 'rifiutata' ? 'Motivo del rifiuto' : 'Esito della verifica'} htmlFor="rma-decision" required={form.status === 'rifiutata'} error={errOf('decision')}>
+              <Field label={form.status === 'rifiutata' ? t('Motivo del rifiuto') : t('Esito della verifica')} htmlFor="rma-decision" required={form.status === 'rifiutata'} error={errOf('decision')}>
                 <textarea id="rma-decision" className={`input${bad('decision') ? ' is-invalid' : ''}`} rows={2} maxLength={2000}
-                  placeholder={form.status === 'rifiutata' ? 'Es. Danno da urto, non coperto dalla garanzia.' : 'Es. Difetto di fabbricazione confermato dal fornitore.'}
+                  placeholder={form.status === 'rifiutata' ? t('Es. Danno da urto, non coperto dalla garanzia.') : t('Es. Difetto di fabbricazione confermato dal fornitore.')}
                   value={form.decision_notes} onChange={(e) => set('decision_notes', e.target.value)} />
               </Field>
             </div>
@@ -485,25 +491,25 @@ export function ReturnEditor() {
           {/* ---------- storico ---------- */}
           {ret && (
             <section className="card">
-              <header className="card__head"><h2>Storico</h2><span className="muted">{events.length} {events.length === 1 ? 'passaggio' : 'passaggi'}</span></header>
+              <header className="card__head"><h2>{t('Storico')}</h2><span className="muted">{tp(events.length, '1 passaggio', '{n} passaggi')}</span></header>
               <div className="card__body stack">
                 <ol className="timeline">
                   {events.map((ev) => {
                     const [head, ...rest] = ev.text.split('\n');
                     return (
                       <li key={ev.id} className={ev.kind === 'stato' || ev.kind === 'creata' ? 'is-key' : ''}>
-                        <b>{ev.kind === 'nota' ? 'Nota' : head}</b>
-                        <small>{formatDateTime(ev.at)}{ev.actor ? ` · ${names[ev.actor] || 'Utente rimosso'}` : ''}</small>
+                        <b>{ev.kind === 'nota' ? t('Nota') : returnEventText(head)}</b>
+                        <small>{formatDateTime(ev.at)}{ev.actor ? ` · ${names[ev.actor] || t('Utente rimosso')}` : ''}</small>
                         {ev.kind === 'nota' ? <p>{ev.text}</p> : rest.length > 0 && <p>{rest.join('\n')}</p>}
                       </li>
                     );
                   })}
                 </ol>
                 <div className="stack" style={{ gap: 8 }}>
-                  <textarea className="input" rows={2} maxLength={2000} value={note} placeholder="Aggiungi una nota allo storico (telefonata, accordi col cliente, risposta del fornitore…)" aria-label="Nuova nota" onChange={(e) => setNote(e.target.value)} />
+                  <textarea className="input" rows={2} maxLength={2000} value={note} placeholder={t('Aggiungi una nota allo storico (telefonata, accordi col cliente, risposta del fornitore…)')} aria-label={t('Nuova nota')} onChange={(e) => setNote(e.target.value)} />
                   <div className="row-gap">
-                    <button className="btn btn--sm" onClick={() => void addNote()} disabled={!note.trim() || noteBusy}>{noteBusy ? <Spinner size={14} /> : <MessageSquarePlus size={14} />}Aggiungi nota</button>
-                    <small className="muted">Lo storico non si modifica: le note restano come scritte.</small>
+                    <button className="btn btn--sm" onClick={() => void addNote()} disabled={!note.trim() || noteBusy}>{noteBusy ? <Spinner size={14} /> : <MessageSquarePlus size={14} />}{t('Aggiungi nota')}</button>
+                    <small className="muted">{t('Lo storico non si modifica: le note restano come scritte.')}</small>
                   </div>
                 </div>
               </div>
@@ -513,9 +519,9 @@ export function ReturnEditor() {
 
         <aside className="editor__side">
           <section className="card">
-            <header className="card__head"><h2>Stato</h2></header>
+            <header className="card__head"><h2>{t('Stato')}</h2></header>
             <div className="card__body stack">
-              <div role="radiogroup" aria-label="Stato della pratica" className="stack" style={{ gap: 6 }}>
+              <div role="radiogroup" aria-label={t('Stato della pratica')} className="stack" style={{ gap: 6 }}>
                 {RETURN_STATUSES.map((s) => (
                   <label key={s} className="check-inline" style={{ alignItems: 'flex-start' }}>
                     <input type="radio" name="rma-status" checked={form.status === s} onChange={() => set('status', s)} style={{ marginTop: 3 }} />
@@ -523,20 +529,20 @@ export function ReturnEditor() {
                   </label>
                 ))}
               </div>
-              {form.status !== (ret?.status || 'aperta') && <small className="unsaved">Lo stato cambia quando salvi.</small>}
+              {form.status !== (ret?.status || 'aperta') && <small className="unsaved">{t('Lo stato cambia quando salvi.')}</small>}
             </div>
           </section>
 
           <section className="card">
-            <header className="card__head"><h2>Acquisto e garanzia</h2></header>
+            <header className="card__head"><h2>{t('Acquisto e garanzia')}</h2></header>
             <div className="card__body stack">
-              <Field label="Data d'acquisto o consegna" htmlFor="rma-purchase" error={errOf('purchase')} hint={invoice && !form.purchase_date ? `Se vuota: quella della fattura (${formatDay(invoice.issue_date)}).` : undefined}>
+              <Field label={t('Data d\'acquisto o consegna')} htmlFor="rma-purchase" error={errOf('purchase')} hint={invoice && !form.purchase_date ? t('Se vuota: quella della fattura ({data}).', { data: formatDay(invoice.issue_date) }) : undefined}>
                 <input id="rma-purchase" className={`input${bad('purchase') ? ' is-invalid' : ''}`} type="date" value={form.purchase_date} max={form.opened_on || today} onChange={(e) => set('purchase_date', e.target.value)} />
               </Field>
               {form.kind === 'garanzia' && (
                 <>
-                  <Field label="Mesi di garanzia" htmlFor="rma-months" error={errOf('months')}
-                    hint="24 mesi è la garanzia legale per i consumatori nell'UE; per clienti con partita IVA o prodotti specifici può essere diversa.">
+                  <Field label={t('Mesi di garanzia')} htmlFor="rma-months" error={errOf('months')}
+                    hint={t('24 mesi è la garanzia legale per i consumatori nell\'UE; per clienti con partita IVA o prodotti specifici può essere diversa.')}>
                     <input id="rma-months" className={`input num${bad('months') ? ' is-invalid' : ''}`} inputMode="numeric" value={form.warranty_months} onChange={(e) => set('warranty_months', e.target.value)} />
                   </Field>
                   <WarrantyBadge status={warrantyStatus} until={warrantyUntil} />
@@ -546,18 +552,18 @@ export function ReturnEditor() {
           </section>
 
           <section className="card">
-            <header className="card__head"><h2>Note interne</h2></header>
+            <header className="card__head"><h2>{t('Note interne')}</h2></header>
             <div className="card__body">
-              <textarea className="input" rows={4} maxLength={5000} value={form.notes} placeholder="Non le vede il cliente." aria-label="Note interne" onChange={(e) => set('notes', e.target.value)} />
+              <textarea className="input" rows={4} maxLength={5000} value={form.notes} placeholder={t('Non le vede il cliente.')} aria-label={t('Note interne')} onChange={(e) => set('notes', e.target.value)} />
             </div>
           </section>
 
           {ret && isOwner && (
             <section className="card card--danger">
-              <header className="card__head"><h2>Elimina</h2></header>
+              <header className="card__head"><h2>{t('Elimina')}</h2></header>
               <div className="card__body stack">
-                <p className="muted small">{ret.refunded_on ? 'La pratica ha un rimborso pagato: non si elimina, resta come traccia.' : 'Eliminare la pratica toglie anche il suo storico.'}</p>
-                <button className="btn btn--danger-ghost" onClick={remove} disabled={saving || !!ret.refunded_on}><Trash2 size={15} />Elimina pratica</button>
+                <p className="muted small">{ret.refunded_on ? t('La pratica ha un rimborso pagato: non si elimina, resta come traccia.') : t('Eliminare la pratica toglie anche il suo storico.')}</p>
+                <button className="btn btn--danger-ghost" onClick={remove} disabled={saving || !!ret.refunded_on}><Trash2 size={15} />{t('Elimina pratica')}</button>
               </div>
             </section>
           )}

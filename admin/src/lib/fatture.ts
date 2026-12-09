@@ -8,6 +8,7 @@
    modulo, con gli stessi arrotondamenti, in interi (BigInt)
    per non perdere centesimi con i numeri in virgola mobile.
    ============================================================ */
+import { labels, t } from './i18n-core.ts';
 
 export type Currency = 'CHF' | 'EUR';
 export const CURRENCIES: Currency[] = ['CHF', 'EUR'];
@@ -16,23 +17,24 @@ export type InvoiceStatus = 'bozza' | 'emessa' | 'pagata' | 'annullata';
 /** lo stato come si mostra: «scaduta» = emessa, non saldata, scadenza passata */
 export type DisplayStatus = InvoiceStatus | 'scaduta';
 
-export const INVOICE_STATUS: Record<DisplayStatus, string> = {
+export const INVOICE_STATUS = labels<DisplayStatus>({
   bozza: 'Bozza',
   emessa: 'Emessa',
   scaduta: 'Scaduta',
   pagata: 'Pagata',
   annullata: 'Annullata'
-};
+});
 
 export type PaymentMethod = 'bonifico' | 'contanti' | 'carta' | 'twint' | 'paypal' | 'altro';
-export const PAYMENT_METHOD: Record<PaymentMethod, string> = {
+export const PAYMENT_METHOD = labels<PaymentMethod>({
   bonifico: 'Bonifico',
   contanti: 'Contanti',
   carta: 'Carta',
   twint: 'TWINT',
   paypal: 'PayPal',
-  altro: 'Altro'
-};
+  // non «Altro»: nel dizionario «Altro» è il menu «Mehr»
+  altro: 'Altro metodo'
+});
 export const PAYMENT_METHODS = Object.keys(PAYMENT_METHOD) as PaymentMethod[];
 
 export interface Client {
@@ -259,7 +261,7 @@ export function formatDay(iso: string | null | undefined): string {
 }
 
 /** Numero da mostrare: le bozze non ne hanno ancora uno. */
-export const invoiceLabel = (i: { number: string | null }) => i.number || 'Bozza';
+export const invoiceLabel = (i: { number: string | null }) => i.number || t('Bozza');
 
 /* ---------------- righe e totali ---------------- */
 
@@ -279,10 +281,10 @@ export interface LineDraft {
  * Accetta virgola o punto e gli apostrofi delle migliaia.
  */
 export function parseScaled(text: string, decimals: number): bigint | null {
-  const t = text.trim().replace(/['’\s]/g, '').replace(',', '.');
-  if (!/^-?(\d+\.?\d*|\.\d+)$/.test(t)) return null;
-  const neg = t.startsWith('-');
-  const [int, frac = ''] = t.replace('-', '').split('.');
+  const txt = text.trim().replace(/['’\s]/g, '').replace(',', '.');
+  if (!/^-?(\d+\.?\d*|\.\d+)$/.test(txt)) return null;
+  const neg = txt.startsWith('-');
+  const [int, frac = ''] = txt.replace('-', '').split('.');
   const digits = (frac + '0'.repeat(decimals + 1)).slice(0, decimals + 1);
   let v = BigInt((int || '0') + digits.slice(0, decimals));
   if (Number(digits[decimals]) >= 5) v += 1n;
@@ -323,11 +325,11 @@ export function checkLine(l: LineDraft): LineCheck {
   const r = l.vat_rate.trim() === '' ? 0n : parseScaled(l.vat_rate, 2);
   const d = (l.discount ?? '').trim() === '' ? 0n : parseScaled(l.discount, 2);
   const zero = { amountCents: 0n, grossCents: 0n, rateHundredths: 0n };
-  if (!l.description.trim()) return { ok: false, error: 'Descrizione mancante', ...zero };
-  if (q === null || q <= 0n) return { ok: false, error: 'Quantità non valida', ...zero };
-  if (p === null) return { ok: false, error: 'Prezzo non valido', ...zero };
-  if (d === null || d < 0n || d > 10000n) return { ok: false, error: 'Sconto da 0 a 100%', ...zero };
-  if (r === null || r < 0n || r > 10000n) return { ok: false, error: 'IVA da 0 a 100', ...zero };
+  if (!l.description.trim()) return { ok: false, error: t('Descrizione mancante'), ...zero };
+  if (q === null || q <= 0n) return { ok: false, error: t('Quantità non valida'), ...zero };
+  if (p === null) return { ok: false, error: t('Prezzo non valido'), ...zero };
+  if (d === null || d < 0n || d > 10000n) return { ok: false, error: t('Sconto da 0 a 100%'), ...zero };
+  if (r === null || r < 0n || r > 10000n) return { ok: false, error: t('IVA da 0 a 100'), ...zero };
   return { ok: true, amountCents: amountCents(q, p, d), grossCents: amountCents(q, p, 0n), rateHundredths: r };
 }
 

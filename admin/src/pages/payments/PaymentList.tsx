@@ -14,6 +14,7 @@ import { useConfirm } from '../../ui/dialog';
 import { useToast } from '../../ui/toast';
 import { StatTile } from '../../ui/gestionale';
 import { PaymentDialog } from './PaymentDialog';
+import { t, tp, tx, uiLocale } from '../../lib/i18n';
 
 const PAGE_SIZE = 30;
 
@@ -80,51 +81,54 @@ export function PaymentList() {
 
   async function remove(p: PaymentOverview) {
     const ok = await confirm({
-      title: 'Eliminare il pagamento?',
-      text: <>Il pagamento di <b>{formatMoney(p.amount, p.currency)}</b> del {formatDay(p.paid_on)} sulla fattura <b>{p.invoice_number}</b> verrà eliminato e il saldo della fattura ricalcolato.</>,
-      confirmLabel: 'Elimina pagamento', danger: true
+      title: t('Eliminare il pagamento?'),
+      text: tx('Il pagamento di <b>{importo}</b> del {data} sulla fattura <b>{fattura}</b> verrà eliminato e il saldo della fattura ricalcolato.', {
+        importo: formatMoney(p.amount, p.currency), data: formatDay(p.paid_on), fattura: p.invoice_number || ''
+      }),
+      confirmLabel: t('Elimina pagamento'), danger: true
     });
     if (!ok) return;
     const { error: err } = await sb().from('payments').delete().eq('id', p.id);
     if (err) return toast.error(err);
-    toast.success('Pagamento eliminato');
+    toast.success(t('Pagamento eliminato'));
     void load();
   }
 
-  // ultimi 18 mesi per il filtro
+  // ultimi 18 mesi per il filtro (nomi dei mesi nella lingua del pannello)
+  const monthFmt = new Intl.DateTimeFormat(uiLocale(), { month: 'long', year: 'numeric', timeZone: 'UTC' });
   const months = Array.from({ length: 18 }, (_, i) => {
     const [y, m] = todayIso().split('-').map(Number);
     const d = new Date(Date.UTC(y, m - 1 - i, 1));
-    return { value: d.toISOString().slice(0, 7), label: new Intl.DateTimeFormat('it-CH', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(d) };
+    return { value: d.toISOString().slice(0, 7), label: monthFmt.format(d) };
   });
   const filteredView = !!(q || method || month);
 
   return (
     <>
-      <PageHeader title="Pagamenti" subtitle="Gli incassi registrati sulle fatture, parziali compresi."
-        actions={<button className="btn btn--primary" onClick={() => setDialog({})}><Plus size={16} />Registra pagamento</button>} />
+      <PageHeader title={t('Pagamenti')} subtitle={t('Gli incassi registrati sulle fatture, parziali compresi.')}
+        actions={<button className="btn btn--primary" onClick={() => setDialog({})}><Plus size={16} />{t('Registra pagamento')}</button>} />
 
       {stats && (
-        <section className="kpis" aria-label="Riepilogo incassi">
-          <StatTile icon={<Wallet size={18} />} label="Incassato questo mese" value={formatByCurrency(stats.paid_month, '0.00')} accent />
-          <StatTile icon={<Wallet size={18} />} label={`Incassato nel ${todayIso().slice(0, 4)}`} value={formatByCurrency(stats.paid_year, '0.00')} />
-          <StatTile icon={<Banknote size={18} />} label={`Ancora da incassare · ${stats.open_count} ${stats.open_count === 1 ? 'fattura' : 'fatture'}`} value={formatByCurrency(stats.open, '0.00')} />
-          <StatTile icon={<Banknote size={18} />} label={filteredView ? 'Totale movimenti filtrati' : 'Totale movimenti'} value={formatByCurrency(sum, '0.00')} />
+        <section className="kpis" aria-label={t('Riepilogo incassi')}>
+          <StatTile icon={<Wallet size={18} />} label={t('Incassato questo mese')} value={formatByCurrency(stats.paid_month, '0.00')} accent />
+          <StatTile icon={<Wallet size={18} />} label={t('Incassato nel {anno}', { anno: todayIso().slice(0, 4) })} value={formatByCurrency(stats.paid_year, '0.00')} />
+          <StatTile icon={<Banknote size={18} />} label={tp(stats.open_count, 'Ancora da incassare · 1 fattura', 'Ancora da incassare · {n} fatture')} value={formatByCurrency(stats.open, '0.00')} />
+          <StatTile icon={<Banknote size={18} />} label={filteredView ? t('Totale movimenti filtrati') : t('Totale movimenti')} value={formatByCurrency(sum, '0.00')} />
         </section>
       )}
 
       <div className="toolbar">
         <div className="search">
           <Search size={16} aria-hidden="true" />
-          <input className="input" placeholder="Cerca per numero fattura, cliente o note…" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Cerca pagamenti" />
-          {search && <button className="search__clear" onClick={() => setSearch('')} aria-label="Cancella ricerca"><X size={14} /></button>}
+          <input className="input" placeholder={t('Cerca per numero fattura, cliente o note…')} value={search} onChange={(e) => setSearch(e.target.value)} aria-label={t('Cerca pagamenti')} />
+          {search && <button className="search__clear" onClick={() => setSearch('')} aria-label={t('Cancella ricerca')}><X size={14} /></button>}
         </div>
-        <select className="input select" value={method} onChange={(e) => set({ metodo: e.target.value || null })} aria-label="Metodo">
-          <option value="">Tutti i metodi</option>
+        <select className="input select" value={method} onChange={(e) => set({ metodo: e.target.value || null })} aria-label={t('Metodo')}>
+          <option value="">{t('Tutti i metodi')}</option>
           {PAYMENT_METHODS.map((m) => <option key={m} value={m}>{PAYMENT_METHOD[m]}</option>)}
         </select>
-        <select className="input select" value={month} onChange={(e) => set({ mese: e.target.value || null })} aria-label="Mese">
-          <option value="">Tutti i mesi</option>
+        <select className="input select" value={month} onChange={(e) => set({ mese: e.target.value || null })} aria-label={t('Mese')}>
+          <option value="">{t('Tutti i mesi')}</option>
           {months.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
         </select>
       </div>
@@ -132,34 +136,34 @@ export function PaymentList() {
       {error ? <ErrorState error={error} onRetry={load} /> : !rows ? (
         <div className="table-skel">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="skel-row" />)}</div>
       ) : !rows.length ? (
-        filteredView ? <EmptyState icon={<Search size={22} />} title="Nessun pagamento trovato" text="Prova con altri filtri." action={<button className="btn" onClick={() => { setSearch(''); set({ q: null, metodo: null, mese: null }); }}>Mostra tutti</button>} />
-          : <EmptyState icon={<Wallet size={22} />} title="Ancora nessun pagamento" text="Registra un pagamento quando un cliente salda una fattura emessa, anche solo in parte." action={<button className="btn btn--primary" onClick={() => setDialog({})}><Plus size={16} />Registra pagamento</button>} />
+        filteredView ? <EmptyState icon={<Search size={22} />} title={t('Nessun pagamento trovato')} text={t('Prova con altri filtri.')} action={<button className="btn" onClick={() => { setSearch(''); set({ q: null, metodo: null, mese: null }); }}>{t('Mostra tutti')}</button>} />
+          : <EmptyState icon={<Wallet size={22} />} title={t('Ancora nessun pagamento')} text={t('Registra un pagamento quando un cliente salda una fattura emessa, anche solo in parte.')} action={<button className="btn btn--primary" onClick={() => setDialog({})}><Plus size={16} />{t('Registra pagamento')}</button>} />
       ) : (
         <div className="table-wrap">
-          <table className="table">
+          <table className="table table--cards">
             <thead>
               <tr>
-                <th>Data</th>
-                <th>Fattura</th>
-                <th className="hide-sm">Cliente</th>
-                <th className="hide-md">Metodo</th>
-                <th className="hide-md">Note</th>
-                <th className="num">Importo</th>
-                <th className="col-actions" aria-label="Azioni" />
+                <th>{t('Data')}</th>
+                <th>{t('Fattura')}</th>
+                <th className="hide-sm">{t('Cliente')}</th>
+                <th className="hide-md">{t('Metodo')}</th>
+                <th className="hide-md">{t('Note')}</th>
+                <th className="num">{t('Importo')}</th>
+                <th className="col-actions" aria-label={t('Azioni')} />
               </tr>
             </thead>
             <tbody>
               {rows.map((p) => (
                 <tr key={p.id}>
-                  <td className="nowrap">{formatDay(p.paid_on)}</td>
-                  <td><Link to={`/fatture/${p.invoice_id}`} className="mono strong">{p.invoice_number}</Link>{p.invoice_status === 'pagata' && <small className="muted block">saldata</small>}</td>
-                  <td className="hide-sm"><Link to={`/clienti/${p.client_id}`} className="muted-link">{p.client_name}</Link></td>
+                  <td className="nowrap col-inline">{formatDay(p.paid_on)}</td>
+                  <td className="col-main"><Link to={`/fatture/${p.invoice_id}`} className="mono strong">{p.invoice_number}</Link>{p.invoice_status === 'pagata' && <small className="muted block">{t('saldata')}</small>}</td>
+                  <td className="hide-sm card-show col-inline"><Link to={`/clienti/${p.client_id}`} className="muted-link">{p.client_name}</Link></td>
                   <td className="hide-md">{PAYMENT_METHOD[p.method]}</td>
                   <td className="hide-md"><span className="truncate-2">{p.notes || <span className="muted">—</span>}</span></td>
-                  <td className="num strong">{formatMoney(p.amount, p.currency)}</td>
+                  <td className="num strong col-inline">{formatMoney(p.amount, p.currency)}</td>
                   <td className="col-actions nowrap">
-                    <button className="icon-btn icon-btn--sm" onClick={() => setDialog({ payment: p })} aria-label="Modifica pagamento"><Pencil size={14} /></button>
-                    {isOwner && <button className="icon-btn icon-btn--sm icon-btn--danger" onClick={() => void remove(p)} aria-label="Elimina pagamento"><Trash2 size={14} /></button>}
+                    <button className="icon-btn icon-btn--sm" onClick={() => setDialog({ payment: p })} aria-label={t('Modifica pagamento')}><Pencil size={14} /></button>
+                    {isOwner && <button className="icon-btn icon-btn--sm icon-btn--danger" onClick={() => void remove(p)} aria-label={t('Elimina pagamento')}><Trash2 size={14} /></button>}
                   </td>
                 </tr>
               ))}

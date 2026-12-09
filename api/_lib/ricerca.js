@@ -187,7 +187,7 @@ export function categorieConStato(lista) {
 /* ---------- indice in memoria ---------- */
 
 /**
- * @typedef {{ i: number, p: any, id: string, catSlug: string, parentSlug: string | null, top: number, sub: number,
+ * @typedef {{ i: number, p: any, id: string, catSlug: string, parentSlug: string | null, tipo: string, top: number, sub: number,
  *   hasImg: boolean, nvar: number, vmin: number | null, rank: number[], lname: Record<string, string>,
  *   testi: Record<string, string>, filtri: Map<string, Map<string, Record<string, string | null>>> }} Voce
  */
@@ -215,6 +215,8 @@ export function indiceCatalogo() {
       voci.push({
         i: voci.length, p, id: p.id,
         catSlug: c.slug, parentSlug: pc ? pc.slug : null,
+        // auto, moto o tutti (categorie.vehicle_type); una copia senza il dato: tutti
+        tipo: tipoCategoria(c),
         top: pc ? pc.sort_order : c.sort_order, sub: pc ? c.sort_order : 0,
         hasImg: (p.product_images || []).length > 0,
         nvar: (p.product_variants || []).length,
@@ -238,6 +240,12 @@ export function indiceCatalogo() {
     return { voci, perId, categorie, perVeicolo, marche };
   });
 }
+
+/** Per quale veicolo è una categoria: 'auto', 'moto' o 'tutti'. @param {any} c */
+export const tipoCategoria = c => (c?.vehicle_type === 'auto' || c?.vehicle_type === 'moto' ? c.vehicle_type : 'tutti');
+
+/** La voce (o la categoria) va mostrata con questo tipo di veicolo? @param {string} tipo @param {string | null | undefined} scelto */
+export const perTipo = (tipo, scelto) => !scelto || tipo === 'tutti' || tipo === scelto;
 
 /** Veicoli con almeno un prodotto pubblicato, nell'ordine del database. */
 export function indiceVeicoli() {
@@ -264,13 +272,13 @@ export function indiceVeicoli() {
 
 /**
  * @typedef {{ lang: string, category?: string | null, q?: string | null, make?: string | null, model?: string | null,
- *   vehicle?: number | null, sale?: boolean }} Base
+ *   vehicle?: number | null, sale?: boolean, tipo?: 'auto' | 'moto' | null }} Base
  */
 
 /** @param {unknown} l @returns {typeof LINGUE[number]} */
 const lingua = l => (LINGUE.includes(/** @type {any} */ (l)) ? /** @type {any} */ (l) : 'it');
 
-/** Prodotti che passano categoria, offerte, veicolo e ricerca libera (catalog_base). @param {Base} f */
+/** Prodotti che passano tipo di veicolo, categoria, offerte, veicolo e ricerca libera (catalog_base). @param {Base} f */
 function base(f, conCategoria = true) {
   const idx = indiceCatalogo();
   const lang = lingua(f.lang);
@@ -287,7 +295,8 @@ function base(f, conCategoria = true) {
     }
   }
   return idx.voci.filter(e =>
-    (!conCategoria || f.category == null || e.catSlug === f.category || e.parentSlug === f.category)
+    perTipo(e.tipo, f.tipo)
+    && (!conCategoria || f.category == null || e.catSlug === f.category || e.parentSlug === f.category)
     && (!f.sale || e.p.badge === 'sale' || e.p.badge === 'clearance')
     && (!compatibili || compatibili.has(e.i))
     && (!parole.length || parole.every(w => e.testi.comune.includes(w) || e.testi[lang].includes(w))));
@@ -409,7 +418,7 @@ export function filtriCatalogo(f) {
   /** @type {Set<string>} */
   const chiavi = new Set();
   for (const c of idx.categorie) {
-    if (!c.active) continue;
+    if (!c.active || !perTipo(tipoCategoria(c), f.tipo)) continue;
     if (sel && !sel.some(s => c.id === s.id || c.id === s.parent_id || c.parent_id === s.id)) continue;
     for (const fld of Array.isArray(c.spec_fields) ? c.spec_fields : []) {
       const k = pgTesto(fld?.key);
@@ -465,7 +474,15 @@ export function filtriCatalogo(f) {
   for (const { dprice } of conPrezzo(b, {}, valuta, f.rate ?? null)) {
     if (dprice != null && (priceMax == null || dprice > priceMax)) priceMax = dprice;
   }
-  return { total: b.length, categories, brands, availability, attributes, sale, price_max: priceMax };
+  // quanti prodotti ci sarebbero con l'altro tipo di veicolo (stessa ricerca, veicolo e offerte):
+  // il sito lo usa per proporre «Moto» quando con «Auto» non trova nulla, e viceversa
+  /** @type {{ auto: number, moto: number }} */
+  const tipi = { auto: 0, moto: 0 };
+  for (const e of base({ ...f, tipo: null }, false)) {
+    if (e.tipo !== 'moto') tipi.auto++;
+    if (e.tipo !== 'auto') tipi.moto++;
+  }
+  return { total: b.length, categories, brands, availability, attributes, sale, price_max: priceMax, tipi };
 }
 
 /** Numeri per la hero (catalog_stats): prodotti, varianti e veicoli nelle categorie visibili. */

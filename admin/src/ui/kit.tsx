@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, MoreHorizontal, Loader2 } from 'lucide-react';
 import { AVAILABILITY, BADGE, PRODUCT_STATUS, REQUEST_STATUS } from '../lib/format';
+import { t } from '../lib/i18n';
 import type { Availability, Badge, ProductStatus, RequestStatus } from '../lib/types';
 
-export function Spinner({ size = 18, label = 'Caricamento…' }: { size?: number; label?: string }) {
-  return <span className="spinner" role="status" aria-label={label}><Loader2 size={size} /></span>;
+export function Spinner({ size = 18, label }: { size?: number; label?: string }) {
+  return <span className="spinner" role="status" aria-label={label ?? t('Caricamento…')}><Loader2 size={size} /></span>;
 }
 
 export function PageLoader() {
@@ -38,9 +39,9 @@ export function EmptyState({ icon, title, text, action }: { icon?: ReactNode; ti
 export function ErrorState({ error, onRetry }: { error: string; onRetry?: () => void }) {
   return (
     <div className="empty empty--error" role="alert">
-      <h3>Impossibile caricare i dati</h3>
+      <h3>{t('Impossibile caricare i dati')}</h3>
       <p>{error}</p>
-      {onRetry && <button className="btn" onClick={onRetry}>Riprova</button>}
+      {onRetry && <button className="btn" onClick={onRetry}>{t('Riprova')}</button>}
     </div>
   );
 }
@@ -91,18 +92,18 @@ export function Pagination({ page, pageSize, total, onPage }: { page: number; pa
   const to = Math.min(total, page * pageSize);
   return (
     <div className="pager">
-      <span className="pager__info">{from}–{to} di {total}</span>
+      <span className="pager__info">{t('{da}–{a} di {totale}', { da: from, a: to, totale: total })}</span>
       <div className="pager__btns">
-        <button className="icon-btn" disabled={page <= 1} onClick={() => onPage(page - 1)} aria-label="Pagina precedente"><ChevronLeft size={17} /></button>
-        <span className="pager__page">Pagina {page} di {pages}</span>
-        <button className="icon-btn" disabled={page >= pages} onClick={() => onPage(page + 1)} aria-label="Pagina successiva"><ChevronRight size={17} /></button>
+        <button className="icon-btn" disabled={page <= 1} onClick={() => onPage(page - 1)} aria-label={t('Pagina precedente')}><ChevronLeft size={17} /></button>
+        <span className="pager__page">{t('Pagina {n} di {tot}', { n: page, tot: pages })}</span>
+        <button className="icon-btn" disabled={page >= pages} onClick={() => onPage(page + 1)} aria-label={t('Pagina successiva')}><ChevronRight size={17} /></button>
       </div>
     </div>
   );
 }
 
 /** Menu a tendina accessibile (azioni di riga, profilo). */
-export function Menu({ label = 'Azioni', items, trigger, align = 'right' }: {
+export function Menu({ label, items, trigger, align = 'right' }: {
   label?: string;
   trigger?: ReactNode;
   align?: 'left' | 'right';
@@ -123,7 +124,7 @@ export function Menu({ label = 'Azioni', items, trigger, align = 'right' }: {
       {trigger ? (
         <button className="menu__trigger-custom" onClick={(e) => { e.stopPropagation(); setOpen((o) => !o); }} aria-haspopup="menu" aria-expanded={open}>{trigger}</button>
       ) : (
-        <button className="icon-btn" onClick={(e) => { e.stopPropagation(); setOpen((o) => !o); }} aria-haspopup="menu" aria-expanded={open} aria-label={label}>
+        <button className="icon-btn" onClick={(e) => { e.stopPropagation(); setOpen((o) => !o); }} aria-haspopup="menu" aria-expanded={open} aria-label={label ?? t('Azioni')}>
           <MoreHorizontal size={18} />
         </button>
       )}
@@ -157,6 +158,6 @@ export function Thumb({ src, alt = '', size = 44 }: { src: string | null; alt?: 
 /** Debounce di un valore (ricerche). */
 export function useDebounced<T>(value: T, ms = 300): T {
   const [v, setV] = useState(value);
-  useEffect(() => { const t = setTimeout(() => setV(value), ms); return () => clearTimeout(t); }, [value, ms]);
+  useEffect(() => { const timer = setTimeout(() => setV(value), ms); return () => clearTimeout(timer); }, [value, ms]);
   return v;
 }

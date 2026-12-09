@@ -574,3 +574,18 @@ a.cell-prod__name:hover{ text-decoration:underline; }
 .sito__nota{ margin:12px 0 0; font-size:12.5px; }
 .sito-pill{ text-decoration:none; }
 @media (max-width: 640px){ .sito-pill{ display:none; } }
+
+/* scelta a segmenti (es. Auto / Moto / Auto e moto) */
+.segmented{ display:inline-flex; flex-wrap:wrap; gap:4px; padding:4px; border-radius:12px; background:var(--bg-2); border:1px solid var(--line); }
+.segmented__opt{ height:34px; padding:0 14px; border:0; border-radius:9px; background:transparent; color:var(--text-2); font-size:13.5px; cursor:pointer; transition:background .15s, color .15s; }
+.segmented__opt:hover{ color:var(--text); }
+.segmented__opt.is-on{ background:var(--surface-3); color:var(--text); box-shadow:inset 0 0 0 1px var(--line-2); }
+.vtype{ display:inline-block; margin-left:8px; padding:0 7px; border-radius:999px; font-size:11px; line-height:18px; background:var(--info-soft); color:#9ccaff; }
+.vtype--tutti{ background:var(--violet-soft); color:#c9b8ff; }
+
+/* interruttore della lingua del pannello (IT / DE) */
+.uilang{ display:inline-flex; flex:none; padding:3px; gap:2px; border-radius:999px; background:var(--bg-2); border:1px solid var(--line-2); }
+.uilang__opt{ min-width:38px; height:30px; padding:0 10px; border:0; border-radius:999px; background:transparent; color:var(--mute); font:600 12px/1 var(--font); letter-spacing:.06em; cursor:pointer; transition:background .15s, color .15s; }
+.uilang__opt:hover{ color:var(--text); }
+.uilang__opt.is-on{ background:var(--red); color:#fff; }
+.auth__lang{ position:absolute; top:16px; right:16px; z-index:2; }

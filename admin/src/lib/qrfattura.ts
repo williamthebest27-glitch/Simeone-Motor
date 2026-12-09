@@ -15,6 +15,7 @@
    ============================================================ */
 import QRCode from 'qrcode';
 import type { Currency, InvoiceCustomer, InvoiceSettings } from './fatture';
+import { t } from './i18n-core.ts';
 
 export type RefType = 'QRR' | 'SCOR' | 'NON';
 
@@ -165,11 +166,11 @@ export function qrIbanOf(s: InvoiceSettings): string {
 /** I dati di fatturazione bastano per la QR-fattura? Stessa regola per impostazioni e stampa. */
 export function qrBillPossible(s: InvoiceSettings): { ok: true } | { ok: false; reason: string } {
   const iban = qrIbanOf(s);
-  if (!iban) return { ok: false, reason: 'Per la QR-fattura serve un IBAN svizzero (CH o LI) nei dati di fatturazione.' };
-  if (!swissIbanValid(iban)) return { ok: false, reason: 'L\'IBAN per la QR-fattura non è un IBAN svizzero o del Liechtenstein valido: controlla le cifre.' };
-  if (!(s.intestatario || s.ragione_sociale)?.trim()) return { ok: false, reason: 'Per la QR-fattura serve la ragione sociale (o l\'intestatario del conto).' };
+  if (!iban) return { ok: false, reason: t('Per la QR-fattura serve un IBAN svizzero (CH o LI) nei dati di fatturazione.') };
+  if (!swissIbanValid(iban)) return { ok: false, reason: t('L\'IBAN per la QR-fattura non è un IBAN svizzero o del Liechtenstein valido: controlla le cifre.') };
+  if (!(s.intestatario || s.ragione_sociale)?.trim()) return { ok: false, reason: t('Per la QR-fattura serve la ragione sociale (o l\'intestatario del conto).') };
   if (!s.indirizzo?.trim() || !s.cap?.trim() || !s.citta?.trim() || !countryCode(s.paese)) {
-    return { ok: false, reason: 'Per la QR-fattura servono indirizzo, CAP, località e paese completi nei dati di fatturazione.' };
+    return { ok: false, reason: t('Per la QR-fattura servono indirizzo, CAP, località e paese completi nei dati di fatturazione.') };
   }
   return { ok: true };
 }
@@ -188,9 +189,9 @@ export interface QrBillInput {
 export function buildQrBill(input: QrBillInput): QrResult {
   const check = qrBillPossible(input.issuer);
   if (!check.ok) return check;
-  if (input.currency !== 'CHF' && input.currency !== 'EUR') return { ok: false, reason: 'La QR-fattura esiste solo in franchi o in euro.' };
+  if (input.currency !== 'CHF' && input.currency !== 'EUR') return { ok: false, reason: t('La QR-fattura esiste solo in franchi o in euro.') };
   const cents = Math.round(Number(input.amount) * 100);
-  if (!(cents >= 1 && cents <= 99_999_999_999)) return { ok: false, reason: 'Importo fuori dai limiti della QR-fattura.' };
+  if (!(cents >= 1 && cents <= 99_999_999_999)) return { ok: false, reason: t('Importo fuori dai limiti della QR-fattura.') };
 
   const s = input.issuer;
   const iban = qrIbanOf(s);
@@ -211,7 +212,8 @@ export function buildQrBill(input: QrBillInput): QrResult {
   const refType: RefType = isQrIban(iban) ? 'QRR' : 'SCOR';
   const ref = refType === 'QRR' ? qrReference(input.number) : creditorReference(input.number);
   const amount = (cents / 100).toFixed(2);
-  const message = cut(`Fattura ${input.number}`, 140);
+  // «Informazioni supplementari»: nella lingua del pannello, come il resto della stampa
+  const message = cut(t('Fattura {n}', { n: input.number }), 140);
 
   const lines = [
     'SPC', '0200', '1', iban,
@@ -223,7 +225,7 @@ export function buildQrBill(input: QrBillInput): QrResult {
     refType, ref, message, 'EPD'
   ];
   const payload = lines.join('\n');
-  if (payload.length > 997) return { ok: false, reason: 'I dati superano la capienza del codice QR: accorcia nomi e indirizzi.' };
+  if (payload.length > 997) return { ok: false, reason: t('I dati superano la capienza del codice QR: accorcia nomi e indirizzi.') };
 
   return {
     ok: true,

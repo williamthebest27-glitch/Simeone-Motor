@@ -8,6 +8,8 @@
      cat=slug              categoria (con le sue sottocategorie)
      q=testo               ricerca libera
      marca, modello, veicolo   filtro "cerca veicolo" (slug, slug, id)
+     tipo=auto|moto        solo i prodotti delle categorie per quel tipo di veicolo
+                           (più quelle per tutti); senza: tutto il catalogo
      brand=…  (ripetibile) disp=in_stock|on_order|unavailable (ripetibile)
      a.<campo>=valore (ripetibile)   filtri tecnici, es. a.diametro=19
      offerte=1  max=prezzo massimo   ordine=rel|name|asc|desc
@@ -66,6 +68,7 @@ export const GET = handle(async (req) => {
       vehicle: vehicle && vehicle > 0 ? vehicle : null,
       brands, avail, attrs,
       sale: sp.get('offerte') === '1',
+      tipo: sp.get('tipo') === 'auto' || sp.get('tipo') === 'moto' ? /** @type {'auto' | 'moto'} */ (sp.get('tipo')) : null,
       priceMax: Number.isFinite(max) && max > 0 ? max : null,
       sort,
       page: Number(sp.get('pagina')) || 1,

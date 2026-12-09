@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { addressPrinted, amountPrinted, qrModulesPath, type QrBill } from '../../lib/qrfattura';
+import { t, uiLang } from '../../lib/i18n';
 
 /*
  * La sezione pagamento svizzera, in fondo al foglio A4.
@@ -8,28 +9,47 @@ import { addressPrinted, amountPrinted, qrModulesPath, type QrBill } from '../..
  * pagamento di 148 mm, codice di 46 mm con la croce di 7 mm,
  * titoli a 11 pt, etichette a 6/8 pt, testi a 8/10 pt, Arial.
  * Le classi .qrbill* stanno in gestionale.css.
+ *
+ * Diciture: quelle ufficiali delle Swiss Payment Standards (SIX), nella
+ * lingua del pannello. Sono fisse per lingua e non passano dal dizionario:
+ * non vanno «tradotte» a senso, e «Ricevuta» qui è l'«Empfangsschein»
+ * (nel resto del pannello «Ricevuta» è lo stato di una richiesta).
  */
-
-const T = {
-  receipt: 'Ricevuta',
-  payment: 'Sezione pagamento',
-  account: 'Conto / Pagabile a',
-  reference: 'Riferimento',
-  info: 'Informazioni supplementari',
-  payableBy: 'Pagabile da',
-  payableByEmpty: 'Pagabile da (nome/indirizzo)',
-  currency: 'Valuta',
-  amount: 'Importo',
-  acceptance: 'Punto di accettazione',
-  separate: 'Da staccare prima del versamento'
-};
+const DICITURE = {
+  it: {
+    receipt: 'Ricevuta',
+    payment: 'Sezione pagamento',
+    account: 'Conto / Pagabile a',
+    reference: 'Riferimento',
+    info: 'Informazioni supplementari',
+    payableBy: 'Pagabile da',
+    payableByEmpty: 'Pagabile da (nome/indirizzo)',
+    currency: 'Valuta',
+    amount: 'Importo',
+    acceptance: 'Punto di accettazione',
+    separate: 'Da staccare prima del versamento'
+  },
+  de: {
+    receipt: 'Empfangsschein',
+    payment: 'Zahlteil',
+    account: 'Konto / Zahlbar an',
+    reference: 'Referenz',
+    info: 'Zusätzliche Informationen',
+    payableBy: 'Zahlbar durch',
+    payableByEmpty: 'Zahlbar durch (Name/Adresse)',
+    currency: 'Währung',
+    amount: 'Betrag',
+    acceptance: 'Annahmestelle',
+    separate: 'Vor der Einzahlung abzutrennen'
+  }
+} as const;
 
 /** Il quadrato: moduli neri come un unico tracciato vettoriale, nitido a ogni stampante. */
 function QrSquare({ payload }: { payload: string }) {
   const { d, size: n } = useMemo(() => qrModulesPath(payload), [payload]);
   const s = 46 / n;
   return (
-    <svg className="qrbill__code" viewBox="0 0 46 46" width="46mm" height="46mm" role="img" aria-label="Codice QR svizzero per il pagamento">
+    <svg className="qrbill__code" viewBox="0 0 46 46" width="46mm" height="46mm" role="img" aria-label={t('Codice QR svizzero per il pagamento')}>
       <path d={d} transform={`scale(${s})`} fill="#000" shapeRendering="crispEdges" />
       {/* croce svizzera 7 × 7 mm: fondo bianco, quadrato nero, croce bianca */}
       <g transform="translate(19.5 19.5)">
@@ -62,10 +82,11 @@ function EmptyBox({ w, h }: { w: number; h: number }) {
 }
 
 export function QrBillSlip({ qr }: { qr: QrBill }) {
+  const T = DICITURE[uiLang()];
   const account = [qr.ibanPrinted, ...addressPrinted(qr.creditor)];
   return (
     // linee tratteggiate e «Da staccare…» sempre: la fattura si stampa su carta normale o si manda in PDF
-    <section className="qrbill qrbill--cut" aria-label="Sezione pagamento con QR-fattura">
+    <section className="qrbill qrbill--cut" aria-label={t('Sezione pagamento con QR-fattura')}>
       <p className="qrbill__separate">{T.separate}</p>
       <div className="qrbill__receipt">
         <h2>{T.receipt}</h2>

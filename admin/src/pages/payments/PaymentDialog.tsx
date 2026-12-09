@@ -8,6 +8,7 @@ import {
 import { Field, Spinner } from '../../ui/kit';
 import { Modal } from '../../ui/dialog';
 import { useToast } from '../../ui/toast';
+import { t } from '../../lib/i18n';
 
 /**
  * Registra o corregge un pagamento.
@@ -85,8 +86,8 @@ export function PaymentDialog({ open, invoice, payment, onClose, onSaved }: {
 
   const cents = parseScaled(amount, 2);
   const amountErr = amount.trim() === '' ? null
-    : cents === null || cents <= 0n ? 'Importo non valido.'
-    : available != null && Number(cents) / 100 > available + 1e-9 ? `Supera il saldo della fattura (${formatMoney(available, current?.currency)}).`
+    : cents === null || cents <= 0n ? t('Importo non valido.')
+    : available != null && Number(cents) / 100 > available + 1e-9 ? t('Supera il saldo della fattura ({saldo}).', { saldo: formatMoney(available, current?.currency) })
     : null;
   const valid = !!invoiceId && cents !== null && cents > 0n && !amountErr && !!paidOn;
 
@@ -101,27 +102,27 @@ export function PaymentDialog({ open, invoice, payment, onClose, onSaved }: {
     setBusy(false);
     if (err) { setError(errorMessage(err)); return; }
     const saldato = available != null && Math.abs(available - Number(cents) / 100) < 0.005;
-    toast.success(payment ? 'Pagamento aggiornato' : 'Pagamento registrato',
-      saldato ? `La fattura ${current?.number || ''} risulta pagata.` : `Fattura ${current?.number || ''}: pagamento parziale.`);
+    toast.success(payment ? t('Pagamento aggiornato') : t('Pagamento registrato'),
+      saldato ? t('La fattura {n} risulta pagata.', { n: current?.number || '' }) : t('Fattura {n}: pagamento parziale.', { n: current?.number || '' }));
     onSaved();
   }
 
   return (
     <Modal open={open} onClose={onClose} busy={busy} size="md"
-      title={payment ? 'Modifica pagamento' : 'Registra pagamento'}
-      description={current ? `Fattura ${current.number} · ${current.client_name}` : 'Scegli la fattura pagata.'}
+      title={payment ? t('Modifica pagamento') : t('Registra pagamento')}
+      description={current ? t('Fattura {n} · {cliente}', { n: current.number || '', cliente: current.client_name }) : t('Scegli la fattura pagata.')}
       footer={<>
-        <button className="btn btn--ghost" onClick={onClose} disabled={busy}>Annulla</button>
-        <button className="btn btn--primary" onClick={save} disabled={busy || !valid}>{busy && <Spinner size={15} />}{payment ? 'Salva' : 'Registra'}</button>
+        <button className="btn btn--ghost" onClick={onClose} disabled={busy}>{t('Annulla')}</button>
+        <button className="btn btn--primary" onClick={save} disabled={busy || !valid}>{busy && <Spinner size={15} />}{payment ? t('Salva') : t('Registra')}</button>
       </>}>
       <div className="stack">
         {!invoice && !payment && (
-          <Field label="Fattura" htmlFor="pay-inv" required hint={openInvoices && !openInvoices.length ? 'Nessuna fattura emessa con un saldo da incassare.' : 'Solo le fatture emesse con un saldo aperto.'}>
+          <Field label={t('Fattura')} htmlFor="pay-inv" required hint={openInvoices && !openInvoices.length ? t('Nessuna fattura emessa con un saldo da incassare.') : t('Solo le fatture emesse con un saldo aperto.')}>
             <select id="pay-inv" className="input select" value={invoiceId} onChange={(e) => setInvoiceId(e.target.value)} disabled={!openInvoices}>
-              <option value="">{openInvoices ? 'Scegli una fattura…' : 'Caricamento…'}</option>
+              <option value="">{openInvoices ? t('Scegli una fattura…') : t('Caricamento…')}</option>
               {(openInvoices || []).map((i) => (
                 <option key={i.id} value={i.id}>
-                  {i.number} · {i.client_name} · saldo {formatMoney(i.balance, i.currency)}{i.due_date ? ` · scade ${formatDay(i.due_date)}` : ''}
+                  {i.number} · {i.client_name} · {t('saldo {importo}', { importo: formatMoney(i.balance, i.currency) })}{i.due_date ? ` · ${t('scade {data}', { data: formatDay(i.due_date) })}` : ''}
                 </option>
               ))}
             </select>
@@ -129,26 +130,26 @@ export function PaymentDialog({ open, invoice, payment, onClose, onSaved }: {
         )}
         {current && (
           <div className="paybox">
-            <div><span>Totale fattura</span><b>{formatMoney(current.total_amount, current.currency)}</b></div>
-            <div><span>Già pagato</span><b>{formatMoney(Number(current.paid_amount) - (payment ? Number(payment.amount) : 0), current.currency)}</b></div>
-            <div><span>Saldo</span><b className="paybox__due">{formatMoney(available, current.currency)}</b></div>
+            <div><span>{t('Totale fattura')}</span><b>{formatMoney(current.total_amount, current.currency)}</b></div>
+            <div><span>{t('Già pagato')}</span><b>{formatMoney(Number(current.paid_amount) - (payment ? Number(payment.amount) : 0), current.currency)}</b></div>
+            <div><span>{t('Saldo')}</span><b className="paybox__due">{formatMoney(available, current.currency)}</b></div>
           </div>
         )}
         <div className="grid-2-tight">
-          <Field label="Data del pagamento" htmlFor="pay-date" required>
+          <Field label={t('Data del pagamento')} htmlFor="pay-date" required>
             <input id="pay-date" className="input" type="date" value={paidOn} max={todayIso()} onChange={(e) => setPaidOn(e.target.value)} />
           </Field>
-          <Field label={`Importo${current ? ` (${current.currency})` : ''}`} htmlFor="pay-amount" required error={amountErr}
-            hint={available != null && !amountErr ? 'Un importo minore del saldo registra un pagamento parziale.' : undefined}>
+          <Field label={current ? t('Importo ({valuta})', { valuta: current.currency }) : t('Importo')} htmlFor="pay-amount" required error={amountErr}
+            hint={available != null && !amountErr ? t('Un importo minore del saldo registra un pagamento parziale.') : undefined}>
             <input id="pay-amount" className="input num" inputMode="decimal" value={amount} placeholder="0.00" onChange={(e) => setAmount(e.target.value)} />
           </Field>
         </div>
-        <Field label="Metodo" htmlFor="pay-method">
+        <Field label={t('Metodo')} htmlFor="pay-method">
           <select id="pay-method" className="input select" value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)}>
             {PAYMENT_METHODS.map((m) => <option key={m} value={m}>{PAYMENT_METHOD[m]}</option>)}
           </select>
         </Field>
-        <Field label="Note" htmlFor="pay-notes" hint="Facoltativo: riferimento del bonifico, chi ha pagato…">
+        <Field label={t('Note')} htmlFor="pay-notes" hint={t('Facoltativo: riferimento del bonifico, chi ha pagato…')}>
           <textarea id="pay-notes" className="input" rows={2} value={notes} maxLength={1000} onChange={(e) => setNotes(e.target.value)} />
         </Field>
         {error && <p className="form-error" role="alert">{error}</p>}

@@ -1,4 +1,5 @@
 import { apiFetch } from './api';
+import { L } from './i18n';
 
 /**
  * Il sito pubblico legge una copia del catalogo, rifatta a ogni
@@ -26,8 +27,8 @@ export interface StatoSito {
 export const statoSito = () => apiFetch<StatoSito>('/api/admin/aggiorna-sito');
 export const aggiornaSito = () => apiFetch<{ ok: true; richiesta: NonNullable<StatoSito['ultima']> }>('/api/admin/aggiorna-sito', { method: 'POST' });
 
-/** Testo dopo un salvataggio che cambia ciò che il sito mostra. */
-export const SUL_SITO = 'Sul sito con il prossimo aggiornamento: stanotte in automatico, o subito con «Aggiorna il sito» nella Dashboard.';
+/** Testo dopo un salvataggio che cambia ciò che il sito mostra (da mostrare con t(SUL_SITO)). */
+export const SUL_SITO = L('Sul sito con il prossimo aggiornamento: stanotte in automatico, o subito con «Aggiorna il sito» nella Dashboard.');
 
 /** Avvisa l'indicatore in alto che il catalogo è cambiato. */
 export function catalogoCambiato() {

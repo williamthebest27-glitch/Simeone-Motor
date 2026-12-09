@@ -3,6 +3,7 @@ import { Plus, Trash2, Search } from 'lucide-react';
 import { AVAILABILITY } from '../../lib/format';
 import type { Availability, SpecField, Translations } from '../../lib/types';
 import { Switch } from '../../ui/kit';
+import { fieldLabel, t, tp } from '../../lib/i18n';
 
 export interface VariantDraft {
   key: string;
@@ -82,48 +83,48 @@ export function VariantsEditor({ fields, variants, onChange, currency, errors }:
         {variants.length > 8 && (
           <div className="search search--sm">
             <Search size={14} aria-hidden="true" />
-            <input className="input input--sm" placeholder="Filtra per codice o misura…" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Filtra varianti" />
+            <input className="input input--sm" placeholder={t('Filtra per codice o misura…')} value={filter} onChange={(e) => setFilter(e.target.value)} aria-label={t('Filtra varianti')} />
           </div>
         )}
-        <span className="muted">{variants.length} {variants.length === 1 ? 'variante' : 'varianti'}{filter && ` · ${shown.length} mostrate`}</span>
-        <button type="button" className="btn btn--sm" onClick={add}><Plus size={14} />Aggiungi variante</button>
+        <span className="muted">{tp(variants.length, '{n} variante', '{n} varianti')}{filter && ` · ${tp(shown.length, '{n} mostrata', '{n} mostrate')}`}</span>
+        <button type="button" className="btn btn--sm" onClick={add}><Plus size={14} />{t('Aggiungi variante')}</button>
       </div>
       {variants.length > 0 && (
         <div className="table-wrap table-wrap--tight">
-          <table className="table table--edit">
+          <table className="table table--edit table--cards">
             <thead>
               <tr>
-                <th>Codice *</th>
-                {vf.map((f) => <th key={f.key}>{f.label}{f.unit ? ` (${f.unit})` : ''}</th>)}
-                <th className="num">Prezzo ({currency})</th>
-                <th className="num" title="Visibile solo nel pannello">Prezzo d'acquisto</th>
-                <th>Disponibilità</th>
-                <th title="Le varianti disattivate non compaiono sul sito">Attiva</th>
-                <th><span className="sr">Rimuovi</span></th>
+                <th>{t('Codice *')}</th>
+                {vf.map((f) => <th key={f.key}>{fieldLabel(f)}{f.unit ? ` (${f.unit})` : ''}</th>)}
+                <th className="num">{t('Prezzo ({valuta})', { valuta: currency })}</th>
+                <th className="num" title={t('Visibile solo nel pannello')}>{t("Prezzo d'acquisto")}</th>
+                <th>{t('Disponibilità')}</th>
+                <th title={t('Le varianti disattivate non compaiono sul sito')}>{t('Attiva')}</th>
+                <th><span className="sr">{t('Rimuovi')}</span></th>
               </tr>
             </thead>
             <tbody>
               {shown.map((v) => (
                 <tr key={v.key} className={v.active ? '' : 'is-off'}>
-                  <td>
+                  <td className="col-main" data-label={t('Codice *')}>
                     <input className={`input input--sm mono${errors[`v:${v.key}`] ? ' is-invalid' : ''}`} value={v.sku} maxLength={80}
-                      onChange={(e) => update(v.key, { sku: e.target.value })} aria-label="Codice variante" title={errors[`v:${v.key}`]} />
+                      onChange={(e) => update(v.key, { sku: e.target.value })} aria-label={t('Codice variante')} title={errors[`v:${v.key}`]} />
                   </td>
                   {vf.map((f) => (
-                    <td key={f.key}>
+                    <td key={f.key} data-label={f.unit ? `${fieldLabel(f)} (${f.unit})` : fieldLabel(f)}>
                       <input className="input input--sm" value={v.attributes[f.key] ?? ''} inputMode={f.type === 'number' ? 'decimal' : undefined}
-                        onChange={(e) => setAttr(v.key, f, e.target.value)} aria-label={f.label} />
+                        onChange={(e) => setAttr(v.key, f, e.target.value)} aria-label={fieldLabel(f)} />
                     </td>
                   ))}
-                  <td className="num"><input className={`input input--sm num${errors[`vp:${v.key}`] ? ' is-invalid' : ''}`} value={v.price} inputMode="decimal" onChange={(e) => update(v.key, { price: e.target.value })} aria-label="Prezzo" /></td>
-                  <td className="num"><input className="input input--sm num" value={v.cost_price} inputMode="decimal" onChange={(e) => update(v.key, { cost_price: e.target.value })} aria-label="Prezzo d'acquisto" /></td>
-                  <td>
-                    <select className="input input--sm select" value={v.availability} onChange={(e) => update(v.key, { availability: e.target.value as Availability })} aria-label="Disponibilità">
+                  <td className="num" data-label={t('Prezzo ({valuta})', { valuta: currency })}><input className={`input input--sm num${errors[`vp:${v.key}`] ? ' is-invalid' : ''}`} value={v.price} inputMode="decimal" onChange={(e) => update(v.key, { price: e.target.value })} aria-label={t('Prezzo')} /></td>
+                  <td className="num" data-label={t("Prezzo d'acquisto")}><input className="input input--sm num" value={v.cost_price} inputMode="decimal" onChange={(e) => update(v.key, { cost_price: e.target.value })} aria-label={t("Prezzo d'acquisto")} /></td>
+                  <td data-label={t('Disponibilità')}>
+                    <select className="input input--sm select" value={v.availability} onChange={(e) => update(v.key, { availability: e.target.value as Availability })} aria-label={t('Disponibilità')}>
                       {(Object.keys(AVAILABILITY) as Availability[]).map((a) => <option key={a} value={a}>{AVAILABILITY[a]}</option>)}
                     </select>
                   </td>
-                  <td><Switch checked={v.active} onChange={(on) => update(v.key, { active: on })} /></td>
-                  <td><button type="button" className="icon-btn icon-btn--sm icon-btn--danger" onClick={() => onChange(variants.filter((x) => x.key !== v.key))} aria-label={`Rimuovi variante ${v.sku}`}><Trash2 size={15} /></button></td>
+                  <td data-label={t('Attiva')}><Switch checked={v.active} onChange={(on) => update(v.key, { active: on })} /></td>
+                  <td className="col-actions"><button type="button" className="icon-btn icon-btn--sm icon-btn--danger" onClick={() => onChange(variants.filter((x) => x.key !== v.key))} aria-label={t('Rimuovi variante {codice}', { codice: v.sku })}><Trash2 size={15} /></button></td>
                 </tr>
               ))}
             </tbody>
@@ -131,7 +132,7 @@ export function VariantsEditor({ fields, variants, onChange, currency, errors }:
         </div>
       )}
       {!vf.length && variants.length > 0 && (
-        <p className="field__hint">Questa categoria non ha campi tecnici per variante: aggiungili da Categorie per descrivere misure e versioni.</p>
+        <p className="field__hint">{t('Questa categoria non ha campi tecnici per variante: aggiungili da Categorie per descrivere misure e versioni.')}</p>
       )}
     </div>
   );

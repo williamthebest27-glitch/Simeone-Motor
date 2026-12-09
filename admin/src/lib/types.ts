@@ -21,6 +21,8 @@ export interface SpecField {
   filterable: boolean;
 }
 
+export type VehicleType = 'auto' | 'moto' | 'tutti';
+
 export interface Category {
   id: string;
   parent_id: string | null;
@@ -32,6 +34,8 @@ export interface Category {
   active: boolean;
   spec_fields: SpecField[];
   translations: Translations;
+  /** per quale veicolo, nel catalogo del sito (scelta Auto / Moto) */
+  vehicle_type: VehicleType;
   created_at: string;
   updated_at: string;
   product_count?: number;

@@ -4,11 +4,14 @@ import { Bell, CalendarDays, ChevronLeft, ChevronRight, Plus, Receipt } from 'lu
 import { sb } from '../../lib/supabase';
 import { errorMessage } from '../../lib/errors';
 import { formatMoney, type CalendarEvent, type InvoiceOverview } from '../../lib/fatture';
+import { t, uiLocale, useUiLang } from '../../lib/i18n';
 import { ErrorState, PageHeader, Spinner } from '../../ui/kit';
-import { addDays, dateKey, fromKey, monthLabel, shortDay, startOfDay, startOfWeek, timeKey, WEEKDAYS } from './dates';
+import { addDays, dateKey, fromKey, monthLabel, shortDay, startOfDay, startOfWeek, timeKey, weekdays } from './dates';
 import { EventDialog, type EventSeed } from './EventDialog';
 
-type View = 'mese' | 'settimana';
+type View = 'mese' | 'settimana' | 'giorno';
+/** Smartphone: vista del giorno (la settimana non sta in larghezza). */
+const stretto = () => window.innerWidth < 700;
 
 /** Una voce da disegnare: un evento/promemoria o la scadenza di una fattura. */
 interface Item {
@@ -40,7 +43,7 @@ function toItems(events: CalendarEvent[], deadlines: InvoiceOverview[]): Item[] 
   for (const i of deadlines) {
     if (!i.due_date) continue;
     const d = fromKey(i.due_date);
-    out.push({ key: `inv-${i.id}`, title: `Scade ${i.number} · ${i.client_name}`, start: d, end: d, allDay: true, firstDay: d, lastDay: d, invoice: i });
+    out.push({ key: `inv-${i.id}`, title: t('Scade {n} · {cliente}', { n: i.number ?? '', cliente: i.client_name }), start: d, end: d, allDay: true, firstDay: d, lastDay: d, invoice: i });
   }
   return out;
 }
@@ -51,7 +54,8 @@ const sortItems = (a: Item, b: Item) =>
 
 export function Calendar() {
   const nav = useNavigate();
-  const [view, setView] = useState<View>(() => (window.innerWidth < 700 ? 'settimana' : 'mese'));
+  const lang = useUiLang();
+  const [view, setView] = useState<View>(() => (stretto() ? 'giorno' : 'mese'));
   const [cursor, setCursor] = useState(() => startOfDay(new Date()));
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [deadlines, setDeadlines] = useState<InvoiceOverview[]>([]);
@@ -61,11 +65,12 @@ export function Calendar() {
   const [dialog, setDialog] = useState<{ event?: CalendarEvent; seed?: EventSeed } | null>(null);
   const [now, setNow] = useState(() => new Date());
 
-  useEffect(() => { const t = setInterval(() => setNow(new Date()), 60_000); return () => clearInterval(t); }, []);
+  useEffect(() => { const timer = setInterval(() => setNow(new Date()), 60_000); return () => clearInterval(timer); }, []);
   useEffect(() => { localStorage.setItem(SHOW_DEADLINES_KEY, showDeadlines ? '1' : '0'); }, [showDeadlines]);
 
   // giorni visibili
   const days = useMemo(() => {
+    if (view === 'giorno') return [cursor];
     if (view === 'settimana') { const s = startOfWeek(cursor); return Array.from({ length: 7 }, (_, i) => addDays(s, i)); }
     const s = startOfWeek(new Date(cursor.getFullYear(), cursor.getMonth(), 1));
     return Array.from({ length: 42 }, (_, i) => addDays(s, i));
@@ -91,40 +96,46 @@ export function Calendar() {
 
   useEffect(() => { void load(); }, [load]);
 
+  // lang: i titoli delle scadenze sono tradotti
   const items = useMemo(() => toItems(events, showDeadlines ? deadlines : []).filter((it) => it.lastDay >= rangeStart && it.firstDay < rangeEnd),
-    [events, deadlines, showDeadlines, rangeStart, rangeEnd]);
+    [events, deadlines, showDeadlines, rangeStart, rangeEnd, lang]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const step = (dir: number) => setCursor((c) => (view === 'mese' ? new Date(c.getFullYear(), c.getMonth() + dir, 1) : addDays(c, 7 * dir)));
+  const step = (dir: number) => setCursor((c) => (view === 'mese' ? new Date(c.getFullYear(), c.getMonth() + dir, 1) : addDays(c, (view === 'giorno' ? 1 : 7) * dir)));
   const openItem = (it: Item) => { if (it.invoice) nav(`/fatture/${it.invoice.id}`); else if (it.event) setDialog({ event: it.event }); };
   const today = startOfDay(now);
-  const label = view === 'mese' ? monthLabel(cursor) : `${shortDay(days[0])} – ${shortDay(days[6])} ${days[6].getFullYear()}`;
+  const label = view === 'mese' ? monthLabel(cursor)
+    : view === 'giorno' ? new Intl.DateTimeFormat(uiLocale(), { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }).format(cursor)
+    : `${shortDay(days[0])} – ${shortDay(days[6])} ${days[6].getFullYear()}`;
+  const prevLabel = view === 'mese' ? t('Mese precedente') : view === 'giorno' ? t('Giorno precedente') : t('Settimana precedente');
+  const nextLabel = view === 'mese' ? t('Mese successivo') : view === 'giorno' ? t('Giorno successivo') : t('Settimana successiva');
 
   return (
     <>
-      <PageHeader title="Calendario" subtitle="Eventi e promemoria del team, con le scadenze delle fatture da incassare."
-        actions={<button className="btn btn--primary" onClick={() => setDialog({ seed: { date: dateKey(view === 'mese' && cursor.getMonth() !== today.getMonth() ? cursor : today) } })}><Plus size={16} />Nuovo</button>} />
+      <PageHeader title={t('Calendario')} subtitle={t('Eventi e promemoria del team, con le scadenze delle fatture da incassare.')}
+        actions={<button className="btn btn--primary" onClick={() => setDialog({ seed: { date: dateKey(view === 'giorno' || (view === 'mese' && cursor.getMonth() !== today.getMonth()) ? cursor : today) } })}><Plus size={16} />{t('Nuovo')}</button>} />
 
       <div className="cal-bar">
         <div className="cal-bar__nav">
-          <button className="icon-btn" onClick={() => step(-1)} aria-label={view === 'mese' ? 'Mese precedente' : 'Settimana precedente'}><ChevronLeft size={18} /></button>
-          <button className="btn btn--sm" onClick={() => setCursor(startOfDay(new Date()))}>Oggi</button>
-          <button className="icon-btn" onClick={() => step(1)} aria-label={view === 'mese' ? 'Mese successivo' : 'Settimana successiva'}><ChevronRight size={18} /></button>
+          <button className="icon-btn" onClick={() => step(-1)} aria-label={prevLabel}><ChevronLeft size={18} /></button>
+          <button className="btn btn--sm" onClick={() => setCursor(startOfDay(new Date()))}>{t('Oggi')}</button>
+          <button className="icon-btn" onClick={() => step(1)} aria-label={nextLabel}><ChevronRight size={18} /></button>
           <h2 className="cal-bar__label">{label}</h2>
           {loading && <Spinner size={15} />}
         </div>
         <div className="cal-bar__right">
-          <label className="check-inline"><input type="checkbox" checked={showDeadlines} onChange={(e) => setShowDeadlines(e.target.checked)} />Scadenze fatture</label>
-          <div className="seg seg--sm" role="radiogroup" aria-label="Vista">
-            <button type="button" role="radio" aria-checked={view === 'mese'} className={`seg__btn${view === 'mese' ? ' is-on' : ''}`} onClick={() => setView('mese')}>Mese</button>
-            <button type="button" role="radio" aria-checked={view === 'settimana'} className={`seg__btn${view === 'settimana' ? ' is-on' : ''}`} onClick={() => setView('settimana')}>Settimana</button>
+          <label className="check-inline"><input type="checkbox" checked={showDeadlines} onChange={(e) => setShowDeadlines(e.target.checked)} />{t('Scadenze fatture')}</label>
+          <div className="seg seg--sm" role="radiogroup" aria-label={t('Vista')}>
+            <button type="button" role="radio" aria-checked={view === 'mese'} className={`seg__btn${view === 'mese' ? ' is-on' : ''}`} onClick={() => setView('mese')}>{t('Mese')}</button>
+            <button type="button" role="radio" aria-checked={view === 'settimana'} className={`seg__btn${view === 'settimana' ? ' is-on' : ''}`} onClick={() => setView('settimana')}>{t('Settimana')}</button>
+            <button type="button" role="radio" aria-checked={view === 'giorno'} className={`seg__btn${view === 'giorno' ? ' is-on' : ''}`} onClick={() => setView('giorno')}>{t('Giorno')}</button>
           </div>
         </div>
       </div>
 
       {error ? <ErrorState error={error} onRetry={load} /> : view === 'mese' ? (
         <MonthGrid days={days} month={cursor.getMonth()} today={today} items={items}
-          onDay={(d) => setDialog({ seed: { date: dateKey(d) } })}
-          onMore={(d) => { setCursor(d); setView('settimana'); }}
+          onDay={(d) => { if (stretto()) { setCursor(d); setView('giorno'); } else setDialog({ seed: { date: dateKey(d) } }); }}
+          onMore={(d) => { setCursor(d); setView(stretto() ? 'giorno' : 'settimana'); }}
           onItem={openItem} />
       ) : (
         <WeekGrid days={days} today={today} now={now} items={items}
@@ -147,7 +158,7 @@ function Chip({ it, compact, onClick }: { it: Item; compact?: boolean; onClick: 
   return (
     <button type="button" className={`cal-chip ${cls}${ev?.done ? ' is-done' : ''}${compact ? ' cal-chip--compact' : ''}`}
       onClick={(e) => { e.stopPropagation(); onClick(); }}
-      title={`${it.title}${it.invoice ? ` — saldo ${formatMoney(it.invoice.balance, it.invoice.currency)}` : ''}${ev?.notes ? `\n${ev.notes}` : ''}`}>
+      title={`${it.title}${it.invoice ? ` — ${t('saldo {importo}', { importo: formatMoney(it.invoice.balance, it.invoice.currency) })}` : ''}${ev?.notes ? `\n${ev.notes}` : ''}`}>
       {it.invoice ? <Receipt size={12} /> : ev?.kind === 'promemoria' ? <Bell size={12} /> : null}
       {timed && <span className="cal-chip__time">{timeKey(it.start)}</span>}
       <span className="cal-chip__txt">{it.title}</span>
@@ -162,23 +173,23 @@ function MonthGrid({ days, month, today, items, onDay, onMore, onItem }: {
 }) {
   const MAX = 3;
   return (
-    <div className="cal-month" role="grid" aria-label="Mese">
-      {WEEKDAYS.map((w) => <div key={w} className="cal-month__wd" role="columnheader">{w}</div>)}
+    <div className="cal-month" role="grid" aria-label={t('Mese')}>
+      {weekdays().map((w) => <div key={w} className="cal-month__wd" role="columnheader">{w}</div>)}
       {days.map((d) => {
         const list = items.filter((it) => covers(it, d)).sort(sortItems);
         const out = d.getMonth() !== month;
         return (
           <div key={+d} role="gridcell" className={`cal-day${out ? ' is-out' : ''}${+d === +today ? ' is-today' : ''}`}
-            onClick={() => onDay(d)} tabIndex={-1} aria-label={d.toLocaleDateString('it-CH', { weekday: 'long', day: 'numeric', month: 'long' })}>
+            onClick={() => onDay(d)} tabIndex={-1} aria-label={d.toLocaleDateString(uiLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}>
             <span className="cal-day__num">{d.getDate()}</span>
             <div className="cal-day__items">
               {list.slice(0, MAX).map((it) => <Chip key={it.key} it={it} onClick={() => onItem(it)} />)}
-              {list.length > MAX && <button type="button" className="cal-more" onClick={(e) => { e.stopPropagation(); onMore(d); }}>+{list.length - MAX} altri</button>}
+              {list.length > MAX && <button type="button" className="cal-more" onClick={(e) => { e.stopPropagation(); onMore(d); }}>{t('+{n} altri', { n: list.length - MAX })}</button>}
             </div>
           </div>
         );
       })}
-      {!items.length && <p className="cal-empty muted small"><CalendarDays size={14} /> Niente in questo mese: clicca un giorno per aggiungere un evento o un promemoria.</p>}
+      {!items.length && <p className="cal-empty muted small"><CalendarDays size={14} /> {t('Niente in questo mese: clicca un giorno per aggiungere un evento o un promemoria.')}</p>}
     </div>
   );
 }
@@ -230,17 +241,17 @@ function WeekGrid({ days, today, now, items, onSlot, onAllDay, onItem }: {
   const nowMin = now.getHours() * 60 + now.getMinutes();
 
   return (
-    <div className="cal-week">
+    <div className={`cal-week${days.length === 1 ? ' cal-week--day' : ''}`}>
       <div className="cal-week__head">
         <span className="cal-week__gutter" />
         {days.map((d) => (
           <div key={+d} className={`cal-week__day${+d === +today ? ' is-today' : ''}`}>
-            <span>{WEEKDAYS[(d.getDay() + 6) % 7]}</span><b>{d.getDate()}</b>
+            <span>{weekdays()[(d.getDay() + 6) % 7]}</span><b>{d.getDate()}</b>
           </div>
         ))}
       </div>
       <div className="cal-week__allday">
-        <span className="cal-week__gutter small muted">Giorno</span>
+        <span className="cal-week__gutter small muted">{t('Tutto il giorno')}</span>
         {days.map((d) => (
           <div key={+d} className="cal-week__allcell" onClick={() => onAllDay(d)}>
             {items.filter((it) => isTop(it) && covers(it, d)).sort(sortItems).map((it) => <Chip key={it.key} it={it} compact onClick={() => onItem(it)} />)}

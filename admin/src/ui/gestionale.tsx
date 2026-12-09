@@ -2,11 +2,12 @@ import type { ReactNode } from 'react';
 import { ShieldCheck, ShieldQuestionMark, ShieldX } from 'lucide-react';
 import { formatDay, INVOICE_STATUS, type DisplayStatus } from '../lib/fatture';
 import { RETURN_STATUS, type ReturnStatus } from '../lib/resi';
+import { t } from '../lib/i18n';
 
 /** Stato della fattura; «in parte» quando è emessa con un pagamento parziale. */
 export function InvoiceBadge({ status, partial }: { status: DisplayStatus; partial?: boolean }) {
   const label = partial && (status === 'emessa' || status === 'scaduta')
-    ? `${INVOICE_STATUS[status]} · pagata in parte`
+    ? t('{stato} · pagata in parte', { stato: INVOICE_STATUS[status] })
     : INVOICE_STATUS[status];
   return <span className={`pill pill--inv-${status}${partial ? ' pill--inv-partial' : ''}`}><i />{label}</span>;
 }
@@ -30,8 +31,8 @@ export function ReturnBadge({ status }: { status: ReturnStatus }) {
 
 /** Richiesta arrivata entro la garanzia, oppure no (calcolato dalla vista). */
 export function WarrantyBadge({ status, until }: { status: 'in' | 'out' | null; until: string | null }) {
-  if (!status) return <span className="warranty warranty--unknown"><ShieldQuestionMark size={14} />Garanzia da verificare</span>;
+  if (!status) return <span className="warranty warranty--unknown"><ShieldQuestionMark size={14} />{t('Garanzia da verificare')}</span>;
   return status === 'in'
-    ? <span className="warranty warranty--in" title={`Scade il ${formatDay(until)}`}><ShieldCheck size={14} />In garanzia fino al {formatDay(until)}</span>
-    : <span className="warranty warranty--out" title={`Scaduta il ${formatDay(until)}`}><ShieldX size={14} />Fuori garanzia dal {formatDay(until)}</span>;
+    ? <span className="warranty warranty--in" title={t('Garanzia: scade il {data}', { data: formatDay(until) })}><ShieldCheck size={14} />{t('In garanzia fino al {data}', { data: formatDay(until) })}</span>
+    : <span className="warranty warranty--out" title={t('Garanzia: scaduta il {data}', { data: formatDay(until) })}><ShieldX size={14} />{t('Fuori garanzia dal {data}', { data: formatDay(until) })}</span>;
 }

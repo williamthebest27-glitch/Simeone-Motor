@@ -1,4 +1,6 @@
+import type { ComponentType } from 'react';
 import { createBrowserRouter, Navigate, Outlet, RouterProvider, useLocation } from 'react-router-dom';
+import { useUiLang } from './lib/i18n';
 import { AuthProvider, useAuth } from './lib/auth';
 import { ToastProvider } from './ui/toast';
 import { ConfirmProvider } from './ui/dialog';
@@ -24,8 +26,19 @@ import { ReturnList } from './pages/returns/ReturnList';
 import { ReturnEditor } from './pages/returns/ReturnEditor';
 import './gestionale.css';
 
+/* Cambio di lingua (interruttore IT / DE): le pagine si ridisegnano nella nuova
+   lingua senza perdere quello che si sta scrivendo. Gli elementi delle rotte
+   sono fissi, quindi ogni pagina passa da Page, che segue la lingua e crea di
+   nuovo l'elemento della pagina (stesso componente: lo stato resta). */
+function Page({ c: C }: { c: ComponentType }) {
+  useUiLang();
+  return <C />;
+}
+const page = (C: ComponentType) => <Page c={C} />;
+
 /** `bare`: pagina protetta senza la cornice del pannello (stampa delle fatture). */
 function Protected({ bare = false }: { bare?: boolean }) {
+  useUiLang();
   const { loading, session, notAuthorized, admin } = useAuth();
   const loc = useLocation();
   if (loading) return <PageLoader />;
@@ -36,6 +49,7 @@ function Protected({ bare = false }: { bare?: boolean }) {
 }
 
 function Providers() {
+  useUiLang();
   return (
     <AuthProvider>
       <ToastProvider>
@@ -51,37 +65,37 @@ const router = createBrowserRouter([
   {
     element: <Providers />,
     children: [
-      { path: '/login', element: <Login /> },
-      { path: '/password-dimenticata', element: <ForgotPassword /> },
-      { path: '/imposta-password', element: <SetPassword /> },
+      { path: '/login', element: page(Login) },
+      { path: '/password-dimenticata', element: page(ForgotPassword) },
+      { path: '/imposta-password', element: page(SetPassword) },
       {
         element: <Protected />,
         children: [
-          { index: true, element: <Dashboard /> },
-          { path: 'prodotti', element: <ProductList /> },
-          { path: 'prodotti/nuovo', element: <ProductEditor /> },
-          { path: 'prodotti/:id', element: <ProductEditor /> },
-          { path: 'categorie', element: <Categories /> },
-          { path: 'richieste', element: <RequestList /> },
-          { path: 'richieste/:id', element: <RequestDetail /> },
-          { path: 'utenti', element: <Users /> },
-          { path: 'fatture', element: <InvoiceList /> },
-          { path: 'fatture/nuova', element: <InvoiceEditor /> },
-          { path: 'fatture/:id', element: <InvoiceEditor /> },
-          { path: 'pagamenti', element: <PaymentList /> },
-          { path: 'clienti', element: <ClientList /> },
-          { path: 'clienti/:id', element: <ClientDetail /> },
-          { path: 'resi', element: <ReturnList /> },
-          { path: 'resi/nuovo', element: <ReturnEditor /> },
-          { path: 'resi/:id', element: <ReturnEditor /> },
-          { path: 'calendario', element: <Calendar /> },
-          { path: '*', element: <NotFound /> }
+          { index: true, element: page(Dashboard) },
+          { path: 'prodotti', element: page(ProductList) },
+          { path: 'prodotti/nuovo', element: page(ProductEditor) },
+          { path: 'prodotti/:id', element: page(ProductEditor) },
+          { path: 'categorie', element: page(Categories) },
+          { path: 'richieste', element: page(RequestList) },
+          { path: 'richieste/:id', element: page(RequestDetail) },
+          { path: 'utenti', element: page(Users) },
+          { path: 'fatture', element: page(InvoiceList) },
+          { path: 'fatture/nuova', element: page(InvoiceEditor) },
+          { path: 'fatture/:id', element: page(InvoiceEditor) },
+          { path: 'pagamenti', element: page(PaymentList) },
+          { path: 'clienti', element: page(ClientList) },
+          { path: 'clienti/:id', element: page(ClientDetail) },
+          { path: 'resi', element: page(ReturnList) },
+          { path: 'resi/nuovo', element: page(ReturnEditor) },
+          { path: 'resi/:id', element: page(ReturnEditor) },
+          { path: 'calendario', element: page(Calendar) },
+          { path: '*', element: page(NotFound) }
         ]
       },
       {
         element: <Protected bare />,
         children: [
-          { path: 'fatture/:id/stampa', element: <InvoicePrint /> }
+          { path: 'fatture/:id/stampa', element: page(InvoicePrint) }
         ]
       }
     ]

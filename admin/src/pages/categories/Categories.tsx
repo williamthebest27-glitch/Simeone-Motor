@@ -4,13 +4,24 @@ import { Plus, FolderTree, Pencil, Trash2, ArrowUp, ArrowDown, ImagePlus, X, Cor
 import { sb, imageUrl } from '../../lib/supabase';
 import { errorMessage } from '../../lib/errors';
 import { slugify, SLUG_RE } from '../../lib/format';
-import type { Category, Lang, SpecField, TransLang, Translations } from '../../lib/types';
+import type { Category, Lang, SpecField, TransLang, Translations, VehicleType } from '../../lib/types';
 import { EmptyState, ErrorState, Field, Menu, PageHeader, PageLoader, Spinner, Switch, Thumb } from '../../ui/kit';
 import { LangTabs, langHint } from '../../ui/langTabs';
 import { Modal, useConfirm } from '../../ui/dialog';
 import { useToast } from '../../ui/toast';
 import { prepareImage, validateImage } from '../products/productOps';
 import { catalogoCambiato, SUL_SITO } from '../../lib/sito';
+import { t, tp, tx } from '../../lib/i18n';
+
+/** Cosa impedisce di eliminare la categoria: «X» contiene prodotti e/o sottocategorie. */
+function contenuto(c: Category) {
+  const nome = c.name;
+  const prodotti = tp(c.product_count || 0, '1 prodotto', '{n} prodotti');
+  const sottocategorie = tp(c.child_count || 0, '1 sottocategoria', '{n} sottocategorie');
+  if (c.product_count && c.child_count) return tx('«{nome}» contiene <b>{prodotti}</b> e <b>{sottocategorie}</b>.', { nome, prodotti, sottocategorie });
+  if (c.product_count) return tx('«{nome}» contiene <b>{prodotti}</b>.', { nome, prodotti });
+  return tx('«{nome}» contiene <b>{sottocategorie}</b>.', { nome, sottocategorie });
+}
 
 export function Categories() {
   const [rows, setRows] = useState<Category[] | null>(null);
@@ -55,7 +66,7 @@ export function Categories() {
     const { error: err } = await sb().from('categories').update({ active }).eq('id', c.id);
     setBusyId(null);
     if (err) return toast.error(err);
-    toast.success(active ? 'Categoria attivata' : 'Categoria disattivata', active ? SUL_SITO : 'I suoi prodotti spariranno dal sito con il prossimo aggiornamento.');
+    toast.success(active ? t('Categoria attivata') : t('Categoria disattivata'), active ? t(SUL_SITO) : t('I suoi prodotti spariranno dal sito con il prossimo aggiornamento.'));
     catalogoCambiato();
     void load();
   }
@@ -63,51 +74,52 @@ export function Categories() {
   async function remove(c: Category) {
     if ((c.product_count || 0) > 0 || (c.child_count || 0) > 0) {
       await confirm({
-        title: 'Categoria non eliminabile',
-        text: <>«{c.name}» contiene {c.product_count ? <b>{c.product_count} prodotti</b> : null}{c.product_count && c.child_count ? ' e ' : ''}{c.child_count ? <b>{c.child_count} sottocategorie</b> : null}. Sposta o elimina prima i contenuti, oppure disattivala per nasconderla dal sito.{c.product_count ? <><br /><br /><Link to={`/prodotti?categoria=${c.id}`}>Vedi i prodotti della categoria</Link></> : null}</>,
-        confirmLabel: 'Ho capito'
+        title: t('Categoria non eliminabile'),
+        text: <>{contenuto(c)} {t('Sposta o elimina prima i contenuti, oppure disattivala per nasconderla dal sito.')}{c.product_count ? <><br /><br /><Link to={`/prodotti?categoria=${c.id}`}>{t('Vedi i prodotti della categoria')}</Link></> : null}</>,
+        confirmLabel: t('Ho capito')
       });
       return;
     }
-    const ok = await confirm({ title: 'Eliminare la categoria?', text: <>La categoria <b>{c.name}</b> verrà eliminata definitivamente.</>, confirmLabel: 'Elimina', danger: true });
+    const ok = await confirm({ title: t('Eliminare la categoria?'), text: tx('La categoria <b>{nome}</b> verrà eliminata definitivamente.', { nome: c.name }), confirmLabel: t('Elimina'), danger: true });
     if (!ok) return;
     setBusyId(c.id);
     const { error: err } = await sb().from('categories').delete().eq('id', c.id);
     if (!err && c.image_path) await sb().storage.from('category-images').remove([c.image_path]);
     setBusyId(null);
     if (err) return toast.error(err);
-    toast.success('Categoria eliminata');
+    toast.success(t('Categoria eliminata'));
     catalogoCambiato();
     void load();
   }
 
   const row = (c: Category, isChild: boolean, idx: number, count: number) => (
     <tr key={c.id} className={c.active ? '' : 'is-off'}>
-      <td>
+      <td className="col-main">
         <div className="cell-prod">
           {isChild && <CornerDownRight size={15} className="muted" aria-hidden="true" />}
           <Thumb src={imageUrl('category-images', c.image_path)} size={36} />
           <div>
             <button className="linklike cell-prod__name" onClick={() => setEditing(c)}>{c.name}</button>
             <small className="mono">/{c.slug}</small>
+            {c.vehicle_type !== 'auto' && <small className={`vtype vtype--${c.vehicle_type}`}>{c.vehicle_type === 'moto' ? t('Moto') : t('Auto e moto')}</small>}
           </div>
         </div>
       </td>
-      <td className="num">
+      <td className="num col-inline" data-label={t('Prodotti')}>
         <Link to={`/prodotti?categoria=${c.id}`} className="muted-link">{c.product_count || 0}</Link>
-        {!!c.product_count && <small className="muted block">{c.published_count} pubblicati</small>}
+        {!!c.product_count && <small className="muted block">{tp(c.published_count || 0, '{n} pubblicato', '{n} pubblicati')}</small>}
       </td>
-      <td className="hide-sm">{(c.spec_fields || []).length ? `${c.spec_fields.length} campi` : <span className="muted">—</span>}</td>
-      <td><Switch checked={c.active} disabled={busyId === c.id} onChange={(v) => void toggle(c, v)} label={c.active ? 'Attiva' : 'Inattiva'} /></td>
-      <td className="col-order">
-        <button className="icon-btn icon-btn--sm" disabled={idx === 0 || !!busyId} onClick={() => void move(c, -1)} aria-label={`Sposta su ${c.name}`}><ArrowUp size={15} /></button>
-        <button className="icon-btn icon-btn--sm" disabled={idx === count - 1 || !!busyId} onClick={() => void move(c, 1)} aria-label={`Sposta giù ${c.name}`}><ArrowDown size={15} /></button>
+      <td className="hide-sm">{(c.spec_fields || []).length ? tp(c.spec_fields.length, '{n} campo', '{n} campi') : <span className="muted">—</span>}</td>
+      <td className="col-inline"><Switch checked={c.active} disabled={busyId === c.id} onChange={(v) => void toggle(c, v)} label={c.active ? t('Attiva') : t('Inattiva')} /></td>
+      <td className="col-order col-inline">
+        <button className="icon-btn icon-btn--sm" disabled={idx === 0 || !!busyId} onClick={() => void move(c, -1)} aria-label={t('Sposta su {nome}', { nome: c.name })}><ArrowUp size={15} /></button>
+        <button className="icon-btn icon-btn--sm" disabled={idx === count - 1 || !!busyId} onClick={() => void move(c, 1)} aria-label={t('Sposta giù {nome}', { nome: c.name })}><ArrowDown size={15} /></button>
       </td>
       <td className="col-actions">
         <Menu items={[
-          { label: 'Modifica', icon: <Pencil size={15} />, onClick: () => setEditing(c) },
+          { label: t('Modifica'), icon: <Pencil size={15} />, onClick: () => setEditing(c) },
           'sep',
-          { label: 'Elimina', icon: <Trash2 size={15} />, danger: true, onClick: () => void remove(c) }
+          { label: t('Elimina'), icon: <Trash2 size={15} />, danger: true, onClick: () => void remove(c) }
         ]} />
       </td>
     </tr>
@@ -116,16 +128,16 @@ export function Categories() {
   return (
     <>
       <PageHeader
-        title="Categorie"
-        subtitle="Le categorie attive con prodotti pubblicati compaiono nei filtri e nella navigazione del catalogo."
-        actions={<button className="btn btn--primary" onClick={() => setEditing('new')}><Plus size={16} />Nuova categoria</button>}
+        title={t('Categorie')}
+        subtitle={t('Le categorie attive con prodotti pubblicati compaiono nei filtri e nella navigazione del catalogo.')}
+        actions={<button className="btn btn--primary" onClick={() => setEditing('new')}><Plus size={16} />{t('Nuova categoria')}</button>}
       />
       {!rows.length ? (
-        <EmptyState icon={<FolderTree size={22} />} title="Nessuna categoria" text="Crea la prima categoria per organizzare il catalogo." action={<button className="btn btn--primary" onClick={() => setEditing('new')}><Plus size={16} />Nuova categoria</button>} />
+        <EmptyState icon={<FolderTree size={22} />} title={t('Nessuna categoria')} text={t('Crea la prima categoria per organizzare il catalogo.')} action={<button className="btn btn--primary" onClick={() => setEditing('new')}><Plus size={16} />{t('Nuova categoria')}</button>} />
       ) : (
         <div className="table-wrap">
-          <table className="table">
-            <thead><tr><th>Categoria</th><th className="num">Prodotti</th><th className="hide-sm">Campi tecnici</th><th>Stato</th><th>Ordine</th><th className="col-actions"><span className="sr">Azioni</span></th></tr></thead>
+          <table className="table table--cards">
+            <thead><tr><th>{t('Categoria')}</th><th className="num">{t('Prodotti')}</th><th className="hide-sm">{t('Campi tecnici')}</th><th>{t('Stato')}</th><th>{t('Ordine')}</th><th className="col-actions"><span className="sr">{t('Azioni')}</span></th></tr></thead>
             <tbody>
               {top.map((c, i) => [row(c, false, i, top.length), ...childrenOf(c.id).map((s, j, arr) => row(s, true, j, arr.length))])}
             </tbody>
@@ -149,10 +161,10 @@ interface FieldDraft extends SpecField { _k: string }
 const TRANS_LANGS: TransLang[] = ['de', 'fr', 'en'];
 
 /** Traduzioni da salvare: testi senza spazi superflui, chiavi vuote tolte (vuoto = italiano sul sito). */
-function cleanCategoryTranslations(t: Translations): Translations {
+function cleanCategoryTranslations(tr: Translations): Translations {
   const out: Translations = {};
   for (const l of TRANS_LANGS) {
-    const src: Record<string, unknown> = { ...(t[l] || {}) };
+    const src: Record<string, unknown> = { ...(tr[l] || {}) };
     for (const k of ['name', 'description']) {
       const v = String(src[k] ?? '').trim();
       if (v) src[k] = v; else delete src[k];
@@ -172,6 +184,7 @@ function CategoryDialog({ category, open, all, onClose, onSaved }: { category: C
   const [description, setDescription] = useState('');
   const [parentId, setParentId] = useState('');
   const [active, setActive] = useState(true);
+  const [vehicleType, setVehicleType] = useState<VehicleType>('auto');
   const [fields, setFields] = useState<FieldDraft[]>([]);
   const [image, setImage] = useState<{ path: string | null; file: File | null; preview: string | null }>({ path: null, file: null, preview: null });
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -186,6 +199,7 @@ function CategoryDialog({ category, open, all, onClose, onSaved }: { category: C
     setDescription(category?.description || '');
     setParentId(category?.parent_id || '');
     setActive(category?.active ?? true);
+    setVehicleType(category?.vehicle_type || 'auto');
     setFields((category?.spec_fields || []).map((f) => ({ ...f, _k: crypto.randomUUID() })));
     setImage({ path: category?.image_path || null, file: null, preview: imageUrl('category-images', category?.image_path) });
     setTranslations(JSON.parse(JSON.stringify(category?.translations || {})));
@@ -205,7 +219,7 @@ function CategoryDialog({ category, open, all, onClose, onSaved }: { category: C
       return;
     }
     const l = lang;
-    setTranslations((t) => ({ ...t, [l]: { ...(t[l] || {}), [k]: v } }));
+    setTranslations((prev) => ({ ...prev, [l]: { ...(prev[l] || {}), [k]: v } }));
   };
   const missing = Object.fromEntries(TRANS_LANGS.map((l) => [l,
     !String(translations[l]?.name ?? '').trim() || fields.some((f) => f.label.trim() && !(f.labels?.[l] || '').trim())
@@ -214,17 +228,17 @@ function CategoryDialog({ category, open, all, onClose, onSaved }: { category: C
 
   async function save() {
     const e: Record<string, string> = {};
-    if (!name.trim()) e.name = 'Il nome è obbligatorio.';
-    if (!SLUG_RE.test(slug)) e.slug = 'Solo lettere minuscole, numeri e trattini.';
+    if (!name.trim()) e.name = t('Il nome è obbligatorio.');
+    if (!SLUG_RE.test(slug)) e.slug = t('Solo lettere minuscole, numeri e trattini.');
     for (const l of TRANS_LANGS) {
-      if (tget('name', l).length > 120) e[errKey('name', l)] = `Massimo 120 caratteri (${l.toUpperCase()}).`;
-      if (tget('description', l).length > 2000) e[errKey('description', l)] = `Massimo 2000 caratteri (${l.toUpperCase()}).`;
+      if (tget('name', l).length > 120) e[errKey('name', l)] = t('Massimo {n} caratteri ({lingua}).', { n: 120, lingua: l.toUpperCase() });
+      if (tget('description', l).length > 2000) e[errKey('description', l)] = t('Massimo {n} caratteri ({lingua}).', { n: 2000, lingua: l.toUpperCase() });
     }
     const keys = new Set<string>();
     fields.forEach((f) => {
-      if (!f.label.trim()) e[`f:${f._k}`] = 'Etichetta obbligatoria';
+      if (!f.label.trim()) e[`f:${f._k}`] = t('Etichetta obbligatoria');
       const k = f.key || slugify(f.label).replace(/-/g, '_');
-      if (keys.has(k)) e[`f:${f._k}`] = 'Campo ripetuto';
+      if (keys.has(k)) e[`f:${f._k}`] = t('Campo ripetuto');
       keys.add(k);
     });
     setErrors(e);
@@ -246,7 +260,7 @@ function CategoryDialog({ category, open, all, onClose, onSaved }: { category: C
         image_path = path;
       }
       const payload = {
-        name: name.trim(), slug, description: description.trim(), parent_id: parentId || null, active, image_path,
+        name: name.trim(), slug, description: description.trim(), parent_id: parentId || null, active, image_path, vehicle_type: vehicleType,
         translations: cleanCategoryTranslations(translations),
         spec_fields: fields.map(({ _k: _x, labels, ...f }) => {
           const tl = Object.fromEntries(TRANS_LANGS.map((l) => [l, (labels?.[l] || '').trim()]).filter(([, v]) => v));
@@ -262,7 +276,7 @@ function CategoryDialog({ category, open, all, onClose, onSaved }: { category: C
         throw res.error;
       }
       if (category?.image_path && category.image_path !== image_path) await sb().storage.from('category-images').remove([category.image_path]);
-      toast.success(category ? 'Categoria aggiornata' : 'Categoria creata', SUL_SITO);
+      toast.success(category ? t('Categoria aggiornata') : t('Categoria creata'), t(SUL_SITO));
       catalogoCambiato();
       onSaved();
     } catch (err) {
@@ -276,46 +290,59 @@ function CategoryDialog({ category, open, all, onClose, onSaved }: { category: C
 
   return (
     <Modal open={open} onClose={onClose} busy={busy} size="lg"
-      title={category ? `Modifica «${category.name}»` : 'Nuova categoria'}
+      title={category ? t('Modifica «{nome}»', { nome: category.name }) : t('Nuova categoria')}
       footer={<>
-        <button className="btn btn--ghost" onClick={onClose} disabled={busy}>Annulla</button>
-        <button className="btn btn--primary" onClick={save} disabled={busy}>{busy && <Spinner size={15} />}{category ? 'Salva' : 'Crea categoria'}</button>
+        <button className="btn btn--ghost" onClick={onClose} disabled={busy}>{t('Annulla')}</button>
+        <button className="btn btn--primary" onClick={save} disabled={busy}>{busy && <Spinner size={15} />}{category ? t('Salva') : t('Crea categoria')}</button>
       </>}>
       <div className="stack">
         <div className="lang-row">
-          <span className="muted small">{lang === 'it' ? 'Testi in italiano (lingua principale).' : langHint(lang)}</span>
-          <LangTabs value={lang} onChange={setLang} missing={missing} label="Lingua di nome, descrizione ed etichette" />
+          <span className="muted small">{lang === 'it' ? t('Testi in italiano (lingua principale).') : langHint(lang)}</span>
+          <LangTabs value={lang} onChange={setLang} missing={missing} label={t('Lingua di nome, descrizione ed etichette')} />
         </div>
         <div className="grid-2-tight">
-          <Field label="Nome" htmlFor="c-name" required={lang === 'it'} error={errors[errKey('name')]}>
+          <Field label={t('Nome')} htmlFor="c-name" required={lang === 'it'} error={errors[errKey('name')]}>
             <input id="c-name" className="input" value={tget('name')} maxLength={120} lang={lang} placeholder={lang === 'it' ? undefined : name}
               onChange={(e) => tset('name', e.target.value)} />
           </Field>
-          <Field label="Slug" htmlFor="c-slug" required error={errors.slug} hint="Uguale in tutte le lingue; usato nei link del catalogo (?categoria=…).">
+          <Field label={t('Slug')} htmlFor="c-slug" required error={errors.slug} hint={t('Uguale in tutte le lingue; usato nei link del catalogo (?categoria=…).')}>
             <input id="c-slug" className="input mono" value={slug} maxLength={120} onChange={(e) => { setSlugTouched(true); setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-')); }} onBlur={() => setSlug(slugify(slug))} />
           </Field>
         </div>
-        <Field label="Descrizione" htmlFor="c-desc" error={errors[errKey('description')]} counter={[tget('description').length, 2000]}>
+        <Field label={t('Descrizione')} htmlFor="c-desc" error={errors[errKey('description')]} counter={[tget('description').length, 2000]}>
           <textarea id="c-desc" className="input" rows={3} value={tget('description')} maxLength={2000} lang={lang}
             placeholder={lang === 'it' ? undefined : description.slice(0, 140)} onChange={(e) => tset('description', e.target.value)} />
         </Field>
         <div className="grid-2-tight">
-          <Field label="Categoria principale" htmlFor="c-parent" hint={hasChildren ? 'Ha già sottocategorie: resta una categoria principale.' : 'Lascia vuoto per una categoria principale.'}>
-            <select id="c-parent" className="input select" value={parentId} disabled={hasChildren} onChange={(e) => setParentId(e.target.value)}>
-              <option value="">— Nessuna (categoria principale)</option>
+          <Field label={t('Categoria principale')} htmlFor="c-parent" hint={hasChildren ? t('Ha già sottocategorie: resta una categoria principale.') : t('Lascia vuoto per una categoria principale.')}>
+            <select id="c-parent" className="input select" value={parentId} disabled={hasChildren} onChange={(e) => {
+              setParentId(e.target.value);
+              // una sottocategoria nuova prende il tipo di veicolo della principale (se non è per entrambi)
+              const p = all.find((x) => x.id === e.target.value);
+              if (!category && p && p.vehicle_type !== 'tutti') setVehicleType(p.vehicle_type);
+            }}>
+              <option value="">{t('— Nessuna (categoria principale)')}</option>
               {parents.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
           </Field>
-          <Field label="Stato">
-            <Switch checked={active} onChange={setActive} label={active ? 'Attiva: visibile sul sito' : 'Inattiva: nascosta con i suoi prodotti'} />
+          <Field label={t('Stato')}>
+            <Switch checked={active} onChange={setActive} label={active ? t('Attiva: visibile sul sito') : t('Inattiva: nascosta con i suoi prodotti')} />
           </Field>
         </div>
-        <Field label="Immagine">
+        <Field label={t('Veicoli')} hint={t('Nel catalogo del sito, con la scelta «Auto» o «Moto» si vedono solo le categorie (e i loro prodotti e filtri) di quel tipo.')}>
+          <div className="segmented" role="radiogroup" aria-label={t('Veicoli')}>
+            {([['auto', t('Auto')], ['moto', t('Moto')], ['tutti', t('Auto e moto')]] as [VehicleType, string][]).map(([v, l]) => (
+              <button key={v} type="button" role="radio" aria-checked={vehicleType === v} className={`segmented__opt${vehicleType === v ? ' is-on' : ''}`}
+                onClick={() => setVehicleType(v)}>{l}</button>
+            ))}
+          </div>
+        </Field>
+        <Field label={t('Immagine')}>
           <div className="catimg">
             {image.preview ? <img src={image.preview} alt="" /> : <span className="catimg__none" />}
             <div className="row-gap">
-              <button type="button" className="btn btn--sm" onClick={() => fileInput.current?.click()}><ImagePlus size={14} />{image.preview ? 'Sostituisci' : 'Carica'}</button>
-              {image.preview && <button type="button" className="btn btn--sm btn--ghost" onClick={() => setImage({ path: null, file: null, preview: null })}><X size={14} />Rimuovi</button>}
+              <button type="button" className="btn btn--sm" onClick={() => fileInput.current?.click()}><ImagePlus size={14} />{image.preview ? t('Sostituisci') : t('Carica')}</button>
+              {image.preview && <button type="button" className="btn btn--sm btn--ghost" onClick={() => setImage({ path: null, file: null, preview: null })}><X size={14} />{t('Rimuovi')}</button>}
             </div>
             <input ref={fileInput} type="file" hidden accept="image/jpeg,image/png,image/webp,image/avif" onChange={(e) => {
               const f = e.target.files?.[0]; e.target.value = '';
@@ -329,29 +356,29 @@ function CategoryDialog({ category, open, all, onClose, onSaved }: { category: C
 
         <div>
           <div className="subhead">
-            <h3>Campi tecnici</h3>
-            <button type="button" className="btn btn--sm" onClick={() => setFields((l) => [...l, { _k: crypto.randomUUID(), key: '', label: '', unit: '', type: 'text', scope: 'product', filterable: false }])}><Plus size={14} />Aggiungi campo</button>
+            <h3>{t('Campi tecnici')}</h3>
+            <button type="button" className="btn btn--sm" onClick={() => setFields((l) => [...l, { _k: crypto.randomUUID(), key: '', label: '', unit: '', type: 'text', scope: 'product', filterable: false }])}><Plus size={14} />{t('Aggiungi campo')}</button>
           </div>
-          <p className="field__hint">Definiscono le caratteristiche da compilare nei prodotti di questa categoria. «Per variante» = un valore per ogni misura (es. diametro); «Filtro» = compare tra i filtri del catalogo.</p>
+          <p className="field__hint">{t('Definiscono le caratteristiche da compilare nei prodotti di questa categoria. «Per variante» = un valore per ogni misura (es. diametro); «Filtro» = compare tra i filtri del catalogo.')}</p>
           {fields.length > 0 && (
             <div className="table-wrap table-wrap--tight">
-              <table className="table table--edit">
-                <thead><tr><th>Etichetta{lang !== 'it' ? ` (${lang.toUpperCase()})` : ''}</th><th>Unità</th><th>Tipo</th><th>Valore</th><th>Filtro</th><th><span className="sr">Rimuovi</span></th></tr></thead>
+              <table className="table table--edit table--cards">
+                <thead><tr><th>{lang !== 'it' ? t('Etichetta ({lingua})', { lingua: lang.toUpperCase() }) : t('Etichetta')}</th><th>{t('Unità')}</th><th>{t('Tipo')}</th><th>{t('Valore')}</th><th>{t('Filtro')}</th><th><span className="sr">{t('Rimuovi')}</span></th></tr></thead>
                 <tbody>
                   {fields.map((f) => (
                     <tr key={f._k}>
-                      <td>{lang === 'it' ? (
-                        <input className={`input input--sm${errors[`f:${f._k}`] ? ' is-invalid' : ''}`} value={f.label} maxLength={60} placeholder="es. Diametro" onChange={(e) => upd(f._k, { label: e.target.value })} aria-label="Etichetta campo" title={errors[`f:${f._k}`]} />
+                      <td className="col-main" data-label={lang !== 'it' ? t('Etichetta ({lingua})', { lingua: lang.toUpperCase() }) : t('Etichetta')}>{lang === 'it' ? (
+                        <input className={`input input--sm${errors[`f:${f._k}`] ? ' is-invalid' : ''}`} value={f.label} maxLength={60} placeholder={t('es. Diametro')} onChange={(e) => upd(f._k, { label: e.target.value })} aria-label={t('Etichetta campo')} title={errors[`f:${f._k}`]} />
                       ) : (
                         <input className="input input--sm" value={f.labels?.[lang] || ''} maxLength={60} placeholder={f.label} lang={lang}
-                          onChange={(e) => upd(f._k, { labels: { ...(f.labels || {}), [lang]: e.target.value } })} aria-label={`Etichetta campo (${lang.toUpperCase()})`} />
+                          onChange={(e) => upd(f._k, { labels: { ...(f.labels || {}), [lang]: e.target.value } })} aria-label={t('Etichetta campo ({lingua})', { lingua: lang.toUpperCase() })} />
                       )}
                         {f.key && <small className="mono muted">{f.key}</small>}</td>
-                      <td><input className="input input--sm" value={f.unit} maxLength={10} placeholder="mm" onChange={(e) => upd(f._k, { unit: e.target.value })} aria-label="Unità" style={{ width: 70 }} /></td>
-                      <td><select className="input input--sm select" value={f.type} onChange={(e) => upd(f._k, { type: e.target.value as 'text' | 'number' })} aria-label="Tipo"><option value="text">Testo</option><option value="number">Numero</option></select></td>
-                      <td><select className="input input--sm select" value={f.scope} onChange={(e) => upd(f._k, { scope: e.target.value as 'product' | 'variant' })} aria-label="Ambito"><option value="product">Per prodotto</option><option value="variant">Per variante</option></select></td>
-                      <td><Switch checked={f.filterable} onChange={(v) => upd(f._k, { filterable: v })} /></td>
-                      <td><button type="button" className="icon-btn icon-btn--sm icon-btn--danger" onClick={() => setFields((l) => l.filter((x) => x._k !== f._k))} aria-label="Rimuovi campo"><Trash2 size={15} /></button></td>
+                      <td data-label={t('Unità')}><input className="input input--sm" value={f.unit} maxLength={10} placeholder="mm" onChange={(e) => upd(f._k, { unit: e.target.value })} aria-label={t('Unità')} style={{ width: 70 }} /></td>
+                      <td data-label={t('Tipo')}><select className="input input--sm select" value={f.type} onChange={(e) => upd(f._k, { type: e.target.value as 'text' | 'number' })} aria-label={t('Tipo')}><option value="text">{t('Testo')}</option><option value="number">{t('Numerico')}</option></select></td>
+                      <td data-label={t('Valore')}><select className="input input--sm select" value={f.scope} onChange={(e) => upd(f._k, { scope: e.target.value as 'product' | 'variant' })} aria-label={t('Ambito')}><option value="product">{t('Per prodotto')}</option><option value="variant">{t('Per variante')}</option></select></td>
+                      <td data-label={t('Filtro')}><Switch checked={f.filterable} onChange={(v) => upd(f._k, { filterable: v })} /></td>
+                      <td className="col-actions"><button type="button" className="icon-btn icon-btn--sm icon-btn--danger" onClick={() => setFields((l) => l.filter((x) => x._k !== f._k))} aria-label={t('Rimuovi campo')}><Trash2 size={15} /></button></td>
                     </tr>
                   ))}
                 </tbody>

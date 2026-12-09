@@ -19,7 +19,7 @@ import { convert } from './valuta.js';
 import { prezzoCliente, testoIvaInclusa } from './prezzi.js';
 import { leggiCopia, ricavato, fileScheda, esisteCopia } from './copia.js';
 import {
-  indiceCatalogo, indiceVeicoli, cercaCatalogo, filtriCatalogo, statisticheCatalogo, V, LISTA_ATTR
+  indiceCatalogo, indiceVeicoli, cercaCatalogo, filtriCatalogo, statisticheCatalogo, V, LISTA_ATTR, tipoCategoria
 } from './ricerca.js';
 
 export { LISTA_ATTR };
@@ -53,7 +53,7 @@ export function fieldsOf(cat, lang) {
 export function categoryOut(c, lang, count = 0) {
   return {
     slug: c.slug, name: tr(c, 'name', lang), description: tr(c, 'description', lang),
-    parent: c.parent?.slug || null, count,
+    parent: c.parent?.slug || null, count, tipo: tipoCategoria(c),
     image: storageUrl('category-images', c.image_path)
   };
 }
@@ -133,7 +133,8 @@ export function shapeProduct(p, cat, ctx) {
  * valori dei filtri, calcolati sulla copia in memoria.
  * @param {{ category?: string | null, q?: string | null, make?: string | null, model?: string | null,
  *   vehicle?: number | null, brands?: string[], avail?: string[], attrs?: Record<string, string[]>,
- *   sale?: boolean, priceMax?: number | null, sort?: string, page?: number, per?: number, facets?: boolean }} f
+ *   sale?: boolean, priceMax?: number | null, sort?: string, page?: number, per?: number, facets?: boolean,
+ *   tipo?: 'auto' | 'moto' | null }} f
  * @param {Ctx} ctx
  */
 export async function searchCatalog(f, ctx) {
@@ -143,6 +144,7 @@ export async function searchCatalog(f, ctx) {
   const common = {
     lang, category: f.category || null, q: f.q || null,
     make: f.make || null, model: f.model || null, vehicle: f.vehicle || null, sale: Boolean(f.sale),
+    tipo: f.tipo === 'auto' || f.tipo === 'moto' ? f.tipo : null,
     currency: ctx.currency || 'CHF', rate: ctx.rate ?? null
   };
   const idx = indiceCatalogo();

@@ -1,53 +1,78 @@
 import type { AdminRole, Availability, Badge, Lang, ProductStatus, RequestStatus } from './types';
+import { labels, t, uiLang, uiLocale } from './i18n';
 
-export const PRODUCT_STATUS: Record<ProductStatus, string> = {
+/* Etichette tradotte quando si leggono (lingua del pannello): si usano come mappe normali. */
+export const PRODUCT_STATUS = labels<ProductStatus>({
   draft: 'Bozza',
   published: 'Pubblicato',
   archived: 'Archiviato'
-};
+});
 
-export const AVAILABILITY: Record<Availability, string> = {
+export const AVAILABILITY = labels<Availability>({
   in_stock: 'Disponibile',
   on_order: 'Su ordinazione',
   unavailable: 'Non disponibile'
-};
+});
 
-export const REQUEST_STATUS: Record<RequestStatus, string> = {
+export const REQUEST_STATUS = labels<RequestStatus>({
   new: 'Nuova',
   in_progress: 'In lavorazione',
   quote_sent: 'Preventivo inviato',
   awaiting_reply: 'In attesa di risposta',
   closed: 'Conclusa',
   cancelled: 'Annullata'
-};
+});
 export const REQUEST_STATUS_ORDER: RequestStatus[] = ['new', 'in_progress', 'quote_sent', 'awaiting_reply', 'closed', 'cancelled'];
 
-export const BADGE: Record<Exclude<Badge, null>, string> = {
+type BadgeKey = Exclude<Badge, null>;
+export const BADGE = labels<BadgeKey>({
   new: 'Novità',
   sale: 'In offerta',
   clearance: 'Liquidazione'
-};
+});
 
-export const ROLE: Record<AdminRole, string> = {
+export const ROLE = labels<AdminRole>({
   owner: 'Titolare',
   staff: 'Staff'
-};
+});
 
-const dateFmt = new Intl.DateTimeFormat('it-CH', { day: '2-digit', month: '2-digit', year: 'numeric' });
-const dateTimeFmt = new Intl.DateTimeFormat('it-CH', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-const relFmt = new Intl.RelativeTimeFormat('it', { numeric: 'auto' });
+/* Formati di data nella lingua del pannello (formato svizzero: 09.12.2026),
+   creati al momento e tenuti da parte per lingua. */
+const formatter = new Map<string, Intl.DateTimeFormat | Intl.RelativeTimeFormat>();
+function dateFmt(withTime: boolean): Intl.DateTimeFormat {
+  const loc = uiLocale();
+  const key = `${loc}|${withTime ? 'dt' : 'd'}`;
+  let f = formatter.get(key) as Intl.DateTimeFormat | undefined;
+  if (!f) {
+    f = new Intl.DateTimeFormat(loc, withTime
+      ? { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }
+      : { day: '2-digit', month: '2-digit', year: 'numeric' });
+    formatter.set(key, f);
+  }
+  return f;
+}
+function relFmt(): Intl.RelativeTimeFormat {
+  const lang = uiLang();
+  const key = `${lang}|rel`;
+  let f = formatter.get(key) as Intl.RelativeTimeFormat | undefined;
+  if (!f) {
+    f = new Intl.RelativeTimeFormat(lang, { numeric: 'auto' });
+    formatter.set(key, f);
+  }
+  return f;
+}
 
-export const formatDate = (s: string | null | undefined) => (s ? dateFmt.format(new Date(s)) : '—');
-export const formatDateTime = (s: string | null | undefined) => (s ? dateTimeFmt.format(new Date(s)) : '—');
+export const formatDate = (s: string | null | undefined) => (s ? dateFmt(false).format(new Date(s)) : '—');
+export const formatDateTime = (s: string | null | undefined) => (s ? dateFmt(true).format(new Date(s)) : '—');
 
 export function timeAgo(s: string | null | undefined): string {
   if (!s) return '—';
   const diff = (new Date(s).getTime() - Date.now()) / 1000;
   const abs = Math.abs(diff);
-  if (abs < 60) return 'adesso';
-  if (abs < 3600) return relFmt.format(Math.round(diff / 60), 'minute');
-  if (abs < 86400) return relFmt.format(Math.round(diff / 3600), 'hour');
-  if (abs < 86400 * 7) return relFmt.format(Math.round(diff / 86400), 'day');
+  if (abs < 60) return t('adesso');
+  if (abs < 3600) return relFmt().format(Math.round(diff / 60), 'minute');
+  if (abs < 86400) return relFmt().format(Math.round(diff / 3600), 'hour');
+  if (abs < 86400 * 7) return relFmt().format(Math.round(diff / 86400), 'day');
   return formatDate(s);
 }
 
@@ -101,7 +126,7 @@ export function formatSpecValue(v: unknown, unit = '', key = ''): string {
   let s = String(v);
   if (key === 'foratura') s = s.replace(/x/gi, '×');
   if (!unit) return s;
-  const conUnita = (t: string) => (unit === '"' || unit === 'J' ? `${t}${unit}` : `${t} ${unit}`);
+  const conUnita = (x: string) => (unit === '"' || unit === 'J' ? `${x}${unit}` : `${x} ${unit}`);
   // un elenco ("19, 20" = set con due diametri) prende l'unità su ogni valore
   return LISTA_ATTR.has(key) ? s.split(', ').map(conUnita).join(', ') : conUnita(s);
 }

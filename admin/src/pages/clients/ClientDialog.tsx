@@ -5,6 +5,7 @@ import type { Client } from '../../lib/fatture';
 import { Field, Spinner } from '../../ui/kit';
 import { Modal } from '../../ui/dialog';
 import { useToast } from '../../ui/toast';
+import { t } from '../../lib/i18n';
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
@@ -36,8 +37,8 @@ export function ClientDialog({ open, client, onClose, onSaved }: {
   }, [open, client]);
 
   const set = (k: keyof Form) => (v: string) => setF((p) => ({ ...p, [k]: v }));
-  const nameErr = touched && !f.name.trim() ? 'Il nome è obbligatorio.' : null;
-  const mailErr = f.email.trim() && !EMAIL_RE.test(f.email.trim()) ? 'Indirizzo email non valido.' : null;
+  const nameErr = touched && !f.name.trim() ? t('Il nome è obbligatorio.') : null;
+  const mailErr = f.email.trim() && !EMAIL_RE.test(f.email.trim()) ? t('Indirizzo email non valido.') : null;
 
   async function save() {
     setTouched(true);
@@ -51,51 +52,51 @@ export function ClientDialog({ open, client, onClose, onSaved }: {
     const { data, error: err } = await q;
     setBusy(false);
     if (err) { setError(errorMessage(err)); return; }
-    toast.success(client ? 'Cliente aggiornato' : 'Cliente creato', (data as Client).name);
+    toast.success(client ? t('Cliente aggiornato') : t('Cliente creato'), (data as Client).name);
     onSaved(data as Client);
   }
 
   return (
     <Modal open={open} onClose={onClose} busy={busy} size="lg"
-      title={client ? 'Modifica cliente' : 'Nuovo cliente'}
-      description="Questi dati finiscono nell'intestazione delle fatture. Una fattura già emessa conserva quelli del giorno in cui è stata emessa."
+      title={client ? t('Modifica cliente') : t('Nuovo cliente')}
+      description={t('Questi dati finiscono nell\'intestazione delle fatture. Una fattura già emessa conserva quelli del giorno in cui è stata emessa.')}
       footer={<>
-        <button className="btn btn--ghost" onClick={onClose} disabled={busy}>Annulla</button>
-        <button className="btn btn--primary" onClick={save} disabled={busy}>{busy && <Spinner size={15} />}{client ? 'Salva modifiche' : 'Crea cliente'}</button>
+        <button className="btn btn--ghost" onClick={onClose} disabled={busy}>{t('Annulla')}</button>
+        <button className="btn btn--primary" onClick={save} disabled={busy}>{busy && <Spinner size={15} />}{client ? t('Salva modifiche') : t('Crea cliente')}</button>
       </>}>
       <div className="stack">
         <div className="grid-2-tight">
-          <Field label="Nome e cognome o ragione sociale" htmlFor="cl-name" required error={nameErr}>
+          <Field label={t('Nome e cognome o ragione sociale')} htmlFor="cl-name" required error={nameErr}>
             <input id="cl-name" className="input" value={f.name} maxLength={160} onChange={(e) => set('name')(e.target.value)} data-autofocus />
           </Field>
-          <Field label="Alla cortese attenzione di" htmlFor="cl-ref" hint="Facoltativo: la persona di riferimento.">
+          <Field label={t('Alla cortese attenzione di')} htmlFor="cl-ref" hint={t('Facoltativo: la persona di riferimento.')}>
             <input id="cl-ref" className="input" value={f.contact_person} maxLength={120} onChange={(e) => set('contact_person')(e.target.value)} />
           </Field>
-          <Field label="Email" htmlFor="cl-mail" error={mailErr}>
+          <Field label={t('Email')} htmlFor="cl-mail" error={mailErr}>
             <input id="cl-mail" className="input" type="email" value={f.email} maxLength={254} onChange={(e) => set('email')(e.target.value)} />
           </Field>
-          <Field label="Telefono" htmlFor="cl-tel">
+          <Field label={t('Telefono')} htmlFor="cl-tel">
             <input id="cl-tel" className="input" type="tel" value={f.phone} maxLength={40} onChange={(e) => set('phone')(e.target.value)} />
           </Field>
         </div>
-        <Field label="Indirizzo" htmlFor="cl-addr">
-          <input id="cl-addr" className="input" value={f.address} maxLength={200} placeholder="Via e numero" onChange={(e) => set('address')(e.target.value)} />
+        <Field label={t('Indirizzo')} htmlFor="cl-addr">
+          <input id="cl-addr" className="input" value={f.address} maxLength={200} placeholder={t('Via e numero')} onChange={(e) => set('address')(e.target.value)} />
         </Field>
         <div className="grid-3-tight">
-          <Field label="CAP" htmlFor="cl-cap">
+          <Field label={t('CAP')} htmlFor="cl-cap">
             <input id="cl-cap" className="input" value={f.postal_code} maxLength={12} onChange={(e) => set('postal_code')(e.target.value)} />
           </Field>
-          <Field label="Località" htmlFor="cl-city">
+          <Field label={t('Località')} htmlFor="cl-city">
             <input id="cl-city" className="input" value={f.city} maxLength={100} onChange={(e) => set('city')(e.target.value)} />
           </Field>
-          <Field label="Paese" htmlFor="cl-country">
-            <input id="cl-country" className="input" value={f.country} maxLength={60} placeholder="Italia, Svizzera…" onChange={(e) => set('country')(e.target.value)} />
+          <Field label={t('Paese')} htmlFor="cl-country">
+            <input id="cl-country" className="input" value={f.country} maxLength={60} placeholder={t('Italia, Svizzera…')} onChange={(e) => set('country')(e.target.value)} />
           </Field>
         </div>
-        <Field label="Partita IVA / UID" htmlFor="cl-vat" hint="Partita IVA, numero UID/IDE svizzero (CHE-…) o codice fiscale.">
+        <Field label={t('Partita IVA / UID')} htmlFor="cl-vat" hint={t('Partita IVA, numero UID/IDE svizzero (CHE-…) o codice fiscale.')}>
           <input id="cl-vat" className="input" value={f.vat_number} maxLength={40} onChange={(e) => set('vat_number')(e.target.value)} />
         </Field>
-        <Field label="Note interne" htmlFor="cl-notes" hint="Visibili solo nel pannello, non vanno in fattura.">
+        <Field label={t('Note interne')} htmlFor="cl-notes" hint={t('Visibili solo nel pannello, non vanno in fattura.')}>
           <textarea id="cl-notes" className="input" rows={3} value={f.notes} maxLength={5000} onChange={(e) => set('notes')(e.target.value)} />
         </Field>
         {error && <p className="form-error" role="alert">{error}</p>}

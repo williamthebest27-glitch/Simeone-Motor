@@ -6,6 +6,7 @@ import { errorMessage } from '../../lib/errors';
 import { formatDateTime, likeTerm, REQUEST_STATUS, REQUEST_STATUS_ORDER, timeAgo } from '../../lib/format';
 import type { RequestOverview, RequestStatus } from '../../lib/types';
 import { EmptyState, ErrorState, PageHeader, Pagination, RequestBadge, useDebounced } from '../../ui/kit';
+import { t } from '../../lib/i18n';
 
 const PAGE_SIZE = 25;
 type Tab = RequestStatus | '' | 'aperte';
@@ -65,20 +66,20 @@ export function RequestList() {
   const icon = (key: SortKey) => sort !== key ? <ArrowUpDown size={13} /> : dir === 'asc' ? <ArrowUp size={13} /> : <ArrowDown size={13} />;
 
   const tabs: { key: Tab; label: string }[] = [
-    { key: '', label: 'Tutte' },
-    { key: 'new', label: 'Nuove' },
-    { key: 'aperte', label: 'Aperte' },
+    { key: '', label: t('Tutte') },
+    { key: 'new', label: t('Nuove') },
+    { key: 'aperte', label: t('Aperte') },
     ...REQUEST_STATUS_ORDER.filter((s) => s !== 'new').map((s) => ({ key: s as Tab, label: REQUEST_STATUS[s] }))
   ];
 
   return (
     <>
-      <PageHeader title="Richieste d'acquisto" subtitle="Le richieste inviate dai clienti dal catalogo. Nessun pagamento avviene online." />
+      <PageHeader title={t('Richieste d\'acquisto')} subtitle={t('Le richieste inviate dai clienti dal catalogo. Nessun pagamento avviene online.')} />
 
-      <div className="tabs tabs--scroll" role="tablist" aria-label="Stato">
-        {tabs.map((t) => (
-          <button key={t.key} role="tab" aria-selected={tab === t.key} className={`tab${tab === t.key ? ' is-active' : ''}`} onClick={() => set({ stato: t.key || null })}>
-            {t.label}<span className={`tab__count${t.key === 'new' && counts.new ? ' tab__count--hot' : ''}`}>{counts[t.key || 'all'] ?? '·'}</span>
+      <div className="tabs tabs--scroll" role="tablist" aria-label={t('Stato')}>
+        {tabs.map((tb) => (
+          <button key={tb.key} role="tab" aria-selected={tab === tb.key} className={`tab${tab === tb.key ? ' is-active' : ''}`} onClick={() => set({ stato: tb.key || null })}>
+            {tb.label}<span className={`tab__count${tb.key === 'new' && counts.new ? ' tab__count--hot' : ''}`}>{counts[tb.key || 'all'] ?? '·'}</span>
           </button>
         ))}
       </div>
@@ -86,40 +87,40 @@ export function RequestList() {
       <div className="toolbar">
         <div className="search">
           <Search size={16} aria-hidden="true" />
-          <input className="input" placeholder="Cerca per numero, cliente, email, telefono o prodotto…" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Cerca richieste" />
-          {search && <button className="search__clear" onClick={() => setSearch('')} aria-label="Cancella ricerca"><X size={14} /></button>}
+          <input className="input" placeholder={t('Cerca per numero, cliente, email, telefono o prodotto…')} value={search} onChange={(e) => setSearch(e.target.value)} aria-label={t('Cerca richieste')} />
+          {search && <button className="search__clear" onClick={() => setSearch('')} aria-label={t('Cancella ricerca')}><X size={14} /></button>}
         </div>
       </div>
 
       {error ? <ErrorState error={error} onRetry={load} /> : !rows ? (
         <div className="table-skel">{Array.from({ length: 8 }).map((_, i) => <div key={i} className="skel-row" />)}</div>
       ) : !rows.length ? (
-        q || tab ? <EmptyState icon={<Search size={22} />} title="Nessuna richiesta trovata" text="Prova con un altro stato o un'altra ricerca." action={<button className="btn" onClick={() => { setSearch(''); set({ q: null, stato: null }); }}>Mostra tutte</button>} />
-          : <EmptyState icon={<Inbox size={22} />} title="Ancora nessuna richiesta" text="Quando un cliente invia una richiesta dal catalogo, la trovi qui e ricevi un avviso." />
+        q || tab ? <EmptyState icon={<Search size={22} />} title={t('Nessuna richiesta trovata')} text={t('Prova con un altro stato o un\'altra ricerca.')} action={<button className="btn" onClick={() => { setSearch(''); set({ q: null, stato: null }); }}>{t('Mostra tutte')}</button>} />
+          : <EmptyState icon={<Inbox size={22} />} title={t('Ancora nessuna richiesta')} text={t('Quando un cliente invia una richiesta dal catalogo, la trovi qui e ricevi un avviso.')} />
       ) : (
         <div className="table-wrap">
-          <table className="table">
+          <table className="table table--cards">
             <thead>
               <tr>
-                <th><button className="th-sort" onClick={() => toggleSort('number')}>Numero {icon('number')}</button></th>
-                <th><button className="th-sort" onClick={() => toggleSort('customer_name')}>Cliente {icon('customer_name')}</button></th>
-                <th className="hide-md">Telefono</th>
-                <th className="hide-sm">Prodotti richiesti</th>
-                <th className="num hide-sm">Quantità</th>
-                <th><button className="th-sort" onClick={() => toggleSort('created_at')}>Ricevuta {icon('created_at')}</button></th>
-                <th>Stato</th>
+                <th><button className="th-sort" onClick={() => toggleSort('number')}>{t('Numero')} {icon('number')}</button></th>
+                <th><button className="th-sort" onClick={() => toggleSort('customer_name')}>{t('Cliente')} {icon('customer_name')}</button></th>
+                <th className="hide-md">{t('Telefono')}</th>
+                <th className="hide-sm">{t('Prodotti richiesti')}</th>
+                <th className="num hide-sm">{t('Quantità')}</th>
+                <th><button className="th-sort" onClick={() => toggleSort('created_at')}>{t('Ricevuta')} {icon('created_at')}</button></th>
+                <th>{t('Stato')}</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((r) => (
                 <tr key={r.id} className={r.status === 'new' ? 'is-new' : ''} onClick={() => nav(`/richieste/${r.id}`)}>
-                  <td><Link to={`/richieste/${r.id}`} className="mono strong" onClick={(e) => e.stopPropagation()}>{r.number}</Link></td>
+                  <td className="col-main"><Link to={`/richieste/${r.id}`} className="mono strong" onClick={(e) => e.stopPropagation()}>{r.number}</Link></td>
                   <td><b className="block">{r.customer_name}</b><small className="muted">{r.email}</small></td>
                   <td className="hide-md">{r.phone || <span className="muted">—</span>}</td>
-                  <td className="hide-sm"><span className="truncate-2" title={r.items_summary}>{r.items_summary || '—'}</span></td>
+                  <td className="hide-sm card-show"><span className="truncate-2" title={r.items_summary}>{r.items_summary || '—'}</span></td>
                   <td className="num hide-sm">{r.total_quantity}</td>
-                  <td title={formatDateTime(r.created_at)}><span className="block">{timeAgo(r.created_at)}</span><small className="muted">{formatDateTime(r.created_at)}</small></td>
-                  <td><RequestBadge status={r.status} /></td>
+                  <td className="col-inline" title={formatDateTime(r.created_at)}><span className="block">{timeAgo(r.created_at)}</span><small className="muted">{formatDateTime(r.created_at)}</small></td>
+                  <td className="col-side"><RequestBadge status={r.status} /></td>
                 </tr>
               ))}
             </tbody>

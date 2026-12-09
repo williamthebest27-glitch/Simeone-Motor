@@ -420,11 +420,19 @@ test('richieste → fattura: bozza con cliente e prodotti della richiesta, colle
   assert.equal(ev[0].actor_id, staffId);
   assert.equal(ev[0].data.invoice_id, r1.data);
 
-  // seconda fattura dalla stessa richiesta: stesso cliente, nessun doppione in anagrafica
-  const r2 = await owner.rpc('create_invoice_from_request', { p_request_id: req.id });
+  assert.match(inv.notes, /^Riferimento: richiesta /, 'senza lingua: nota in italiano');
+
+  // seconda fattura dalla stessa richiesta, dal pannello in tedesco: stesso
+  // cliente (nessun doppione in anagrafica), nota e codici in tedesco
+  const r2 = await owner.rpc('create_invoice_from_request', { p_request_id: req.id, p_lang: 'de' });
   assert.ifError(r2.error);
   created.invoices.push(r2.data);
-  assert.equal((await owner.from('invoices').select('client_id').eq('id', r2.data).single()).data.client_id, inv.client_id);
+  const inv2 = (await owner.from('invoices').select('client_id, notes, lines').eq('id', r2.data).single()).data;
+  assert.equal(inv2.client_id, inv.client_id);
+  assert.match(inv2.notes, new RegExp(`^Referenz: Anfrage ${req.number} vom \\d\\d\\.\\d\\d\\.\\d{4}\\.$`));
+  for (const it of items.filter((x) => x.sku)) {
+    assert.ok(inv2.lines.some((l) => l.description.includes(`(Art.-Nr. ${it.sku})`)), 'codice in tedesco');
+  }
   const { count } = await service.from('clients').select('id', { count: 'exact', head: true }).eq('email', `richiesta-${RUN}@simeone.test`);
   assert.equal(count, 1);
 

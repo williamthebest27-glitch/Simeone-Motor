@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { AlertTriangle, X } from 'lucide-react';
+import { t } from '../lib/i18n';
 
 interface ModalProps {
   open: boolean;
@@ -21,7 +22,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
   useEffect(() => {
     if (!open) return;
     last.current = document.activeElement;
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       const el = card.current?.querySelector<HTMLElement>('[data-autofocus], input:not([type=hidden]), select, textarea, button:not(.modal__x)');
       (el || card.current)?.focus();
     }, 30);
@@ -38,7 +39,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
     document.addEventListener('keydown', onKey, true);
     document.documentElement.classList.add('no-scroll');
     return () => {
-      clearTimeout(t);
+      clearTimeout(timer);
       document.removeEventListener('keydown', onKey, true);
       document.documentElement.classList.remove('no-scroll');
       (last.current as HTMLElement | null)?.focus?.();
@@ -55,7 +56,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
             <h2 id="modal-title">{title}</h2>
             {description && <p>{description}</p>}
           </div>
-          <button className="icon-btn modal__x" onClick={onClose} disabled={busy} aria-label="Chiudi"><X size={18} /></button>
+          <button className="icon-btn modal__x" onClick={onClose} disabled={busy} aria-label={t('Chiudi')}><X size={18} /></button>
         </header>
         {children && <div className="modal__body">{children}</div>}
         {footer && <footer className="modal__foot">{footer}</footer>}
@@ -89,9 +90,9 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
         title={state?.title || ''}
         size="sm"
         footer={<>
-          <button className="btn btn--ghost" onClick={() => close(false)}>Annulla</button>
+          <button className="btn btn--ghost" onClick={() => close(false)}>{t('Annulla')}</button>
           <button className={`btn ${state?.danger ? 'btn--danger' : 'btn--primary'}`} onClick={() => close(true)} data-autofocus>
-            {state?.confirmLabel || 'Conferma'}
+            {state?.confirmLabel || t('Conferma')}
           </button>
         </>}
       >

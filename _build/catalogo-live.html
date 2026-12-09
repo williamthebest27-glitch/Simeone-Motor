@@ -225,7 +225,7 @@
       pager:"Pagine del catalogo", prev:"Pagina precedente", next:"Pagina successiva", pageN:"Pagina {n}", range:"{a}–{b} di {t} prodotti",
       deptsHead:"Reparti — {n} categorie", deptsHead1:"Reparti — 1 categoria",
       vfTitle:"Cerca per veicolo", vfType:"Tipo di veicolo", vfCar:"Auto", vfMoto:"Moto", vfSub:"Assetti, cerchi e scarichi compatibili con il tuo veicolo", vfMake:"Marca", vfModel:"Modello", vfEngine:"Motore",
-      vfAnyEngine:"Tutte le motorizzazioni", vfChoose:"Scegli…", vfGo:"Mostra prodotti", vfActive:"Prodotti compatibili con", vfClear:"Rimuovi veicolo",
+      vfAnyEngine:"Tutte le motorizzazioni", vfChoose:"Scegli…", vfGo:"Mostra prodotti", vfActive:"Prodotti compatibili con", vfClear:"Rimuovi veicolo", vfSwitched:"Nessun risultato per {a}: ecco quelli per {b}",
       vfLoading:"Caricamento…", vfError:"Elenco veicoli non disponibile, riprova.", vfModels:"{n} modelli", vfMore:"varianti", specCount:"Misure",
       versionsCount:"Versioni", prodsFor:"{n} prodotti" },
     de:{ avail:{ in_stock:"Verfügbar", on_order:"Auf Bestellung", unavailable:"Nicht verfügbar" },
@@ -244,7 +244,7 @@
       pager:"Katalogseiten", prev:"Vorherige Seite", next:"Nächste Seite", pageN:"Seite {n}", range:"{a}–{b} von {t} Produkten",
       deptsHead:"Abteilungen — {n} Kategorien", deptsHead1:"Abteilungen — 1 Kategorie",
       vfTitle:"Suche nach Fahrzeug", vfType:"Fahrzeugtyp", vfCar:"Auto", vfMoto:"Motorrad", vfSub:"Fahrwerke, Felgen und Auspuffanlagen passend zu Ihrem Fahrzeug", vfMake:"Marke", vfModel:"Modell", vfEngine:"Motor",
-      vfAnyEngine:"Alle Motorisierungen", vfChoose:"Wählen…", vfGo:"Produkte anzeigen", vfActive:"Passende Produkte für", vfClear:"Fahrzeug entfernen",
+      vfAnyEngine:"Alle Motorisierungen", vfChoose:"Wählen…", vfGo:"Produkte anzeigen", vfActive:"Passende Produkte für", vfClear:"Fahrzeug entfernen", vfSwitched:"Keine Ergebnisse für {a}: hier die Ergebnisse für {b}",
       vfLoading:"Wird geladen…", vfError:"Fahrzeugliste nicht verfügbar, bitte erneut versuchen.", vfModels:"{n} Modelle", vfMore:"Varianten", specCount:"Grössen",
       versionsCount:"Ausführungen", prodsFor:"{n} Produkte" },
     fr:{ avail:{ in_stock:"Disponible", on_order:"Sur commande", unavailable:"Non disponible" },
@@ -263,7 +263,7 @@
       pager:"Pages du catalogue", prev:"Page précédente", next:"Page suivante", pageN:"Page {n}", range:"{a}–{b} sur {t} produits",
       deptsHead:"Rayons — {n} catégories", deptsHead1:"Rayons — 1 catégorie",
       vfTitle:"Recherche par véhicule", vfType:"Type de véhicule", vfCar:"Auto", vfMoto:"Moto", vfSub:"Suspensions, jantes et échappements compatibles avec votre véhicule", vfMake:"Marque", vfModel:"Modèle", vfEngine:"Moteur",
-      vfAnyEngine:"Toutes les motorisations", vfChoose:"Choisir…", vfGo:"Voir les produits", vfActive:"Produits compatibles avec", vfClear:"Retirer le véhicule",
+      vfAnyEngine:"Toutes les motorisations", vfChoose:"Choisir…", vfGo:"Voir les produits", vfActive:"Produits compatibles avec", vfClear:"Retirer le véhicule", vfSwitched:"Aucun résultat pour {a} : voici ceux pour {b}",
       vfLoading:"Chargement…", vfError:"Liste des véhicules indisponible, réessayez.", vfModels:"{n} modèles", vfMore:"variantes", specCount:"Tailles",
       versionsCount:"Versions", prodsFor:"{n} produits" },
     en:{ avail:{ in_stock:"In stock", on_order:"On order", unavailable:"Unavailable" },
@@ -282,7 +282,7 @@
       pager:"Catalogue pages", prev:"Previous page", next:"Next page", pageN:"Page {n}", range:"{a}–{b} of {t} products",
       deptsHead:"Departments — {n} categories", deptsHead1:"Departments — 1 category",
       vfTitle:"Search by vehicle", vfType:"Vehicle type", vfCar:"Car", vfMoto:"Motorcycle", vfSub:"Suspension, wheels and exhausts that fit your vehicle", vfMake:"Make", vfModel:"Model", vfEngine:"Engine",
-      vfAnyEngine:"All engines", vfChoose:"Choose…", vfGo:"Show products", vfActive:"Products that fit", vfClear:"Remove vehicle",
+      vfAnyEngine:"All engines", vfChoose:"Choose…", vfGo:"Show products", vfActive:"Products that fit", vfClear:"Remove vehicle", vfSwitched:"No results for {a}: here are the ones for {b}",
       vfLoading:"Loading…", vfError:"Vehicle list not available, please try again.", vfModels:"{n} models", vfMore:"variants", specCount:"Sizes",
       versionsCount:"Versions", prodsFor:"{n} products" }
   })[LANG];
@@ -309,7 +309,11 @@
   var CUR = "CHF";
   var CATS = [], catBySlug = {}, FIELDS_BY_CAT = {}, FACETS = null, PRICE_MAX = 0;
   var ITEMS = [], byId = {}, TOTAL = 0, PAGE = 1, PAGES = 1;
-  var state = { cat:null, q:"", brands:[], avail:[], attrs:{}, sale:false, price:null, sort:"rel", make:null, model:null, vehicle:null, vehicleLabel:"" };
+  /* tipo: "auto" o "moto", scelto nel riquadro «Cerca per veicolo»: vale per tutto il
+     catalogo (prodotti, categorie, marche e filtri tecnici di quel tipo di veicolo) */
+  var state = { tipo:"auto", cat:null, q:"", brands:[], avail:[], attrs:{}, sale:false, price:null, sort:"rel", make:null, model:null, vehicle:null, vehicleLabel:"" };
+  /* categoria (o campo) da mostrare con il tipo scelto: "tutti" vale per entrambi */
+  function perTipo(c){ return !c || !c.tipo || c.tipo === "tutti" || c.tipo === state.tipo; }
   var productsEl = $("#afs-products"), emptyEl = $("#afs-empty"), countEl = $("#afs-count"), filtersBox = $("#afs-dyn-filters");
   var reqSeq = 0;
 
@@ -381,7 +385,7 @@
   /* ---------- richiesta al server ---------- */
   function params(page, facets){
     var q = new URLSearchParams();
-    q.set("lang", LANG); q.set("valuta", CUR); q.set("per", PER);
+    q.set("lang", LANG); q.set("valuta", CUR); q.set("per", PER); q.set("tipo", state.tipo);
     if(state.cat) q.set("cat", state.cat);
     if(state.q) q.set("q", state.q);
     if(state.vehicle) q.set("veicolo", state.vehicle);
@@ -429,6 +433,7 @@
      Se ci sono già prodotti a schermo restano, attenuati, finché non
      arrivano i nuovi: la griglia non cambia altezza durante l'attesa. */
   var firstLoad = true;
+  var switchedFor = null;
   function load(opts){
     opts = opts || {};
     var seq = ++reqSeq;
@@ -439,7 +444,24 @@
     getJSON("/api/catalogo?" + params(page, opts.facets || !FACETS).toString(), { attuale:function(){ return seq === reqSeq; } })
       .then(function(data){
         if(seq !== reqSeq) return;
-        if(data.facets) applyFacets(data);
+        if(data.facets){
+          var altro = state.tipo === "auto" ? "moto" : "auto";
+          var cs = state.cat && data.categories ? data.categories.filter(function(c){ return c.slug === state.cat; })[0] : null;
+          // link diretto a una categoria dell'altro tipo (es. ?categoria=scarichi-moto)
+          if(cs && cs.tipo === altro){ setTipo(altro, { keep:true }); load({ facets:true }); return; }
+          // ricerca senza risultati qui ma con risultati nell'altro tipo
+          if(data.total === 0 && (state.q || state.sale) && !state.cat && !state.make && !state.vehicle
+             && !state.brands.length && !state.avail.length && !Object.keys(state.attrs).length && state.price == null
+             && data.facets.tipi && data.facets.tipi[altro] > 0 && switchedFor !== state.q + "|" + state.sale){
+            switchedFor = state.q + "|" + state.sale;   // una volta sola per la stessa ricerca: niente ping-pong
+            var da = state.tipo === "moto" ? S.vfMoto : S.vfCar;
+            setTipo(altro, { keep:true });
+            toast(fmt(S.vfSwitched, { a:da, b:altro === "moto" ? S.vfMoto : S.vfCar }), "");
+            load({ facets:true });
+            return;
+          }
+          applyFacets(data);
+        }
         TOTAL = data.total; PAGE = data.page; PAGES = data.pages;
         ITEMS = []; byId = {};
         data.items.forEach(function(p){ ITEMS.push(p); byId[p.id] = p; });
@@ -548,7 +570,8 @@
         var slug = ch.getAttribute("data-jump");
         if(slug === "sale") return;
         haveChip[slug] = true;
-        ch.hidden = !want[slug];
+        // scorciatoie: solo le categorie del tipo di veicolo scelto (Auto / Moto)
+        ch.hidden = !want[slug] || !perTipo(catBySlug[slug]);
       });
       var saleChip = chips.querySelector('[data-jump="sale"]');
       tops.forEach(function(c){
@@ -557,6 +580,7 @@
         b.className = "afs-chip"; b.type = "button";
         b.setAttribute("data-jump", c.slug);
         b.textContent = c.name;
+        b.hidden = !perTipo(c);
         chips.insertBefore(b, saleChip);
       });
     }
@@ -588,6 +612,7 @@
     var seen = {}, out = [];
     var slugs = state.cat ? [state.cat] : Object.keys(FIELDS_BY_CAT);
     slugs.forEach(function(slug){
+      if(!state.cat && !perTipo(catBySlug[slug])) return;
       (FIELDS_BY_CAT[slug] || []).forEach(function(f){
         if(!f.filterable || seen[f.key]) return;
         seen[f.key] = true; out.push(f);
@@ -916,7 +941,8 @@
       if(FACETS && !FACETS.sale) toast(S.noSale, S.noSaleText);
     } else {
       var c = catBySlug[val];
-      if(c && c.count > 0){ state.cat = val; load({ facets:true }); }
+      if(c && !perTipo(c)){ setTipo(c.tipo, { keep:true }); state.cat = val; load({ facets:true }); }
+      else if(c && c.count > 0){ state.cat = val; load({ facets:true }); }
       else {
         load({ facets:true });
         toast(S.soon, fmt(S.soonText, { c:c ? "«" + c.name + "»" : S.thisDept }));
@@ -941,7 +967,7 @@
     auto: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17h14M3 13l2.2-5.2A2 2 0 0 1 7 6.6h10a2 2 0 0 1 1.8 1.2L21 13v4h-2M3 13v4h2M3 13h18"/><circle cx="7.5" cy="17" r="1.8"/><circle cx="16.5" cy="17" r="1.8"/></svg>',
     moto: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="16.5" r="3"/><circle cx="18.5" cy="16.5" r="3"/><path d="M5.5 16.5 9.5 10h5.2l3.8 6.5M14.7 10l-1.4-3.2H10.6M9.5 10l2.9 6.5h2.4"/></svg>'
   };
-  var vfTipo = "auto", makesPerTipo = {};
+  var vfTipo = state.tipo, makesPerTipo = {};
   var vf = document.createElement("div");
   vf.className = "afs-vf"; vf.id = "afs-vehicle";
   vf.innerHTML =
@@ -973,11 +999,20 @@
       if(tipo === vfTipo) options(vfMake, makesPerTipo[tipo], S.vfChoose);
     }).catch(function(){ if(tipo === vfTipo) options(vfMake, [], S.vfError); });
   }
-  // Auto / Moto: cambia la lista delle marche (il filtro già attivo resta finché non si sceglie un altro veicolo)
+  /* Auto / Moto: cambia la lista delle marche e tutto il catalogo. Il veicolo
+     scelto, la categoria e i filtri dell'altro tipo non valgono più: si tolgono
+     (la ricerca scritta resta). opts.keep: chi chiama sceglie già categoria e
+     filtri e fa partire il caricamento. */
   var vfTipoBtns = Array.prototype.slice.call(vf.querySelectorAll(".afs-vf__tipo button"));
-  function setTipo(tipo){
+  function setTipo(tipo, opts){
+    opts = opts || {};
     if(tipo === vfTipo) return;
-    vfTipo = tipo;
+    vfTipo = tipo; state.tipo = tipo;
+    if(state.make) clearVehicle(true);
+    if(!opts.keep){
+      state.cat = null; state.attrs = {}; state.brands = []; state.avail = []; state.price = null; state.sale = false;
+      load({ facets:true });
+    }
     vfTipoBtns.forEach(function(b){ var on = b.getAttribute("data-tipo") === tipo; b.setAttribute("aria-checked", on ? "true" : "false"); b.tabIndex = on ? 0 : -1; });
     var icona = vf.querySelector(".afs-vf__head b svg");
     if(icona) icona.outerHTML = ICONA_VF[tipo];
@@ -1226,6 +1261,8 @@
   var qs = new URLSearchParams(location.search);
   if(qs.get("categoria") && /^[a-z0-9-]{1,80}$/.test(qs.get("categoria"))) state.cat = qs.get("categoria");
   if(qs.get("q")) state.q = qs.get("q").slice(0, 120);
+  // ?tipo=moto: il catalogo parte con le moto
+  if(qs.get("tipo") === "moto") setTipo("moto", { keep:true });
   (window.__smCurrency || Promise.resolve("CHF")).then(function(c){ CUR = c === "EUR" ? "EUR" : "CHF"; }, function(){})
     .then(function(){
       load({ facets:true });

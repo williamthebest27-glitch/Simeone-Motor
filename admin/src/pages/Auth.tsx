@@ -3,8 +3,10 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Eye, EyeOff, LogOut, MailCheck, ShieldAlert } from 'lucide-react';
 import { sb } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
-import { errorMessage } from '../lib/errors';
+import { errorMessage, serverMessage } from '../lib/errors';
+import { L, t, tx } from '../lib/i18n';
 import { Field, PageLoader, Spinner } from '../ui/kit';
+import { UiLangSwitch } from '../ui/uiLangSwitch';
 
 function Logo() {
   return (
@@ -17,6 +19,7 @@ function Logo() {
 function AuthCard({ title, subtitle, children }: { title: string; subtitle?: ReactNode; children: ReactNode }) {
   return (
     <main className="auth">
+      <UiLangSwitch className="auth__lang" />
       <div className="auth__glow" aria-hidden="true" />
       <div className="auth__card">
         <Logo />
@@ -24,7 +27,7 @@ function AuthCard({ title, subtitle, children }: { title: string; subtitle?: Rea
         {subtitle && <p className="auth__sub">{subtitle}</p>}
         {children}
       </div>
-      <p className="auth__foot">Pannello riservato · <a href="/">torna al sito</a></p>
+      <p className="auth__foot">{tx('Pannello riservato · {link}', { link: <a href="/">{t('torna al sito')}</a> })}</p>
     </main>
   );
 }
@@ -35,7 +38,7 @@ function PasswordInput({ id, value, onChange, autoComplete, invalid }: { id: str
     <div className="input-wrap">
       <input id={id} className="input" type={show ? 'text' : 'password'} value={value} autoComplete={autoComplete}
         onChange={(e) => onChange(e.target.value)} aria-invalid={invalid || undefined} required />
-      <button type="button" className="input-wrap__btn" onClick={() => setShow((s) => !s)} aria-label={show ? 'Nascondi password' : 'Mostra password'}>
+      <button type="button" className="input-wrap__btn" onClick={() => setShow((s) => !s)} aria-label={show ? t('Nascondi password') : t('Mostra password')}>
         {show ? <EyeOff size={16} /> : <Eye size={16} />}
       </button>
     </div>
@@ -58,8 +61,8 @@ export function Login() {
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError(null);
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return setError('Inserisci un indirizzo email valido.');
-    if (!password) return setError('Inserisci la password.');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return setError(t('Inserisci un indirizzo email valido.'));
+    if (!password) return setError(t('Inserisci la password.'));
     setBusy(true);
     const { error: err } = await sb().auth.signInWithPassword({ email: email.trim(), password });
     setBusy(false);
@@ -68,17 +71,17 @@ export function Login() {
   }
 
   return (
-    <AuthCard title="Accedi al pannello" subtitle="Gestisci catalogo e richieste d'acquisto.">
+    <AuthCard title={t('Accedi al pannello')} subtitle={t("Gestisci catalogo e richieste d'acquisto.")}>
       <form className="auth__form" onSubmit={submit} noValidate>
-        <Field label="Email" htmlFor="email">
+        <Field label={t('Email')} htmlFor="email">
           <input id="email" className="input" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus />
         </Field>
-        <Field label="Password" htmlFor="password">
+        <Field label={t('Password')} htmlFor="password">
           <PasswordInput id="password" value={password} onChange={setPassword} autoComplete="current-password" />
         </Field>
         {error && <p className="form-error" role="alert">{error}</p>}
-        <button className="btn btn--primary btn--block" disabled={busy}>{busy ? <Spinner size={16} /> : null}Accedi</button>
-        <Link className="auth__link" to="/password-dimenticata">Password dimenticata?</Link>
+        <button className="btn btn--primary btn--block" disabled={busy}>{busy ? <Spinner size={16} /> : null}{t('Accedi')}</button>
+        <Link className="auth__link" to="/password-dimenticata">{t('Password dimenticata?')}</Link>
       </form>
     </AuthCard>
   );
@@ -93,7 +96,7 @@ export function ForgotPassword() {
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError(null);
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return setError('Inserisci un indirizzo email valido.');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return setError(t('Inserisci un indirizzo email valido.'));
     setBusy(true);
     const { error: err } = await sb().auth.resetPasswordForEmail(email.trim(), {
       redirectTo: `${location.origin}/admin/imposta-password`
@@ -105,22 +108,22 @@ export function ForgotPassword() {
 
   if (sent) {
     return (
-      <AuthCard title="Controlla la posta" subtitle={<>Se <b>{email}</b> corrisponde a un utente del pannello, riceverai un link per impostare una nuova password.</>}>
+      <AuthCard title={t('Controlla la posta')} subtitle={tx('Se <b>{email}</b> corrisponde a un utente del pannello, riceverai un link per impostare una nuova password.', { email })}>
         <div className="auth__icon"><MailCheck size={28} /></div>
-        <p className="auth__hint">Non arriva? Controlla lo spam, oppure chiedi al titolare di generarti un link dalla sezione Utenti.</p>
-        <Link className="btn btn--block" to="/login"><ArrowLeft size={16} />Torna all'accesso</Link>
+        <p className="auth__hint">{t('Non arriva? Controlla lo spam, oppure chiedi al titolare di generarti un link dalla sezione Utenti.')}</p>
+        <Link className="btn btn--block" to="/login"><ArrowLeft size={16} />{t("Torna all'accesso")}</Link>
       </AuthCard>
     );
   }
   return (
-    <AuthCard title="Recupera la password" subtitle="Ti inviamo un link per sceglierne una nuova.">
+    <AuthCard title={t('Recupera la password')} subtitle={t('Ti inviamo un link per sceglierne una nuova.')}>
       <form className="auth__form" onSubmit={submit} noValidate>
-        <Field label="Email" htmlFor="email">
+        <Field label={t('Email')} htmlFor="email">
           <input id="email" className="input" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus />
         </Field>
         {error && <p className="form-error" role="alert">{error}</p>}
-        <button className="btn btn--primary btn--block" disabled={busy}>{busy ? <Spinner size={16} /> : null}Invia link</button>
-        <Link className="auth__link" to="/login">Torna all'accesso</Link>
+        <button className="btn btn--primary btn--block" disabled={busy}>{busy ? <Spinner size={16} /> : null}{t('Invia link')}</button>
+        <Link className="auth__link" to="/login">{t("Torna all'accesso")}</Link>
       </form>
     </AuthCard>
   );
@@ -141,15 +144,15 @@ export function SetPassword() {
     const hash = new URLSearchParams(location.hash.slice(1));
     const q = new URLSearchParams(location.search);
     const desc = hash.get('error_description') || q.get('error_description');
-    if (desc) setLinkError(/expired|invalid/i.test(desc) ? 'Il link è scaduto o è già stato usato. Richiedine uno nuovo.' : desc.replace(/\+/g, ' '));
+    if (desc) setLinkError(/expired|invalid/i.test(desc) ? L('Il link è scaduto o è già stato usato. Richiedine uno nuovo.') : desc.replace(/\+/g, ' '));
   }, []);
 
   if (loading) return <PageLoader />;
   if (linkError || !session) {
     return (
-      <AuthCard title="Link non valido" subtitle={linkError || 'Apri il link ricevuto per impostare la password, oppure richiedine uno nuovo.'}>
-        <Link className="btn btn--primary btn--block" to="/password-dimenticata">Richiedi un nuovo link</Link>
-        <Link className="auth__link" to="/login">Torna all'accesso</Link>
+      <AuthCard title={t('Link non valido')} subtitle={linkError ? serverMessage(linkError) : t('Apri il link ricevuto per impostare la password, oppure richiedine uno nuovo.')}>
+        <Link className="btn btn--primary btn--block" to="/password-dimenticata">{t('Richiedi un nuovo link')}</Link>
+        <Link className="auth__link" to="/login">{t("Torna all'accesso")}</Link>
       </AuthCard>
     );
   }
@@ -157,8 +160,8 @@ export function SetPassword() {
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError(null);
-    if (pw.length < 10 || !/[a-zA-Z]/.test(pw) || !/\d/.test(pw)) return setError('Usa almeno 10 caratteri, con lettere e numeri.');
-    if (pw !== pw2) return setError('Le due password non coincidono.');
+    if (pw.length < 10 || !/[a-zA-Z]/.test(pw) || !/\d/.test(pw)) return setError(t('Usa almeno 10 caratteri, con lettere e numeri.'));
+    if (pw !== pw2) return setError(t('Le due password non coincidono.'));
     setBusy(true);
     const { error: err } = await sb().auth.updateUser({ password: pw });
     setBusy(false);
@@ -168,16 +171,16 @@ export function SetPassword() {
   }
 
   return (
-    <AuthCard title="Imposta la password" subtitle={<>Account: <b>{session.user.email}</b></>}>
+    <AuthCard title={t('Imposta la password')} subtitle={tx('Account: <b>{email}</b>', { email: session.user.email ?? '' })}>
       <form className="auth__form" onSubmit={submit} noValidate>
-        <Field label="Nuova password" htmlFor="pw" hint="Almeno 10 caratteri, con lettere e numeri.">
+        <Field label={t('Nuova password')} htmlFor="pw" hint={t('Almeno 10 caratteri, con lettere e numeri.')}>
           <PasswordInput id="pw" value={pw} onChange={setPw} autoComplete="new-password" />
         </Field>
-        <Field label="Ripeti la password" htmlFor="pw2">
+        <Field label={t('Ripeti la password')} htmlFor="pw2">
           <PasswordInput id="pw2" value={pw2} onChange={setPw2} autoComplete="new-password" />
         </Field>
         {error && <p className="form-error" role="alert">{error}</p>}
-        <button className="btn btn--primary btn--block" disabled={busy}>{busy ? <Spinner size={16} /> : null}Salva e accedi</button>
+        <button className="btn btn--primary btn--block" disabled={busy}>{busy ? <Spinner size={16} /> : null}{t('Salva e accedi')}</button>
       </form>
     </AuthCard>
   );
@@ -186,10 +189,10 @@ export function SetPassword() {
 export function NotAuthorized() {
   const { session, signOut } = useAuth();
   return (
-    <AuthCard title="Accesso non autorizzato" subtitle={<>L'account <b>{session?.user.email}</b> non è abilitato al pannello, oppure è stato disattivato.</>}>
+    <AuthCard title={t('Accesso non autorizzato')} subtitle={tx("L'account <b>{email}</b> non è abilitato al pannello, oppure è stato disattivato.", { email: session?.user.email ?? '' })}>
       <div className="auth__icon auth__icon--warn"><ShieldAlert size={28} /></div>
-      <p className="auth__hint">Chiedi al titolare di invitarti dalla sezione Utenti.</p>
-      <button className="btn btn--block" onClick={() => void signOut()}><LogOut size={16} />Esci</button>
+      <p className="auth__hint">{t('Chiedi al titolare di invitarti dalla sezione Utenti.')}</p>
+      <button className="btn btn--block" onClick={() => void signOut()}><LogOut size={16} />{t('Esci')}</button>
     </AuthCard>
   );
 }

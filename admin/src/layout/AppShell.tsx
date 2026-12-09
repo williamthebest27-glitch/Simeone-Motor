@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, Package, FolderTree, Inbox, Users as UsersIcon, ExternalLink, Search, Menu as MenuIcon,
@@ -14,6 +14,8 @@ import { Field, Menu, Spinner, Thumb, useDebounced } from '../ui/kit';
 import { Modal } from '../ui/dialog';
 import { useToast } from '../ui/toast';
 import { SitoPill } from '../ui/sito';
+import { UiLangSwitch } from '../ui/uiLangSwitch';
+import { t, tp } from '../lib/i18n';
 
 export function AppShell({ children }: { children: ReactNode }) {
   const [navOpen, setNavOpen] = useState(false);
@@ -30,55 +32,55 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, []);
   useEffect(() => {
     void loadCount();
-    const t = setInterval(() => { if (document.visibilityState === 'visible') void loadCount(); }, 60_000);
+    const timer = setInterval(() => { if (document.visibilityState === 'visible') void loadCount(); }, 60_000);
     const onFocus = () => void loadCount();
     window.addEventListener('focus', onFocus);
     window.addEventListener('sm:requests-changed', onFocus);
-    return () => { clearInterval(t); window.removeEventListener('focus', onFocus); window.removeEventListener('sm:requests-changed', onFocus); };
+    return () => { clearInterval(timer); window.removeEventListener('focus', onFocus); window.removeEventListener('sm:requests-changed', onFocus); };
   }, [loadCount, loc.pathname]);
 
   const nav = [
-    { to: '/', label: 'Dashboard', icon: <LayoutDashboard size={18} />, end: true },
-    { to: '/richieste', label: 'Richieste', icon: <Inbox size={18} />, badge: newCount },
-    { to: '/prodotti', label: 'Prodotti', icon: <Package size={18} /> },
-    { to: '/categorie', label: 'Categorie', icon: <FolderTree size={18} /> },
-    { to: '/utenti', label: 'Utenti', icon: <UsersIcon size={18} /> }
+    { to: '/', label: t('Dashboard'), icon: <LayoutDashboard size={18} />, end: true },
+    { to: '/richieste', label: t('Richieste'), icon: <Inbox size={18} />, badge: newCount },
+    { to: '/prodotti', label: t('Prodotti'), icon: <Package size={18} /> },
+    { to: '/categorie', label: t('Categorie'), icon: <FolderTree size={18} /> },
+    { to: '/utenti', label: t('Utenti'), icon: <UsersIcon size={18} /> }
   ];
   // gestionale: fatture, incassi, anagrafica, resi e agenda
   const amministrazione = [
-    { to: '/fatture', label: 'Fatture', icon: <FileText size={18} /> },
-    { to: '/pagamenti', label: 'Pagamenti', icon: <Wallet size={18} /> },
-    { to: '/clienti', label: 'Clienti', icon: <Contact size={18} /> },
-    { to: '/resi', label: 'Resi e garanzie', icon: <RotateCcw size={18} /> },
-    { to: '/calendario', label: 'Calendario', icon: <CalendarDays size={18} /> }
+    { to: '/fatture', label: t('Fatture'), icon: <FileText size={18} /> },
+    { to: '/pagamenti', label: t('Pagamenti'), icon: <Wallet size={18} /> },
+    { to: '/clienti', label: t('Clienti'), icon: <Contact size={18} /> },
+    { to: '/resi', label: t('Resi e garanzie'), icon: <RotateCcw size={18} /> },
+    { to: '/calendario', label: t('Calendario'), icon: <CalendarDays size={18} /> }
   ];
 
   return (
     <div className={`shell${navOpen ? ' nav-open' : ''}`}>
-      <a className="skip" href="#main">Vai al contenuto</a>
-      <aside className="side" aria-label="Navigazione pannello">
+      <a className="skip" href="#main">{t('Vai al contenuto')}</a>
+      <aside className="side" aria-label={t('Navigazione pannello')}>
         <div className="side__brand">
           <Link to="/" className="side__logo">
             <img src="/img/logo-imperial-200.webp" srcSet="/img/logo-imperial-200.webp 200w, /img/logo-imperial-320.webp 320w" sizes="64px" width={200} height={155} alt="Imperial Performance" />
           </Link>
-          <button className="icon-btn side__close" onClick={() => setNavOpen(false)} aria-label="Chiudi menu"><X size={18} /></button>
+          <button className="icon-btn side__close" onClick={() => setNavOpen(false)} aria-label={t('Chiudi menu')}><X size={18} /></button>
         </div>
         <nav className="side__nav">
-          <span className="side__label">Gestione</span>
+          <span className="side__label">{t('Gestione')}</span>
           {nav.map((n) => (
             <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => `side__link${isActive ? ' is-active' : ''}`}>
               {n.icon}<span>{n.label}</span>
-              {!!n.badge && <b className="side__badge" aria-label={`${n.badge} nuove`}>{n.badge}</b>}
+              {!!n.badge && <b className="side__badge" aria-label={tp(n.badge, '{n} nuova', '{n} nuove')}>{n.badge}</b>}
             </NavLink>
           ))}
-          <span className="side__label">Amministrazione</span>
+          <span className="side__label">{t('Amministrazione')}</span>
           {amministrazione.map((n) => (
             <NavLink key={n.to} to={n.to} className={({ isActive }) => `side__link${isActive ? ' is-active' : ''}`}>
               {n.icon}<span>{n.label}</span>
             </NavLink>
           ))}
-          <span className="side__label">Sito</span>
-          <a className="side__link" href="/" target="_blank" rel="noreferrer"><ExternalLink size={18} /><span>Vedi il sito</span></a>
+          <span className="side__label">{t('Sito')}</span>
+          <a className="side__link" href="/" target="_blank" rel="noreferrer"><ExternalLink size={18} /><span>{t('Vedi il sito')}</span></a>
         </nav>
         <div className="side__foot">
           <div className="side__user">
@@ -91,17 +93,18 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <div className="main-col">
         <header className="top">
-          <button className="icon-btn top__burger" onClick={() => setNavOpen(true)} aria-label="Apri menu"><MenuIcon size={20} /></button>
+          <button className="icon-btn top__burger" onClick={() => setNavOpen(true)} aria-label={t('Apri menu')}><MenuIcon size={20} /></button>
           <GlobalSearch />
           <div className="top__right">
+            <UiLangSwitch />
             <SitoPill />
             <Menu
               align="right"
               trigger={<span className="top__profile"><span className="avatar avatar--sm">{initials(admin?.full_name || '', admin?.email)}</span><span className="top__name">{admin?.full_name || admin?.email}</span><ChevronDown size={15} /></span>}
               items={[
-                { label: 'Il mio profilo', icon: <UserRound size={16} />, onClick: () => setProfileOpen(true) },
+                { label: t('Il mio profilo'), icon: <UserRound size={16} />, onClick: () => setProfileOpen(true) },
                 'sep',
-                { label: 'Esci', icon: <LogOut size={16} />, onClick: () => void signOut() }
+                { label: t('Esci'), icon: <LogOut size={16} />, onClick: () => void signOut() }
               ]}
             />
           </div>
@@ -162,32 +165,33 @@ function GlobalSearch() {
     if (flat[active]) go(flat[active].to);
   }
 
+  const narrow = useNarrow();
   return (
     <div className="gsearch" ref={box}>
       <form onSubmit={onSubmit} role="search">
         <Search size={16} className="gsearch__ico" aria-hidden="true" />
-        <input ref={input} className="gsearch__input" placeholder="Cerca prodotti, codici, richieste, clienti…" value={q}
+        <input ref={input} className="gsearch__input" placeholder={narrow ? t('Cerca…') : t('Cerca prodotti, codici, richieste, clienti…')} value={q}
           onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)}
           onKeyDown={(e) => {
             if (e.key === 'ArrowDown') { e.preventDefault(); setActive((a) => Math.min(flat.length - 1, a + 1)); }
             if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => Math.max(0, a - 1)); }
             if (e.key === 'Escape') setOpen(false);
           }}
-          aria-label="Ricerca globale" aria-expanded={open} aria-controls="gsearch-list" role="combobox" />
+          aria-label={t('Ricerca globale')} aria-expanded={open} aria-controls="gsearch-list" role="combobox" />
         <kbd className="gsearch__kbd">Ctrl K</kbd>
       </form>
       {open && q.trim().length >= 2 && (
         <div className="gsearch__pop" id="gsearch-list" role="listbox">
-          {loading && <div className="gsearch__state"><Spinner size={15} /> Ricerca…</div>}
-          {!loading && !flat.length && <div className="gsearch__state">Nessun risultato per «{q}»</div>}
-          {!!res.requests.length && <div className="gsearch__group">Richieste</div>}
+          {loading && <div className="gsearch__state"><Spinner size={15} /> {t('Ricerca…')}</div>}
+          {!loading && !flat.length && <div className="gsearch__state">{t('Nessun risultato per «{q}»', { q })}</div>}
+          {!!res.requests.length && <div className="gsearch__group">{t('Richieste')}</div>}
           {res.requests.map((r, i) => (
             <button key={r.id} role="option" aria-selected={active === i} className={`gsearch__item${active === i ? ' is-active' : ''}`} onMouseEnter={() => setActive(i)} onClick={() => go(`/richieste/${r.id}`)}>
               <span className="gsearch__num">{r.number}</span>
               <span className="gsearch__txt"><b>{r.customer_name}</b><small>{r.email} · {REQUEST_STATUS[r.status]}</small></span>
             </button>
           ))}
-          {!!res.products.length && <div className="gsearch__group">Prodotti</div>}
+          {!!res.products.length && <div className="gsearch__group">{t('Prodotti')}</div>}
           {res.products.map((p, j) => {
             const i = res.requests.length + j;
             return (
@@ -217,8 +221,8 @@ function ProfileDialog({ open, onClose }: { open: boolean; onClose: () => void }
 
   async function save() {
     setError(null);
-    if (pw && (pw.length < 10 || !/[a-zA-Z]/.test(pw) || !/\d/.test(pw))) return setError('La password deve avere almeno 10 caratteri, con lettere e numeri.');
-    if (pw !== pw2) return setError('Le due password non coincidono.');
+    if (pw && (pw.length < 10 || !/[a-zA-Z]/.test(pw) || !/\d/.test(pw))) return setError(t('La password deve avere almeno 10 caratteri, con lettere e numeri.'));
+    if (pw !== pw2) return setError(t('Le due password non coincidono.'));
     setBusy(true);
     try {
       if (admin && name.trim() !== admin.full_name) {
@@ -229,7 +233,7 @@ function ProfileDialog({ open, onClose }: { open: boolean; onClose: () => void }
         if (err) throw err;
       }
       await refreshAdmin();
-      toast.success('Profilo aggiornato');
+      toast.success(t('Profilo aggiornato'));
       onClose();
     } catch (e) {
       setError(errorMessage(e));
@@ -239,24 +243,34 @@ function ProfileDialog({ open, onClose }: { open: boolean; onClose: () => void }
   }
 
   return (
-    <Modal open={open} onClose={onClose} title="Il mio profilo" description={admin?.email} busy={busy} size="sm"
+    <Modal open={open} onClose={onClose} title={t('Il mio profilo')} description={admin?.email} busy={busy} size="sm"
       footer={<>
-        <button className="btn btn--ghost" onClick={onClose} disabled={busy}>Annulla</button>
-        <button className="btn btn--primary" onClick={save} disabled={busy}>{busy && <Spinner size={15} />}Salva</button>
+        <button className="btn btn--ghost" onClick={onClose} disabled={busy}>{t('Annulla')}</button>
+        <button className="btn btn--primary" onClick={save} disabled={busy}>{busy && <Spinner size={15} />}{t('Salva')}</button>
       </>}>
       <div className="stack">
-        <Field label="Nome visualizzato" htmlFor="pf-name">
+        <Field label={t('Nome visualizzato')} htmlFor="pf-name">
           <input id="pf-name" className="input" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
         </Field>
-        <div className="divider-label"><KeyRound size={14} />Cambia password (facoltativo)</div>
-        <Field label="Nuova password" htmlFor="pf-pw" hint="Almeno 10 caratteri, con lettere e numeri.">
+        <div className="divider-label"><KeyRound size={14} />{t('Cambia password (facoltativo)')}</div>
+        <Field label={t('Nuova password')} htmlFor="pf-pw" hint={t('Almeno 10 caratteri, con lettere e numeri.')}>
           <input id="pf-pw" className="input" type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} />
         </Field>
-        <Field label="Ripeti la password" htmlFor="pf-pw2">
+        <Field label={t('Ripeti la password')} htmlFor="pf-pw2">
           <input id="pf-pw2" className="input" type="password" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} />
         </Field>
         {error && <p className="form-error" role="alert">{error}</p>}
       </div>
     </Modal>
+  );
+}
+
+/* Su smartphone la casella di ricerca è stretta: testo d'aiuto corto. */
+const STRETTO = '(max-width: 640px)';
+function useNarrow() {
+  return useSyncExternalStore(
+    (cb) => { const m = window.matchMedia(STRETTO); m.addEventListener('change', cb); return () => m.removeEventListener('change', cb); },
+    () => window.matchMedia(STRETTO).matches,
+    () => false
   );
 }

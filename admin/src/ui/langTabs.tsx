@@ -1,6 +1,8 @@
 import type { Lang } from '../lib/types';
+import { t } from '../lib/i18n';
 
 export const LANGS: Lang[] = ['it', 'de', 'fr', 'en'];
+/** Nomi delle lingue del sito, ognuno nella sua lingua (non si traducono). */
 export const LANG_NAME: Record<Lang, string> = { it: 'Italiano', de: 'Deutsch', fr: 'Français', en: 'English' };
 
 /**
@@ -9,19 +11,19 @@ export const LANG_NAME: Record<Lang, string> = { it: 'Italiano', de: 'Deutsch', 
  * significa "sul sito si vede il testo italiano". Il pallino segnala
  * una traduzione mancante.
  */
-export function LangTabs({ value, onChange, missing, label = 'Lingua dei testi' }: {
+export function LangTabs({ value, onChange, missing, label }: {
   value: Lang;
   onChange: (l: Lang) => void;
   missing?: Partial<Record<Lang, boolean>>;
   label?: string;
 }) {
   return (
-    <div className="lang-tabs" role="tablist" aria-label={label}>
+    <div className="lang-tabs" role="tablist" aria-label={label ?? t('Lingua dei testi')}>
       {LANGS.map((l) => (
         <button key={l} type="button" role="tab" aria-selected={value === l} title={LANG_NAME[l]}
           className={`lang-tabs__tab${value === l ? ' is-active' : ''}`} onClick={() => onChange(l)}>
           {l.toUpperCase()}
-          {missing?.[l] && <i className="lang-tabs__dot" aria-label="traduzione mancante" />}
+          {missing?.[l] && <i className="lang-tabs__dot" aria-label={t('traduzione mancante')} />}
         </button>
       ))}
     </div>
@@ -30,5 +32,5 @@ export function LangTabs({ value, onChange, missing, label = 'Lingua dei testi' 
 
 /** Nota sotto i campi tradotti: cosa succede se restano vuoti. */
 export function langHint(lang: Lang) {
-  return lang === 'it' ? undefined : `${LANG_NAME[lang]} · vuoto = sul sito si vede il testo italiano.`;
+  return lang === 'it' ? undefined : t('{lingua} · vuoto = sul sito si vede il testo italiano.', { lingua: LANG_NAME[lang] });
 }

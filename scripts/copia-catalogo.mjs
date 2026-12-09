@@ -177,7 +177,7 @@ export async function creaCopia(opz = {}) {
 
   // 4) categorie e cambio (piccoli: sempre)
   const { data: categorie, error: eCat } = await db.from('categories')
-    .select('id, parent_id, name, slug, description, sort_order, active, spec_fields, image_path, translations')
+    .select('id, parent_id, name, slug, description, sort_order, active, spec_fields, image_path, translations, vehicle_type')
     .order('sort_order').order('name');
   if (eCat) throw new Error('categorie: ' + eCat.message);
   conta(categorie);
