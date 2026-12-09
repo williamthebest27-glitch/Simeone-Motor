@@ -58,7 +58,7 @@ for (const f of fs.readdirSync(path.join(ROOT, 'pubblico'))) {
 /* Home in quattro lingue: dist/{it,de,fr,en}/index.html.
    Nessun dist/index.html: "/" passa da /api/geo, che manda il
    visitatore alla lingua scelta o a quella del browser. */
-const origin = (process.env.SITE_URL || 'https://simeone-motor.vercel.app').replace(/\/+$/, '');
+const origin = (process.env.SITE_URL || 'https://imperial-performance.vercel.app').replace(/\/+$/, '');
 const home = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const mancanti = [];
 for (const lang of LANGS) {

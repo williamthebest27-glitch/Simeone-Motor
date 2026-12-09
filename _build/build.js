@@ -472,7 +472,7 @@ const head = `<!doctype html>
 <meta property="og:title" content="Imperial Performance — Ricambi e performance auto">
 <meta property="og:site_name" content="Imperial Performance">
 <meta property="og:description" content="Catalogo di cerchi in lega, assetti sportivi e scarichi: molle ribassate, kit assetto, assetti a ghiera, impianti di scarico e accessori.">
-<meta property="og:image" content="https://simeone-motor.vercel.app/img/hero-porsche-og.jpg">
+<meta property="og:image" content="https://imperial-performance.vercel.app/img/hero-porsche-og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <link rel="preload" as="image" href="/img/hero-porsche.webp" imagesrcset="/img/hero-porsche-m.webp 1000w, /img/hero-porsche.webp 1774w" imagesizes="(max-width:1099px) 128vw, 86vw" media="(min-width:701px)" fetchpriority="high">

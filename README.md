@@ -6,7 +6,7 @@ Sito vetrina con **catalogo a richiesta d'acquisto** e **pannello amministrativo
 Nessun carrello e nessun pagamento online: il cliente sceglie i prodotti, invia una
 richiesta e l'officina risponde con disponibilità e preventivo.
 
-**Online:** https://simeone-motor.vercel.app
+**Online:** https://imperial-performance.vercel.app (il vecchio https://simeone-motor.vercel.app rimanda qui)
 
 ## Architettura
 
@@ -76,7 +76,7 @@ istantanea: `npm run dev` in una finestra e `npm run dev:admin` in un'altra
 npm run import:felgen -- "../cataloghi Simeone/009_FelgenWPWheels(3).csv"
 
 # primo titolare del pannello (stampa il link per impostare la password)
-npm run admin:crea -- email@dominio.ch "Nome Cognome" --sito https://simeone-motor.vercel.app
+npm run admin:crea -- email@dominio.ch "Nome Cognome" --sito https://imperial-performance.vercel.app
 
 # rigenera index.html dopo aver toccato sezioni/ o _build/
 npm run build:pagina
