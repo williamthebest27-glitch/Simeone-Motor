@@ -420,5 +420,6 @@ export const comune: Record<string, string> = {
   'Per chiudere registra il rimborso pagato (importo e data)': 'Zum Abschliessen erfassen Sie die ausbezahlte Rückerstattung (Betrag und Datum)',
   'Per chiudere indica quando il prodotto è stato spedito o consegnato al cliente': 'Zum Abschliessen geben Sie an, wann das Produkt an den Kunden versandt oder übergeben wurde',
   "Per chiudere indica il buono emesso (codice e valore) nei dettagli dell'esito": 'Zum Abschliessen geben Sie den ausgestellten Gutschein (Code und Wert) in den Details zur Lösung an',
-  'La pratica {n} ha un rimborso pagato: non si elimina, si chiude': 'Der Fall {n} hat eine ausbezahlte Rückerstattung: Er wird nicht gelöscht, sondern abgeschlossen'
+  'La pratica {n} ha un rimborso pagato: non si elimina, si chiude': 'Der Fall {n} hat eine ausbezahlte Rückerstattung: Er wird nicht gelöscht, sondern abgeschlossen',
+  'Dati non disponibili.': 'Daten nicht verfügbar.'
 };

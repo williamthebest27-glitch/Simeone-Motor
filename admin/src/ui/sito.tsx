@@ -8,18 +8,36 @@ import { t, tp, tx } from '../lib/i18n';
 import { Spinner } from './kit';
 import { useToast } from './toast';
 
+/* Ultimo stato letto, condiviso dall'indicatore in alto e dal riquadro della
+   Dashboard: tornando sulla Dashboard si vede subito (e si aggiorna in
+   sottofondo), e le due parti fanno una sola richiesta insieme. */
+let ultimo: StatoSito | null = null;
+let inVolo: Promise<StatoSito> | null = null;
+function leggiStato(): Promise<StatoSito> {
+  if (!inVolo) {
+    inVolo = statoSito()
+      .then((s) => { ultimo = s; return s; })
+      .finally(() => { inVolo = null; });
+  }
+  return inVolo;
+}
+
 /** Stato della copia del catalogo, riletto a intervalli (più spesso mentre un aggiornamento è in corso). */
 function useStatoSito() {
-  const [stato, setStato] = useState<StatoSito | null>(null);
+  const [stato, setStatoLocale] = useState<StatoSito | null>(ultimo);
   const [errore, setErrore] = useState<string | null>(null);
 
   const carica = useCallback(async () => {
     try {
-      setStato(await statoSito());
+      setStatoLocale(await leggiStato());
       setErrore(null);
     } catch (e) {
       setErrore(errorMessage(e));
     }
+  }, []);
+
+  const setStato = useCallback((f: (s: StatoSito | null) => StatoSito | null) => {
+    setStatoLocale((s) => { const n = f(s); ultimo = n; return n; });
   }, []);
 
   const inCorso = stato ? aggiornamentoInCorso(stato) === 'in_corso' : false;

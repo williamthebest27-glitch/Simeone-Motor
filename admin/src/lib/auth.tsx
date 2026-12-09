@@ -64,7 +64,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     notAuthorized,
     isOwner: admin?.role === 'owner',
     refreshAdmin: () => loadAdmin(session),
-    signOut: async () => { await sb().auth.signOut(); }
+    signOut: async () => {
+      // dati della Dashboard ricordati in questa scheda (pages/Dashboard.tsx)
+      try { sessionStorage.removeItem('sm:dashboard'); } catch { /* storage bloccato */ }
+      await sb().auth.signOut();
+    }
   }), [loading, session, admin, notAuthorized, loadAdmin]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

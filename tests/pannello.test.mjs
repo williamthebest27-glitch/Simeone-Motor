@@ -107,6 +107,34 @@ test('anon: non può creare richieste aggirando l\'API né chiamare le funzioni 
   assert.ok(stats.error);
 });
 
+test('dashboard: numeri uguali ai conteggi delle tabelle, solo per gli utenti del pannello', async () => {
+  const s = await admin.rpc('dashboard_stats');
+  assert.ifError(s.error);
+  const conta = async (tab, filtro = (q) => q) => {
+    const r = await filtro(service.from(tab).select('id', { count: 'exact', head: true }));
+    assert.ifError(r.error);
+    return r.count;
+  };
+  const d = s.data;
+  assert.equal(d.products_total, await conta('products'));
+  assert.equal(d.products_published, await conta('products', (q) => q.eq('status', 'published')));
+  assert.equal(d.products_draft, await conta('products', (q) => q.eq('status', 'draft')));
+  assert.equal(d.products_unavailable, await conta('products', (q) => q.eq('availability', 'unavailable').neq('status', 'archived')));
+  assert.equal(d.requests_total, await conta('requests'));
+  assert.equal(d.requests_new, await conta('requests', (q) => q.eq('status', 'new')));
+  assert.equal(d.requests_open, await conta('requests', (q) => q.in('status', ['in_progress', 'quote_sent', 'awaiting_reply'])));
+  assert.equal(d.requests_closed, await conta('requests', (q) => q.eq('status', 'closed')));
+  // ultimi 30 giorni, l'ultimo è oggi (ora svizzera)
+  assert.equal(d.requests_by_day.length, 30);
+  assert.equal(d.requests_by_day.at(-1).day, new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Zurich' }).format(new Date()));
+  assert.ok(d.requests_by_day.every((x) => Number.isInteger(x.count) && x.count >= 0));
+  assert.ok(d.requests_by_day.reduce((a, x) => a + x.count, 0) <= d.requests_total);
+
+  assert.equal((await staff.rpc('dashboard_stats')).data?.products_total, d.products_total, 'anche lo staff vede i numeri');
+  const fuori = await outsider.rpc('dashboard_stats');
+  assert.equal(fuori.data, null, 'utente non del pannello: nessun numero');
+});
+
 test('anon: non può caricare immagini nello storage', async () => {
   const up = await anon.storage.from('product-images').upload(`hack-${RUN}.png`, new Blob(['x'], { type: 'image/png' }));
   assert.ok(up.error);

@@ -39,15 +39,38 @@ function attivita(summary: string): string {
   return summary;
 }
 
+type DatiDashboard = {
+  stats: DashboardStats;
+  recent: RequestOverview[];
+  activity: Activity[];
+  names: Record<string, string>;
+  /** cambio EUR→CHF che il sito usa per i prezzi (aggiornato in automatico dalla BCE) */
+  rate: { rate: number | null; date: string | null } | null;
+};
+
+/* Ultimi dati mostrati, per utente: tornando sulla Dashboard (anche dopo aver
+   ricaricato la pagina) compaiono subito e si aggiornano in sottofondo.
+   sessionStorage: restano solo in questa scheda e spariscono alla sua chiusura
+   (e all'uscita dal pannello, vedi lib/auth.tsx). */
+const DASHBOARD_CACHE = 'sm:dashboard';   // lo stesso nome lo cancella lib/auth.tsx all'uscita
+let memoria: { uid: string; dati: DatiDashboard } | null = null;
+function datiSalvati(uid: string | undefined): DatiDashboard | null {
+  if (!uid) return null;
+  if (!memoria) {
+    try { memoria = JSON.parse(sessionStorage.getItem(DASHBOARD_CACHE) || 'null'); } catch { memoria = null; }
+  }
+  return memoria && memoria.uid === uid ? memoria.dati : null;
+}
+function salvaDati(uid: string, dati: DatiDashboard) {
+  memoria = { uid, dati };
+  try { sessionStorage.setItem(DASHBOARD_CACHE, JSON.stringify(memoria)); } catch { /* storage pieno o bloccato: resta la copia in memoria */ }
+}
+
 export function Dashboard() {
   const { admin } = useAuth();
-  const [stats, setStats] = useState<DashboardStats | null>(null);
-  const [recent, setRecent] = useState<RequestOverview[]>([]);
-  const [activity, setActivity] = useState<Activity[]>([]);
-  const [names, setNames] = useState<Record<string, string>>({});
+  const uid = admin?.user_id;
+  const [dati, setDati] = useState<DatiDashboard | null>(() => datiSalvati(uid));
   const [error, setError] = useState<string | null>(null);
-  /** cambio EUR→CHF che il sito usa per i prezzi (aggiornato in automatico dalla BCE) */
-  const [rate, setRate] = useState<{ rate: number | null; date: string | null } | null>(null);
 
   const load = useCallback(async () => {
     setError(null);
@@ -59,27 +82,33 @@ export function Dashboard() {
       sb().from('site_settings').select('value').eq('key', 'eur_chf').maybeSingle()
     ]);
     const err = s.error || r.error || a.error || u.error;
-    if (err) { setError(errorMessage(err)); return; }
-    setStats(s.data as DashboardStats);
-    setRecent((r.data || []) as RequestOverview[]);
-    setActivity((a.data || []) as Activity[]);
+    if (err || !s.data) { setError(err ? errorMessage(err) : t('Dati non disponibili.')); return; }
     // il cambio è un'informazione accessoria: se non si legge, la dashboard resta utilizzabile
     const v = (fx.data?.value || {}) as { rate?: number; date?: string };
-    setRate(fx.error ? null : { rate: Number(v.rate) || null, date: v.date || null });
-    setNames(Object.fromEntries((u.data || []).map((x: { user_id: string; full_name: string; email: string }) => [x.user_id, x.full_name || x.email])));
-  }, []);
+    const nuovi: DatiDashboard = {
+      stats: s.data as DashboardStats,
+      recent: (r.data || []) as RequestOverview[],
+      activity: (a.data || []) as Activity[],
+      rate: fx.error ? null : { rate: Number(v.rate) || null, date: v.date || null },
+      names: Object.fromEntries((u.data || []).map((x: { user_id: string; full_name: string; email: string }) => [x.user_id, x.full_name || x.email]))
+    };
+    setDati(nuovi);
+    if (uid) salvaDati(uid, nuovi);
+  }, [uid]);
 
   useEffect(() => { void load(); }, [load]);
 
   // arrivo dall'indicatore in alto ("Modifiche da pubblicare"): porta al riquadro del sito
   const { hash } = useLocation();
-  const pronta = Boolean(stats);
+  const pronta = Boolean(dati);
   useEffect(() => {
     if (pronta && hash === '#sito') document.getElementById('sito')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [pronta, hash]);
 
-  if (error) return <ErrorState error={error} onRetry={load} />;
-  if (!stats) return <PageLoader />;
+  // con i dati salvati in vista, un aggiornamento non riuscito non li nasconde
+  if (error && !dati) return <ErrorState error={error} onRetry={load} />;
+  if (!dati) return <PageLoader />;
+  const { stats, recent, activity, names, rate } = dati;
 
   const hello = new Date().getHours() < 13 ? t('Buongiorno') : new Date().getHours() < 18 ? t('Buon pomeriggio') : t('Buonasera');
   const firstName = (admin?.full_name || '').split(' ')[0];
