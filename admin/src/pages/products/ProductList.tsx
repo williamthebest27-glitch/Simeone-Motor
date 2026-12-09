@@ -21,6 +21,13 @@ type FilterOpts = { brands: Opt[]; suppliers: Opt[]; makes: Opt[]; models: Opt[]
 const NO_OPTS: FilterOpts = { brands: [], suppliers: [], makes: [], models: [], attrs: {} };
 /** già letti, per categoria e marca di veicolo: tornando su una scelta non si riaspetta */
 const optsCache = new Map<string, FilterOpts>();
+/* Ultimo risultato per ogni combinazione di filtri, solo in memoria (questa
+   sessione del pannello): tornando all'elenco da una scheda prodotto, o a
+   filtri già visti, le righe compaiono subito e si aggiornano in sottofondo. */
+const listaCache = new Map<string, { rows: ProductOverview[]; total: number }>();
+const LISTA_MAX = 40;
+let countsCache: Record<string, number> = {};
+let categoriesCache: Category[] = [];
 
 /** "1'500", "1500,50" → "1500.50"; altro → '' */
 const priceNum = (s: string) => { const x = s.replace(/[’'\s]/g, '').replace(',', '.'); return /^\d+(\.\d{1,2})?$/.test(x) ? x : ''; };
@@ -65,10 +72,11 @@ export function ProductList() {
   const advCount = [availability, supplier, badge, priceVis, photo, priceFrom || priceTo || currency, make].filter(Boolean).length + Object.keys(attrs).length;
   // aperto se ci sono filtri attivi; sul telefono chiuso (i filtri attivi si vedono come etichette)
   const [showAdv, setShowAdv] = useState(() => advCount > 0 && !window.matchMedia('(max-width: 640px)').matches);
-  const [rows, setRows] = useState<ProductOverview[] | null>(null);
-  const [total, setTotal] = useState(0);
-  const [counts, setCounts] = useState<Record<string, number>>({});
-  const [categories, setCategories] = useState<Category[]>([]);
+  const cacheKey = params.toString();
+  const [rows, setRows] = useState<ProductOverview[] | null>(() => listaCache.get(cacheKey)?.rows ?? null);
+  const [total, setTotal] = useState(() => listaCache.get(cacheKey)?.total ?? 0);
+  const [counts, setCounts] = useState<Record<string, number>>(countsCache);
+  const [categories, setCategories] = useState<Category[]>(categoriesCache);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -89,7 +97,11 @@ export function ProductList() {
   useEffect(() => { setPFrom(priceFrom); setPTo(priceTo); }, [priceFrom, priceTo]);
 
   useEffect(() => {
-    sb().from('categories').select('id, name, parent_id, sort_order, spec_fields').order('sort_order').then(({ data }) => setCategories((data || []) as Category[]));
+    sb().from('categories').select('id, name, parent_id, sort_order, spec_fields').order('sort_order').then(({ data }) => {
+      if (!data) return;
+      categoriesCache = data as Category[];
+      setCategories(categoriesCache);
+    });
   }, []);
 
   // valori dei menu (marche, fornitori, veicoli, misure) per la categoria scelta
@@ -109,9 +121,13 @@ export function ProductList() {
   }, [category, make]);
 
   const lastLoad = useRef(0);
+  // sottocategorie della categoria scelta: senza filtro l'elenco non aspetta le categorie
+  const childKey = useMemo(() => (category ? categories.filter((c) => c.parent_id === category).map((c) => c.id).join(',') : ''), [category, categories]);
   const load = useCallback(async () => {
     const me = ++lastLoad.current;
     setError(null);
+    const hit = listaCache.get(cacheKey);
+    if (hit) { setRows(hit.rows); setTotal(hit.total); }
     const hasAttrs = Object.keys(attrs).length > 0;
     // veicolo e misure delle varianti: li filtra il database (admin_prodotti);
     // il resto si aggiunge sopra, come per la vista
@@ -125,7 +141,7 @@ export function ProductList() {
     if (q) query = query.ilike('search_text', likeTerm(q));
     if (status) query = query.eq('status', status);
     if (category) {
-      const children = categories.filter((c) => c.parent_id === category).map((c) => c.id);
+      const children = childKey ? childKey.split(',') : [];
       query = children.length ? query.in('category_id', [category, ...children]) : query.eq('category_id', category);
     }
     if (availability) query = query.eq('availability', availability);
@@ -142,14 +158,19 @@ export function ProductList() {
     const { data, count, error: err } = await query.range(from, from + PAGE_SIZE - 1);
     if (me !== lastLoad.current) return; // nel frattempo è partita una ricerca più nuova
     if (err) { setError(errorMessage(err)); return; }
-    setRows((data || []) as ProductOverview[]);
+    const nuove = (data || []) as ProductOverview[];
+    setRows(nuove);
     setTotal(count || 0);
+    listaCache.delete(cacheKey);
+    listaCache.set(cacheKey, { rows: nuove, total: count || 0 });
+    if (listaCache.size > LISTA_MAX) listaCache.delete(listaCache.keys().next().value as string);
 
     const c = await Promise.all((['draft', 'published', 'archived'] as const).map((s) =>
       sb().from('products').select('id', { count: 'exact', head: true }).eq('status', s)));
     if (me !== lastLoad.current) return;
-    setCounts({ draft: c[0].count || 0, published: c[1].count || 0, archived: c[2].count || 0, all: (c[0].count || 0) + (c[1].count || 0) + (c[2].count || 0) });
-  }, [q, status, category, availability, brand, supplier, badge, priceVis, photo, currency, priceFrom, priceTo, make, model, attrs, sort, dir, page, categories]);
+    countsCache = { draft: c[0].count || 0, published: c[1].count || 0, archived: c[2].count || 0, all: (c[0].count || 0) + (c[1].count || 0) + (c[2].count || 0) };
+    setCounts(countsCache);
+  }, [cacheKey, q, status, category, availability, brand, supplier, badge, priceVis, photo, currency, priceFrom, priceTo, make, model, attrs, sort, dir, page, childKey]);
 
   useEffect(() => { void load(); }, [load]);
   useEffect(() => { setSelected(new Set()); }, [q, status, category, availability, brand, supplier, badge, priceVis, photo, currency, priceFrom, priceTo, make, model, attrsJson, page]);
@@ -175,6 +196,7 @@ export function ProductList() {
       s === 'published' ? t(SUL_SITO) : s === 'archived' ? t('Non sarà più visibile sul sito dal prossimo aggiornamento.') : undefined);
     catalogoCambiato();
     setSelected(new Set());
+    listaCache.clear(); // le altre combinazioni di filtri non sono più giuste
     void load();
   }
 
@@ -190,6 +212,7 @@ export function ProductList() {
     try {
       await deleteProducts(ids);
       optsCache.clear(); // i conteggi dei menu dei filtri cambiano
+      listaCache.clear();
       toast.success(tp(ids.length, 'Prodotto eliminato', '{n} prodotti eliminati'));
       catalogoCambiato();
       setSelected(new Set());

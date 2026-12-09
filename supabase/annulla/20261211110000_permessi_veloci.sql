@@ -1,0 +1,45 @@
+-- Annulla 20261211110000_permessi_veloci: regole di accesso con is_admin()/is_owner() valutate riga per riga, funzioni parallel unsafe.
+
+alter function public.is_admin() parallel unsafe;
+alter function public.is_owner() parallel unsafe;
+
+alter policy "admin legge attività" on public.activity_log using (public.is_admin());
+alter policy "admin legge utenti" on public.admin_users using (public.is_admin());
+alter policy "titolare aggiorna utenti" on public.admin_users using (public.is_owner()) with check (public.is_owner());
+alter policy "titolare elimina utenti" on public.admin_users using ((public.is_owner() AND (user_id <> (select auth.uid()))));
+alter policy "admin gestisce calendario" on public.calendar_events using (public.is_admin()) with check (public.is_admin());
+alter policy "admin gestisce categorie" on public.categories using (public.is_admin()) with check (public.is_admin());
+alter policy "admin aggiorna clienti" on public.clients using (public.is_admin()) with check (public.is_admin());
+alter policy "admin crea clienti" on public.clients with check (public.is_admin());
+alter policy "admin legge clienti" on public.clients using (public.is_admin());
+alter policy "titolare elimina clienti" on public.clients using (public.is_owner());
+alter policy "admin legge testi compatibilità" on public.fitment_texts using (public.is_admin());
+alter policy "admin legge dati fatturazione" on public.invoice_settings using (public.is_admin());
+alter policy "titolare aggiorna dati fatturazione" on public.invoice_settings using (public.is_owner()) with check (public.is_owner());
+alter policy "admin gestisce fatture" on public.invoices using (public.is_admin()) with check (public.is_admin());
+alter policy "admin corregge pagamenti" on public.payments using (public.is_admin()) with check (public.is_admin());
+alter policy "admin legge pagamenti" on public.payments using (public.is_admin());
+alter policy "admin registra pagamenti" on public.payments with check (public.is_admin());
+alter policy "titolare elimina pagamenti" on public.payments using (public.is_owner());
+alter policy "admin elimina compatibilità" on public.product_fitments using (public.is_admin());
+alter policy "admin legge compatibilità" on public.product_fitments using (public.is_admin());
+alter policy "admin gestisce immagini" on public.product_images using (public.is_admin()) with check (public.is_admin());
+alter policy "admin gestisce varianti" on public.product_variants using (public.is_admin()) with check (public.is_admin());
+alter policy "admin gestisce prodotti" on public.products using (public.is_admin()) with check (public.is_admin());
+alter policy "admin legge cronologia" on public.request_events using (public.is_admin());
+alter policy "admin registra apertura email" on public.request_events with check ((public.is_admin() AND (type = 'mailto_opened'::text) AND (actor_id = (select auth.uid()))));
+alter policy "admin legge righe richiesta" on public.request_items using (public.is_admin());
+alter policy "admin legge note" on public.request_notes using (public.is_admin());
+alter policy "admin scrive note" on public.request_notes with check ((public.is_admin() AND (author_id = (select auth.uid()))));
+alter policy "autore elimina la propria nota" on public.request_notes using ((public.is_admin() AND (author_id = (select auth.uid()))));
+alter policy "admin aggiorna richieste" on public.requests using (public.is_admin()) with check (public.is_admin());
+alter policy "admin legge richieste" on public.requests using (public.is_admin());
+alter policy "titolare elimina richieste" on public.requests using (public.is_owner());
+alter policy "admin aggiunge note ai resi" on public.return_events with check ((public.is_admin() AND (kind = 'nota'::text)));
+alter policy "admin legge storico resi" on public.return_events using (public.is_admin());
+alter policy "admin aggiorna resi" on public.returns using (public.is_admin()) with check (public.is_admin());
+alter policy "admin apre resi" on public.returns with check (public.is_admin());
+alter policy "admin legge resi" on public.returns using (public.is_admin());
+alter policy "titolare elimina resi" on public.returns using (public.is_owner());
+alter policy "admin legge impostazioni" on public.site_settings using (public.is_admin());
+alter policy "admin legge veicoli" on public.vehicles using (public.is_admin());
