@@ -20,20 +20,20 @@
 /** @type {Record<string, {de: string, fr: string, en: string}>} */
 export const TESTI = {
   // ---------- head ----------
-  'Imperial Performance — Ricambi e performance auto': {
-    de: 'Imperial Performance — Autoteile und Performance',
-    fr: 'Imperial Performance — Pièces auto et performance',
-    en: 'Imperial Performance — Car parts and performance'
+  'Imperial Performance — Ricambi e performance per auto e moto': {
+    de: 'Imperial Performance — Teile und Performance für Auto und Motorrad',
+    fr: 'Imperial Performance — Pièces et performance auto et moto',
+    en: 'Imperial Performance — Car and motorcycle parts and performance'
   },
   'Cerchi in lega, assetti sportivi e scarichi per auto e moto: molle, kit assetto, assetti a ghiera e impianti Remus. Scegli il prodotto e richiedi disponibilità e preventivo.': {
     de: 'Leichtmetallfelgen, Sportfahrwerke und Auspuffanlagen für Auto und Motorrad: Federn, Fahrwerkskits, Gewindefahrwerke und Remus-Anlagen. Produkt wählen und Verfügbarkeit und Angebot anfragen.',
     fr: 'Jantes en alliage, suspensions sport et échappements pour auto et moto : ressorts, kits suspension, combinés filetés et lignes Remus. Choisissez le produit et demandez disponibilité et devis.',
     en: 'Alloy wheels, sports suspension and exhausts for cars and motorcycles: springs, suspension kits, coilovers and Remus systems. Choose the product and request availability and a quote.'
   },
-  'Catalogo di cerchi in lega, assetti sportivi e scarichi: molle ribassate, kit assetto, assetti a ghiera, impianti di scarico e accessori.': {
-    de: 'Katalog für Leichtmetallfelgen, Sportfahrwerke und Auspuffanlagen: Tieferlegungsfedern, Fahrwerkskits, Gewindefahrwerke, Auspuffanlagen und Zubehör.',
-    fr: 'Catalogue de jantes en alliage, de suspensions sport et d’échappements : ressorts courts, kits suspension, combinés filetés, lignes d’échappement et accessoires.',
-    en: 'Alloy wheels, sports suspension and exhaust catalogue: lowering springs, suspension kits, coilovers, exhaust systems and accessories.'
+  'Catalogo di cerchi in lega, assetti sportivi e scarichi per auto e moto: molle ribassate, kit assetto, assetti a ghiera, impianti di scarico e accessori.': {
+    de: 'Katalog mit Leichtmetallfelgen, Sportfahrwerken und Auspuffanlagen für Auto und Motorrad: Tieferlegungsfedern, Fahrwerkskits, Gewindefahrwerke, Auspuffanlagen und Zubehör.',
+    fr: 'Catalogue de jantes en alliage, de suspensions sport et d’échappements pour auto et moto : ressorts courts, kits suspension, combinés filetés, lignes d’échappement et accessoires.',
+    en: 'Alloy wheels, sports suspension and exhaust catalogue for cars and motorcycles: lowering springs, suspension kits, coilovers, exhaust systems and accessories.'
   },
 
   // ---------- testata e menu ----------
@@ -53,13 +53,13 @@ export const TESTI = {
 
   // ---------- hero ----------
   'Cerchi, Assetti &amp; Scarichi': { de: 'Felgen, Fahrwerke &amp; Auspuff', fr: 'Jantes, suspensions &amp; échappements', en: 'Wheels, Suspension &amp; Exhausts' },
-  'La tua auto': { de: 'Ihr Auto', fr: 'Votre voiture', en: 'Your car' },
-  'merita il': { de: 'verdient das', fr: 'mérite le', en: 'deserves the' },
+  'I tuoi veicoli': { de: 'Ihre Fahrzeuge', fr: 'Vos véhicules', en: 'Your vehicles' },
+  'meritano il': { de: 'verdienen das', fr: 'méritent le', en: 'deserve the' },
   'massimo.': { de: 'Beste.', fr: 'meilleur.', en: 'best.' },
-  'Scopri il nostro catalogo di ricambi, cerchi in lega, assetti sportivi e scarichi selezionati. Qualità, affidabilità e assistenza su misura per ogni esigenza.': {
-    de: 'Entdecken Sie unseren Katalog mit ausgewählten Ersatzteilen, Leichtmetallfelgen, Sportfahrwerken und Auspuffanlagen. Qualität, Zuverlässigkeit und massgeschneiderte Betreuung für jeden Bedarf.',
-    fr: 'Découvrez notre catalogue de pièces, de jantes en alliage, de suspensions sport et d’échappements sélectionnés. Qualité, fiabilité et assistance sur mesure pour chaque besoin.',
-    en: 'Discover our catalogue of selected parts, alloy wheels, sports suspension and exhausts. Quality, reliability and tailored support for every need.'
+  'Scopri il nostro catalogo per auto e moto: ricambi, cerchi in lega, assetti sportivi e scarichi selezionati. Qualità, affidabilità e assistenza su misura per ogni esigenza.': {
+    de: 'Entdecken Sie unseren Katalog für Auto und Motorrad: ausgewählte Ersatzteile, Leichtmetallfelgen, Sportfahrwerke und Auspuffanlagen. Qualität, Zuverlässigkeit und massgeschneiderte Betreuung für jeden Bedarf.',
+    fr: 'Découvrez notre catalogue auto et moto : pièces, jantes en alliage, suspensions sport et échappements sélectionnés. Qualité, fiabilité et assistance sur mesure pour chaque besoin.',
+    en: 'Discover our catalogue for cars and motorcycles: selected parts, alloy wheels, sports suspension and exhausts. Quality, reliability and tailored support for every need.'
   },
   'Esplora il catalogo': { de: 'Katalog entdecken', fr: 'Explorer le catalogue', en: 'Explore the catalogue' },
   'Contattaci': { de: 'Kontaktieren Sie uns', fr: 'Contactez-nous', en: 'Contact us' },
@@ -100,10 +100,10 @@ export const TESTI = {
   'Il tuo reparto': { de: 'Ihre eigene', fr: 'Votre écurie', en: 'Your own' },
   'corse': { de: 'Rennabteilung', fr: 'de course', en: 'race shop' },
   ', online.': { de: ', online.', fr: ', en ligne.', en: ', online.' },
-  'Cerchi in lega, assetti sportivi e scarichi selezionati dai migliori marchi. Prezzi trasparenti e montaggio incluso: scegli il prodotto e inviaci una richiesta.': {
-    de: 'Leichtmetallfelgen, Sportfahrwerke und Auspuffanlagen der besten Marken. Transparente Preise und Montage inklusive: Wählen Sie das Produkt und senden Sie uns eine Anfrage.',
-    fr: 'Jantes en alliage, suspensions sport et échappements sélectionnés parmi les meilleures marques. Prix transparents et montage inclus : choisissez le produit et envoyez-nous une demande.',
-    en: 'Alloy wheels, sports suspension and exhausts from the best brands. Transparent prices and fitting included: choose the product and send us a request.'
+  'Cerchi in lega, assetti sportivi e scarichi per auto e moto, selezionati dai migliori marchi. Prezzi trasparenti e montaggio incluso: scegli il prodotto e inviaci una richiesta.': {
+    de: 'Leichtmetallfelgen, Sportfahrwerke und Auspuffanlagen für Auto und Motorrad, von den besten Marken. Transparente Preise und Montage inklusive: Wählen Sie das Produkt und senden Sie uns eine Anfrage.',
+    fr: 'Jantes en alliage, suspensions sport et échappements pour auto et moto, sélectionnés parmi les meilleures marques. Prix transparents et montage inclus : choisissez le produit et envoyez-nous une demande.',
+    en: 'Alloy wheels, sports suspension and exhausts for cars and motorcycles, from the best brands. Transparent prices and fitting included: choose the product and send us a request.'
   },
   'Cerca': { de: 'Suchen', fr: 'Rechercher', en: 'Search' },
   'Cerca prodotti': { de: 'Produkte suchen', fr: 'Rechercher des produits', en: 'Search products' },
@@ -129,10 +129,10 @@ export const TESTI = {
   'Ogni componente,': { de: 'Jede Komponente,', fr: 'Chaque composant,', en: 'Every component,' },
   'un': { de: 'eine', fr: 'un', en: 'a' },
   'reparto dedicato.': { de: 'eigene Abteilung.', fr: 'rayon dédié.', en: 'dedicated department.' },
-  'Dai cerchi agli scarichi: naviga per reparto e trova solo ciò che è compatibile con il tuo veicolo.': {
-    de: 'Von Felgen bis Auspuff: Stöbern Sie nach Abteilung und finden Sie nur, was zu Ihrem Fahrzeug passt.',
-    fr: 'Des jantes aux échappements : naviguez par rayon et trouvez uniquement ce qui est compatible avec votre véhicule.',
-    en: 'From wheels to exhausts: browse by department and find only what fits your vehicle.'
+  'Dai cerchi agli scarichi, per auto e moto: naviga per reparto e trova solo ciò che è compatibile con il tuo veicolo.': {
+    de: 'Von Felgen bis Auspuff, für Auto und Motorrad: Stöbern Sie nach Abteilung und finden Sie nur, was zu Ihrem Fahrzeug passt.',
+    fr: 'Des jantes aux échappements, pour auto et moto : naviguez par rayon et trouvez uniquement ce qui est compatible avec votre véhicule.',
+    en: 'From wheels to exhausts, for cars and motorcycles: browse by department and find only what fits your vehicle.'
   },
   ...Object.fromEntries(Array.from({ length: 11 }, (_, i) => {
     const n = String(i + 1).padStart(2, '0');
@@ -146,10 +146,10 @@ export const TESTI = {
     en: 'Alloy wheels from 17" to 23" in the most common bolt patterns, with fitting and balancing included.'
   },
   'Marmitte Sportive': { de: 'Sportauspuffanlagen', fr: 'Échappements sport', en: 'Sports exhausts' },
-  'Cat-back, downpipe e valvolari. Sound e prestazioni, con mappatura dedicata.': {
-    de: 'Cat-Back, Downpipes und Klappenauspuffanlagen. Sound und Leistung, mit passender Abstimmung.',
-    fr: 'Cat-back, downpipes et échappements à valves. Sonorité et performances, avec cartographie dédiée.',
-    en: 'Cat-back, downpipes and valved systems. Sound and performance, with a dedicated map.'
+  'Cat-back, downpipe e valvolari per auto, slip-on e impianti completi per moto. Sound e prestazioni, con mappatura dedicata.': {
+    de: 'Cat-Back, Downpipes und Klappenauspuffanlagen fürs Auto, Slip-ons und Komplettanlagen fürs Motorrad. Sound und Leistung, mit passender Abstimmung.',
+    fr: 'Cat-back, downpipes et échappements à valves pour l’auto, slip-on et lignes complètes pour la moto. Sonorité et performances, avec cartographie dédiée.',
+    en: 'Cat-back, downpipes and valved systems for cars, slip-ons and full systems for motorcycles. Sound and performance, with a dedicated map.'
   },
   'Rimappature Stage 1 e 2 al banco, +30% di coppia in sicurezza.': {
     de: 'Softwareoptimierung Stage 1 und 2 auf dem Prüfstand, sicher bis +30 % Drehmoment.',
@@ -208,10 +208,10 @@ export const TESTI = {
   // "Selezione / <grad>premium.</grad>"
   'Selezione': { de: 'Premium-', fr: 'Sélection', en: 'Premium' },
   'premium.': { de: 'Auswahl.', fr: 'premium.', en: 'selection.' },
-  'Filtra per reparto, marca e misura. Scegli il prodotto e invia una richiesta: ti rispondiamo con disponibilità e preventivo, senza pagamenti online.': {
-    de: 'Filtern Sie nach Abteilung, Marke und Grösse. Wählen Sie das Produkt und senden Sie eine Anfrage: Wir antworten mit Verfügbarkeit und Angebot, ohne Online-Zahlung.',
-    fr: 'Filtrez par rayon, marque et taille. Choisissez le produit et envoyez une demande : nous vous répondons avec la disponibilité et un devis, sans paiement en ligne.',
-    en: 'Filter by department, brand and size. Choose the product and send a request: we reply with availability and a quote, with no online payment.'
+  'Auto o moto: filtra per reparto, marca e misura. Scegli il prodotto e invia una richiesta: ti rispondiamo con disponibilità e preventivo, senza pagamenti online.': {
+    de: 'Auto oder Motorrad: Filtern Sie nach Abteilung, Marke und Grösse. Wählen Sie das Produkt und senden Sie eine Anfrage: Wir antworten mit Verfügbarkeit und Angebot, ohne Online-Zahlung.',
+    fr: 'Auto ou moto : filtrez par rayon, marque et taille. Choisissez le produit et envoyez une demande : nous vous répondons avec la disponibilité et un devis, sans paiement en ligne.',
+    en: 'Car or motorcycle: filter by department, brand and size. Choose the product and send a request: we reply with availability and a quote, with no online payment.'
   },
   'Filtri': { de: 'Filter', fr: 'Filtres', en: 'Filters' },
   'Filtri catalogo': { de: 'Katalogfilter', fr: 'Filtres du catalogue', en: 'Catalogue filters' },
@@ -243,10 +243,10 @@ export const TESTI = {
   'Dicci cosa cerchi,': { de: 'Sagen Sie uns, was Sie suchen,', fr: 'Dites-nous ce que vous cherchez,', en: 'Tell us what you need,' },
   'ti rispondiamo': { de: 'wir antworten', fr: 'nous répondons', en: 'we reply' },
   'in giornata.': { de: 'noch am selben Tag.', fr: 'dans la journée.', en: 'the same day.' },
-  'Non trovi un codice, ti serve la misura giusta o vuoi un preventivo con montaggio incluso? Scrivici modello e anno dell&rsquo;auto: ti diciamo cosa monta, quanto costa e in quanto tempo arriva.': {
-    de: 'Sie finden eine Artikelnummer nicht, brauchen die richtige Grösse oder möchten ein Angebot inklusive Montage? Schreiben Sie uns Modell und Baujahr Ihres Autos: Wir sagen Ihnen, was passt, was es kostet und wie schnell es da ist.',
-    fr: 'Vous ne trouvez pas une référence, il vous faut la bonne taille ou vous voulez un devis montage compris&nbsp;? Indiquez-nous le modèle et l&rsquo;année de la voiture&nbsp;: nous vous disons ce qui se monte, combien cela coûte et en combien de temps cela arrive.',
-    en: 'Can&rsquo;t find a part number, need the right size or want a quote with fitting included? Tell us your car&rsquo;s model and year: we&rsquo;ll tell you what fits, what it costs and how soon it arrives.'
+  'Non trovi un codice, ti serve la misura giusta o vuoi un preventivo con montaggio incluso? Scrivici modello e anno della tua auto o moto: ti diciamo cosa monta, quanto costa e in quanto tempo arriva.': {
+    de: 'Sie finden eine Artikelnummer nicht, brauchen die richtige Grösse oder möchten ein Angebot inklusive Montage? Schreiben Sie uns Modell und Baujahr Ihres Autos oder Motorrads: Wir sagen Ihnen, was passt, was es kostet und wie schnell es da ist.',
+    fr: 'Vous ne trouvez pas une référence, il vous faut la bonne taille ou vous voulez un devis montage compris&nbsp;? Indiquez-nous le modèle et l&rsquo;année de votre voiture ou de votre moto&nbsp;: nous vous disons ce qui se monte, combien cela coûte et en combien de temps cela arrive.',
+    en: 'Can&rsquo;t find a part number, need the right size or want a quote with fitting included? Tell us the model and year of your car or motorcycle: we&rsquo;ll tell you what fits, what it costs and how soon it arrives.'
   },
   'Sede': { de: 'Standort', fr: 'Adresse', en: 'Location' },
   '88069 Stalett&igrave; (CZ) &mdash; Italia': { de: '88069 Stalett&igrave; (CZ) &mdash; Italien', fr: '88069 Stalett&igrave; (CZ) &mdash; Italie', en: '88069 Stalett&igrave; (CZ) &mdash; Italy' },
@@ -261,7 +261,7 @@ export const TESTI = {
   'Mario Rossi': { de: 'Max Muster', fr: 'Jean Dupont', en: 'John Smith' },
   'mario@esempio.ch': { de: 'max@beispiel.ch', fr: 'jean@exemple.ch', en: 'john@example.com' },
   'Veicolo': { de: 'Fahrzeug', fr: 'Véhicule', en: 'Vehicle' },
-  'Es. Golf 7 GTI 2017': { de: 'z. B. Golf 7 GTI 2017', fr: 'Ex. Golf 7 GTI 2017', en: 'E.g. Golf 7 GTI 2017' },
+  'Es. Golf 7 GTI 2017 o S 1000 RR': { de: 'z. B. Golf 7 GTI 2017 oder S 1000 RR', fr: 'Ex. Golf 7 GTI 2017 ou S 1000 RR', en: 'E.g. Golf 7 GTI 2017 or S 1000 RR' },
   'Di cosa hai bisogno': { de: 'Was benötigen Sie', fr: 'De quoi avez-vous besoin', en: 'What do you need' },
   'Marmitte sportive': { de: 'Sportauspuffanlagen', fr: 'Échappements sport', en: 'Sports exhausts' },
   'Chip tuning': { de: 'Chiptuning', fr: 'Reprogrammation moteur', en: 'Chip tuning' },

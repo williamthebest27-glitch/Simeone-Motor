@@ -142,7 +142,7 @@ function catalogoLive(sez){
   const heroVercel = fs.readFileSync(path.join(__dirname, 'hero-vercel.html'), 'utf8');
   if(!heroVercel.includes('id="af-hero"')){ console.error('✗ NON TROVATO [hero Vercel: id af-hero]'); process.exit(1); }
   sez = { ...sez, hero: heroVercel };
-  if(loquace){ console.log('  ok  hero: sfondo Porsche, nav a pillola, CTA e punti di forza'); n++; }
+  if(loquace){ console.log('  ok  hero: sfondo Porsche e BMW, nav a pillola, CTA e punti di forza'); n++; }
 
   if(loquace) console.log('\n— CERCHI LIVE (solo Vercel)');
   let cerchi = sez.cerchi;
@@ -198,12 +198,12 @@ function catalogoLive(sez){
   // chip, freni né marchi che il catalogo non tratta
   shop = sub(shop,
     '        Cerchi, scarichi, chip, freni e assetti selezionati dai migliori marchi al mondo.',
-    '        Cerchi in lega, assetti sportivi e scarichi selezionati dai migliori marchi.',
-    'hero: solo i reparti attivi');
+    '        Cerchi in lega, assetti sportivi e scarichi per auto e moto, selezionati dai migliori marchi.',
+    'hero: solo i reparti attivi, per auto e moto');
   shop = sub(shop,
     'Dalla ruota al software motore: naviga per reparto e trova solo ciò che è compatibile con la tua auto.',
-    'Dai cerchi agli scarichi: naviga per reparto e trova solo ciò che è compatibile con il tuo veicolo.',
-    'reparti: sottotitolo senza "software motore"');
+    'Dai cerchi agli scarichi, per auto e moto: naviga per reparto e trova solo ciò che è compatibile con il tuo veicolo.',
+    'reparti: sottotitolo senza "software motore", per auto e moto');
   // marchi veri del catalogo (in ordine di prodotti); catalogo-live.html
   // li riallinea poi con quelli pubblicati
   shop = sub(shop,
@@ -226,9 +226,16 @@ function catalogoLive(sez){
     'Cerchi in lega dal 17" al 23" nelle forature più diffuse, con montaggio e bilanciatura inclusi.',
     'reparto cerchi: descrizione coerente col catalogo');
 
+  // le marmitte sono l'unico reparto per auto e per moto (vehicle_type
+  // "tutti"): la scheda lo dice, con gli scarichi moto del catalogo
+  shop = sub(shop,
+    '<p class="afs-cat__desc">Cat-back, downpipe e valvolari. Sound e prestazioni, con mappatura dedicata.</p>',
+    '<p class="afs-cat__desc">Cat-back, downpipe e valvolari per auto, slip-on e impianti completi per moto. Sound e prestazioni, con mappatura dedicata.</p>',
+    'reparto marmitte: auto e moto');
+
   shop = sub(shop,
     'Filtra per reparto, marca, materiale e prestazioni. Ogni prodotto mostra compatibilità e disponibilità in tempo reale.',
-    'Filtra per reparto, marca e misura. Scegli il prodotto e invia una richiesta: ti rispondiamo con disponibilità e preventivo, senza pagamenti online.',
+    'Auto o moto: filtra per reparto, marca e misura. Scegli il prodotto e invia una richiesta: ti rispondiamo con disponibilità e preventivo, senza pagamenti online.',
     'catalogo: sottotitolo');
 
   shop = cut(shop, '          <!-- La tua auto -->', '        </aside>',
@@ -300,6 +307,11 @@ function catalogoLive(sez){
     '        <!-- sede (anche nel link "Indicazioni") -->', 'contatti: commento sede');
   contatti = sub(contatti, '<span class="afc-card__lbl">Officina</span>', '<span class="afc-card__lbl">Sede</span>',
     'contatti: "Officina" → "Sede"');
+  // auto e moto: il sottotitolo e l'esempio del campo "Veicolo" parlano di tutte e due
+  contatti = sub(contatti, 'Scrivici modello e anno dell&rsquo;auto: ti diciamo cosa',
+    'Scrivici modello e anno della tua auto o moto: ti diciamo cosa', 'contatti: sottotitolo per auto e moto');
+  contatti = sub(contatti, 'placeholder="Es. Golf 7 GTI 2017">',
+    'placeholder="Es. Golf 7 GTI 2017 o S 1000 RR">', 'contatti: esempio di veicolo anche moto');
   contatti = sub(contatti, 'href="https://www.google.com/maps/search/?api=1&amp;query=46.0037,8.9511"',
     'href="https://www.google.com/maps/search/?api=1&amp;query=' + MAPPA + '"', 'contatti: mappa sulla sede');
   contatti = sub(contatti,
@@ -465,18 +477,18 @@ const head = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Imperial Performance — Ricambi e performance auto</title>
+<title>Imperial Performance — Ricambi e performance per auto e moto</title>
 <meta name="description" content="Cerchi in lega, assetti sportivi e scarichi per auto e moto: molle, kit assetto, assetti a ghiera e impianti Remus. Scegli il prodotto e richiedi disponibilità e preventivo.">
 <meta name="theme-color" content="#050505">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Imperial Performance — Ricambi e performance auto">
+<meta property="og:title" content="Imperial Performance — Ricambi e performance per auto e moto">
 <meta property="og:site_name" content="Imperial Performance">
-<meta property="og:description" content="Catalogo di cerchi in lega, assetti sportivi e scarichi: molle ribassate, kit assetto, assetti a ghiera, impianti di scarico e accessori.">
-<meta property="og:image" content="https://imperial-performance.vercel.app/img/hero-porsche-og.jpg">
+<meta property="og:description" content="Catalogo di cerchi in lega, assetti sportivi e scarichi per auto e moto: molle ribassate, kit assetto, assetti a ghiera, impianti di scarico e accessori.">
+<meta property="og:image" content="https://imperial-performance.vercel.app/img/hero-auto-moto-og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<link rel="preload" as="image" href="/img/hero-porsche.webp" imagesrcset="/img/hero-porsche-m.webp 1000w, /img/hero-porsche.webp 1774w" imagesizes="(max-width:1099px) 128vw, 86vw" media="(min-width:701px)" fetchpriority="high">
-<link rel="preload" as="image" href="/img/hero-gt3-m.webp" imagesrcset="/img/hero-gt3-m-720.webp 720w, /img/hero-gt3-m.webp 1086w" imagesizes="104vw" media="(max-width:700px)" fetchpriority="high">
+<link rel="preload" as="image" href="/img/hero-auto-moto-1800.webp" imagesrcset="/img/hero-auto-moto-1000.webp 1000w, /img/hero-auto-moto-1800.webp 1800w, /img/hero-auto-moto-2560.webp 2560w" imagesizes="(max-width:1099px) 128vw, 86vw" media="(min-width:701px)" fetchpriority="high">
+<link rel="preload" as="image" href="/img/hero-auto-moto-m-1086.webp" imagesrcset="/img/hero-auto-moto-m-720.webp 720w, /img/hero-auto-moto-m-1086.webp 1086w, /img/hero-auto-moto-m-1440.webp 1440w" imagesizes="104vw" media="(max-width:700px)" fetchpriority="high">
 <link rel="icon" type="image/png" sizes="64x64" href="/img/favicon-64.png">
 <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">

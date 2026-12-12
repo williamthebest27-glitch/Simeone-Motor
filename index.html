@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Imperial Performance — Ricambi e performance auto</title>
+<title>Imperial Performance — Ricambi e performance per auto e moto</title>
 <meta name="description" content="Cerchi in lega, assetti sportivi e scarichi per auto e moto: molle, kit assetto, assetti a ghiera e impianti Remus. Scegli il prodotto e richiedi disponibilità e preventivo.">
 <meta name="theme-color" content="#050505">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Imperial Performance — Ricambi e performance auto">
+<meta property="og:title" content="Imperial Performance — Ricambi e performance per auto e moto">
 <meta property="og:site_name" content="Imperial Performance">
-<meta property="og:description" content="Catalogo di cerchi in lega, assetti sportivi e scarichi: molle ribassate, kit assetto, assetti a ghiera, impianti di scarico e accessori.">
-<meta property="og:image" content="https://imperial-performance.vercel.app/img/hero-porsche-og.jpg">
+<meta property="og:description" content="Catalogo di cerchi in lega, assetti sportivi e scarichi per auto e moto: molle ribassate, kit assetto, assetti a ghiera, impianti di scarico e accessori.">
+<meta property="og:image" content="https://imperial-performance.vercel.app/img/hero-auto-moto-og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<link rel="preload" as="image" href="/img/hero-porsche.webp" imagesrcset="/img/hero-porsche-m.webp 1000w, /img/hero-porsche.webp 1774w" imagesizes="(max-width:1099px) 128vw, 86vw" media="(min-width:701px)" fetchpriority="high">
-<link rel="preload" as="image" href="/img/hero-gt3-m.webp" imagesrcset="/img/hero-gt3-m-720.webp 720w, /img/hero-gt3-m.webp 1086w" imagesizes="104vw" media="(max-width:700px)" fetchpriority="high">
+<link rel="preload" as="image" href="/img/hero-auto-moto-1800.webp" imagesrcset="/img/hero-auto-moto-1000.webp 1000w, /img/hero-auto-moto-1800.webp 1800w, /img/hero-auto-moto-2560.webp 2560w" imagesizes="(max-width:1099px) 128vw, 86vw" media="(min-width:701px)" fetchpriority="high">
+<link rel="preload" as="image" href="/img/hero-auto-moto-m-1086.webp" imagesrcset="/img/hero-auto-moto-m-720.webp 720w, /img/hero-auto-moto-m-1086.webp 1086w, /img/hero-auto-moto-m-1440.webp 1440w" imagesizes="104vw" media="(max-width:700px)" fetchpriority="high">
 <link rel="icon" type="image/png" sizes="64x64" href="/img/favicon-64.png">
 <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -277,11 +277,13 @@
 <!-- ============================================================
      HERO — sito Vercel (index.html)
      Sostituisce la hero video delle sezioni Elementor solo sul sito
-     statico: sfondo Porsche GT3, navigazione a pillola, titolo,
-     CTA e punti di forza; parallax allo scorrimento.
-     Su mobile (fino a 700 px): foto verticale dedicata (GT3 RS tra le
-     luci rosse), testo in alto, auto in basso, punti di forza sui
-     riflessi, freccia rossa; nessun parallax.
+     statico: sfondo Porsche GT3 e BMW S 1000 RR, navigazione a
+     pillola, titolo, CTA e punti di forza; parallax allo scorrimento.
+     Su mobile (fino a 700 px): foto verticale dedicata (GT3 RS e
+     S 1000 RR tra le luci rosse), testo in alto, auto e moto in basso,
+     punti di forza sui riflessi, freccia rossa; nessun parallax.
+     Foto: upscale 4K con Higgsfield (master in Progetto Simeone\Immagini,
+     hero-auto-moto-*-4k.png), scritte della moto ritoccate.
      Mantiene id="af-hero": è l'ancora usata dal footer e dalla
      patch di performance (pausa animazioni fuori schermo).
      ============================================================ -->
@@ -305,8 +307,9 @@
   /* ---------- sfondo ---------- */
   .smh-bg{ position:absolute; inset:0; z-index:-2; pointer-events:none; }
   .smh-bg__img{
-    /* proporzioni del mockup: auto tra il 37% e il 92% della larghezza */
-    position:absolute; right:-4vw; bottom:0;
+    /* auto e moto tra il 31% e il 98% della foto: attaccata al bordo
+       destro, così la moto resta intera */
+    position:absolute; right:0; bottom:0;
     width:86vw; height:auto; max-width:none; display:block;
     filter:brightness(.94) contrast(1.04);
     -webkit-mask-image:linear-gradient(to bottom, transparent 0%, #000 18%), linear-gradient(to right, transparent 0%, #000 14%);
@@ -314,7 +317,7 @@
     mask-image:linear-gradient(to bottom, transparent 0%, #000 18%), linear-gradient(to right, transparent 0%, #000 14%);
     mask-composite:intersect;
     transform-origin:70% 60%;
-    /* prima entrata della hero: arriva l'auto, poi tutto il resto */
+    /* prima entrata della hero: arrivano auto e moto, poi tutto il resto */
     animation:smh-bg 1.1s var(--smh-ease) both;
   }
   .smh-bg__fade{
@@ -352,15 +355,17 @@
 
   /* ---------- frecce della Porsche ----------
      Finite le entrate della hero, le frecce lampeggiano tre volte
-     (vedi script in fondo). Il livello ricalca la foto desktop: stessa
-     posizione e proporzioni (1774×887), così ogni luce sta in % sopra
-     la sua lampada; è dentro .smh-bg, quindi segue anche il parallax.
-     Sta sotto la sfumatura, come i fari: a sinistra si attenua con loro.
-     Su mobile (fino a 700 px) la foto è un'altra (GT3 RS verticale,
-     1086×1448): il livello prende la sua posizione e si vedono solo le
-     luci marcate .is-m, misurate su quella foto; le altre solo sopra. */
+     (vedi script in fondo): le due barre LED del paraurti e la luce
+     sul parafango diventano ambra. La moto non ha frecce visibili in
+     foto, quindi lampeggia solo con i fari (sotto). Il livello ricalca
+     la foto desktop: stessa posizione e proporzioni (2:1), così ogni
+     luce sta in % sopra la sua lampada; è dentro .smh-bg, quindi segue
+     anche il parallax. Sta sotto la sfumatura, come i fari.
+     Su mobile (fino a 700 px) la foto è un'altra (verticale, 1086×1440):
+     il livello prende la sua posizione e si vedono solo le luci marcate
+     .is-m, misurate su quella foto; le altre solo sopra. */
   .smh-turn{
-    position:absolute; right:-4vw; bottom:0; width:86vw; aspect-ratio:1774/887;
+    position:absolute; right:0; bottom:0; width:86vw; aspect-ratio:2/1;
     opacity:0; pointer-events:none;
   }
   .smh-turn > span{ position:absolute; left:var(--x); top:var(--y); transform:translate(-50%,-50%) rotate(var(--r, 0deg)); }
@@ -389,20 +394,22 @@
   @keyframes smh-turn{
     0%{ opacity:0; } 7%{ opacity:1; } 50%{ opacity:1; } 63%{ opacity:0; } 100%{ opacity:0; }
   }
-  @media (max-width:1099px){ .smh-turn{ width:128vw; right:-20vw; } }
+  @media (max-width:1099px){ .smh-turn{ width:128vw; right:4vw; } }
   /* posizione sulla foto mobile e luci .is-m: dopo la regola dei fari */
 
-  /* ---------- fari della Porsche: lampeggio da abbaglianti ----------
-     A ogni lampeggio delle frecce i fari anteriori fanno un colpo di
-     abbaglianti: stesso ritmo (stessa animazione, accesa nello stesso
-     istante dallo script), poi tornano come in foto. Il livello ricalca
-     la foto come quello delle frecce (desktop o mobile, con le luci .is-m
-     sulla foto mobile: vedi sopra) e si fonde in "screen":
+  /* ---------- fari di Porsche e BMW: lampeggio da abbaglianti ----------
+     A ogni lampeggio delle frecce i fari dell'auto e della moto fanno un
+     colpo di abbaglianti: stesso ritmo (stessa animazione, accesa nello
+     stesso istante dallo script), poi tornano come in foto. Il livello
+     ricalca la foto come quello delle frecce (desktop o mobile, con le
+     luci .is-m sulla foto mobile: vedi sopra) e si fonde in "screen":
      schiarisce come una luce vera, senza coprire i dettagli della lente.
-     Lente, anello e proiettore stanno dentro il bordo cromato del faro;
-     solo l'alone e il riflesso orizzontale ne escono, come un abbagliante. */
+     Porsche: lente, anello e proiettore dentro il bordo cromato del faro.
+     BMW: la lente allungata sopra l'occhio LED e il faro sinistro, che in
+     foto si vede di taglio. Alone, riflesso orizzontale e striscia sul
+     pavimento bagnato escono dal faro, come un abbagliante vero. */
   .smh-head{
-    position:absolute; right:-4vw; bottom:0; width:86vw; aspect-ratio:1774/887;
+    position:absolute; right:0; bottom:0; width:86vw; aspect-ratio:2/1;
     opacity:0; pointer-events:none; mix-blend-mode:screen;
   }
   .smh-head > span{
@@ -430,14 +437,21 @@
   .smh-head__core{
     background:radial-gradient(closest-side, #fff 0%, rgba(236,245,255,.95) 35%, rgba(175,210,255,0) 100%);
   }
+  /* luce del faro riflessa sul pavimento bagnato, a strisce */
+  .smh-head > .smh-head__refl{
+    width:var(--w); height:var(--h); aspect-ratio:auto; border-radius:0; transform:translate(-50%,0);
+    background:radial-gradient(50% 50% at 50% 34%, rgba(236,245,255,.85), rgba(186,214,255,.28) 52%, rgba(170,206,255,0) 100%);
+    -webkit-mask-image:repeating-linear-gradient(180deg, #000 0 3px, rgba(0,0,0,.35) 3px 6px);
+    mask-image:repeating-linear-gradient(180deg, #000 0 3px, rgba(0,0,0,.35) 3px 6px);
+  }
   .smh-head.is-on{ animation:smh-turn .74s linear 3; }
-  @media (max-width:1099px){ .smh-head{ width:128vw; right:-20vw; } }
+  @media (max-width:1099px){ .smh-head{ width:128vw; right:4vw; } }
   /* foto mobile (fino a 700 px): frecce e fari prendono posizione e
      proporzioni della foto verticale e si vedono solo le luci .is-m.
      Sta dopo le regole base di tutti e due i livelli, che altrimenti
      rimetterebbero la geometria della foto desktop. */
   @media (max-width:700px){
-    .smh-turn, .smh-head{ left:-2vw; right:auto; width:104vw; aspect-ratio:1086/1448; }
+    .smh-turn, .smh-head{ left:-2vw; right:auto; width:104vw; aspect-ratio:1086/1440; }
     .smh-turn > :not(.is-m), .smh-head > :not(.is-m){ display:none; }
   }
   @media (min-width:701px){ .smh-turn > .is-m, .smh-head > .is-m{ display:none; } }
@@ -568,7 +582,7 @@
 
   /* ---------- entrate ----------
      Uno dopo l'altro, tutto in meno di 2 secondi: prima lo sfondo con
-     la Porsche (0–1,1 s), poi titolo e testo, i due pulsanti (e i punti
+     auto e moto (0–1,1 s), poi titolo e testo, i due pulsanti (e i punti
      di forza), la barra in alto da sinistra a destra (logo e menu,
      lingue, CHF/EUR, ricerca, "Richiedi informazioni"); quando tutto è
      al suo posto lampeggiano frecce e fari (vedi script in fondo). Il
@@ -611,7 +625,9 @@
   }
   @media (max-width:1099px){
     .smh-content{ margin:0; padding-top:clamp(56px,10vh,110px); padding-bottom:30px; max-width:760px; }
-    .smh-bg__img{ width:128vw; right:-20vw; }
+    /* auto e moto intere anche qui: la foto esce a sinistra (solo
+       neon e fumo), la moto si ferma prima del bordo destro */
+    .smh-bg__img{ width:128vw; right:4vw; }
     .smh-bg__fade{ background:linear-gradient(180deg, rgba(5,5,5,.9) 0%, rgba(5,5,5,.7) 38%, rgba(5,5,5,.05) 62%, rgba(5,5,5,0) 80%, var(--smh-ink) 100%); }
     .smh-mark{ left:auto; right:-4vw; top:auto; bottom:30vw; font-size:34vw; }
     /* punti di forza sotto i pulsanti, auto libera in fondo alla hero */
@@ -640,7 +656,7 @@
 
   /* ---------- mobile: foto verticale, come il mockup ----------
      La foto (3:4) sta in fondo alla hero, larga quanto lo schermo:
-     l'auto occupa la fascia tra l'80% e il 44% della larghezza
+     auto e moto occupano la fascia tra l'80% e il 46% della larghezza
      sopra il bordo basso. Il padding sotto i pulsanti tiene il
      testo sempre sopra il tetto; i punti di forza e la freccia
      scendono in fondo, sopra i riflessi. Nessun parallax. */
@@ -711,56 +727,75 @@
   <div class="smh-bg" aria-hidden="true">
     <picture>
       <source media="(max-width:700px)"
-              srcset="img/hero-gt3-m-720.webp 720w, img/hero-gt3-m.webp 1086w"
-              sizes="104vw" width="1086" height="1448">
-      <img class="smh-bg__img" src="img/hero-porsche.webp"
-           srcset="img/hero-porsche-m.webp 1000w, img/hero-porsche.webp 1774w"
+              srcset="img/hero-auto-moto-m-720.webp 720w, img/hero-auto-moto-m-1086.webp 1086w, img/hero-auto-moto-m-1440.webp 1440w"
+              sizes="104vw" width="1086" height="1440">
+      <img class="smh-bg__img" src="img/hero-auto-moto-1800.webp"
+           srcset="img/hero-auto-moto-1000.webp 1000w, img/hero-auto-moto-1800.webp 1800w, img/hero-auto-moto-2560.webp 2560w"
            sizes="(max-width:1099px) 128vw, 86vw"
-           width="1774" height="887" alt="" fetchpriority="high" decoding="async">
+           width="1800" height="900" alt="" fetchpriority="high" decoding="async">
     </picture>
     <span class="smh-turn">
-      <!-- coordinate in % della foto desktop: barre LED del paraurti e luce sul parafango -->
-      <span class="smh-turn__refl" style="--x:27.4%;--y:78.5%;--w:2.8%;--h:16%"></span>
-      <span class="smh-turn__refl" style="--x:50%;--y:78.5%;--w:4.8%;--h:17%"></span>
-      <span class="smh-turn__glow" style="--x:27.2%;--y:61.3%;--s:7%"></span>
-      <span class="smh-turn__glow" style="--x:49.9%;--y:61.4%;--s:11%"></span>
-      <span class="smh-turn__glow" style="--x:60%;--y:54.7%;--s:5.5%"></span>
-      <span class="smh-turn__lamp" style="--x:27.23%;--y:61.33%;--w:2.25%;--h:1.05%;--r:3deg"></span>
-      <span class="smh-turn__lamp" style="--x:49.94%;--y:61.39%;--w:5.64%;--h:1.05%;--r:-1.7deg"></span>
-      <span class="smh-turn__lamp" style="--x:60%;--y:54.74%;--w:2.37%;--h:.5%"></span>
+      <!-- coordinate in % della foto desktop: barre LED del paraurti e luce sul parafango della Porsche -->
+      <span class="smh-turn__refl" style="--x:32.9%;--y:76.5%;--w:2.6%;--h:14%"></span>
+      <span class="smh-turn__refl" style="--x:50.9%;--y:76.5%;--w:4.6%;--h:15%"></span>
+      <span class="smh-turn__glow" style="--x:32.88%;--y:60.85%;--s:6.5%"></span>
+      <span class="smh-turn__glow" style="--x:50.4%;--y:60.54%;--s:10.5%"></span>
+      <span class="smh-turn__glow" style="--x:58.12%;--y:55.47%;--s:4.5%"></span>
+      <span class="smh-turn__lamp" style="--x:32.88%;--y:60.85%;--w:2%;--h:.85%;--r:5deg"></span>
+      <span class="smh-turn__lamp" style="--x:50.4%;--y:60.54%;--w:5.3%;--h:.95%;--r:-2deg"></span>
+      <span class="smh-turn__lamp" style="--x:58.12%;--y:55.47%;--w:1.8%;--h:.6%"></span>
       <!-- foto mobile: barre LED del paraurti, luce sul parafango, riflessi -->
-      <span class="smh-turn__refl is-m" style="--x:12%;--y:71.5%;--w:3.4%;--h:10%"></span>
-      <span class="smh-turn__refl is-m" style="--x:46.8%;--y:71.5%;--w:6.4%;--h:12%"></span>
-      <span class="smh-turn__glow is-m" style="--x:11.5%;--y:59.46%;--s:10%"></span>
-      <span class="smh-turn__glow is-m" style="--x:45.7%;--y:59.5%;--s:15%"></span>
-      <span class="smh-turn__glow is-m" style="--x:60%;--y:55.8%;--s:7.5%"></span>
-      <span class="smh-turn__lamp is-m" style="--x:11.55%;--y:59.46%;--w:4.3%;--h:.62%;--r:5deg"></span>
-      <span class="smh-turn__lamp is-m" style="--x:45.7%;--y:59.5%;--w:8.3%;--h:.66%;--r:-3.4deg"></span>
-      <span class="smh-turn__lamp is-m" style="--x:60%;--y:55.8%;--w:3.1%;--h:.38%"></span>
+      <span class="smh-turn__refl is-m" style="--x:7.9%;--y:66%;--w:3.6%;--h:10%"></span>
+      <span class="smh-turn__refl is-m" style="--x:34.2%;--y:66.5%;--w:6.2%;--h:12%"></span>
+      <span class="smh-turn__glow is-m" style="--x:7.83%;--y:57.86%;--s:10%"></span>
+      <span class="smh-turn__glow is-m" style="--x:33.48%;--y:57.92%;--s:15%"></span>
+      <span class="smh-turn__glow is-m" style="--x:44.34%;--y:54.86%;--s:6.5%"></span>
+      <span class="smh-turn__lamp is-m" style="--x:7.83%;--y:57.86%;--w:3.85%;--h:.55%;--r:4.5deg"></span>
+      <span class="smh-turn__lamp is-m" style="--x:33.48%;--y:57.92%;--w:7.56%;--h:.6%;--r:-2.6deg"></span>
+      <span class="smh-turn__lamp is-m" style="--x:44.34%;--y:54.86%;--w:2.49%;--h:.42%"></span>
     </span>
     <span class="smh-head">
-      <!-- coordinate in % della foto desktop: faro sinistro e faro destro (ellissi dentro il bordo cromato) -->
-      <span class="smh-head__bloom" style="--x:31.26%;--y:50.51%;--w:15%;--a:1.5"></span>
-      <span class="smh-head__bloom" style="--x:54.23%;--y:49.72%;--w:16.5%;--a:1.5"></span>
-      <span class="smh-head__flare" style="--x:31.26%;--y:50.51%;--w:21%;--a:16"></span>
-      <span class="smh-head__flare" style="--x:54.23%;--y:49.72%;--w:23%;--a:16"></span>
-      <span class="smh-head__lens" style="--x:31.26%;--y:50.51%;--w:5.9%;--a:2;--r:-37deg"></span>
-      <span class="smh-head__lens" style="--x:54.23%;--y:49.72%;--w:6.5%;--a:1.855;--r:-31deg"></span>
-      <span class="smh-head__ring" style="--x:31.26%;--y:50.51%;--w:6.54%;--a:2;--r:-37deg"></span>
-      <span class="smh-head__ring" style="--x:54.23%;--y:49.72%;--w:7.22%;--a:1.855;--r:-31deg"></span>
-      <span class="smh-head__core" style="--x:31.28%;--y:50.51%;--w:1.7%"></span>
-      <span class="smh-head__core" style="--x:54.17%;--y:49.61%;--w:1.9%"></span>
-      <!-- foto mobile: faro sinistro e faro destro -->
-      <span class="smh-head__bloom is-m" style="--x:16.4%;--y:53.45%;--w:19%;--a:1.5"></span>
-      <span class="smh-head__bloom is-m" style="--x:51.75%;--y:53.31%;--w:23%;--a:1.5"></span>
-      <span class="smh-head__flare is-m" style="--x:16.4%;--y:53.45%;--w:27%;--a:16"></span>
-      <span class="smh-head__flare is-m" style="--x:51.75%;--y:53.31%;--w:31%;--a:16"></span>
-      <span class="smh-head__lens is-m" style="--x:16.4%;--y:53.45%;--w:8%;--a:1.65;--r:-36deg"></span>
-      <span class="smh-head__lens is-m" style="--x:51.75%;--y:53.31%;--w:10.2%;--a:2;--r:-30deg"></span>
-      <span class="smh-head__ring is-m" style="--x:16.4%;--y:53.45%;--w:8.75%;--a:1.65;--r:-36deg"></span>
-      <span class="smh-head__ring is-m" style="--x:51.75%;--y:53.31%;--w:11.1%;--a:2;--r:-30deg"></span>
-      <span class="smh-head__core is-m" style="--x:17.04%;--y:53.2%;--w:2.4%"></span>
-      <span class="smh-head__core is-m" style="--x:52.3%;--y:53.05%;--w:2.8%"></span>
+      <!-- coordinate in % della foto desktop. Porsche: faro sinistro e destro
+           (ellissi dentro il bordo cromato); BMW: occhio LED e faro sinistro di taglio -->
+      <span class="smh-head__refl" style="--x:36.4%;--y:78%;--w:2.4%;--h:11%"></span>
+      <span class="smh-head__refl" style="--x:80.8%;--y:77.5%;--w:2.6%;--h:13%"></span>
+      <span class="smh-head__bloom" style="--x:35.77%;--y:52.09%;--w:12%;--a:1.5"></span>
+      <span class="smh-head__bloom" style="--x:53.72%;--y:51.75%;--w:14.5%;--a:1.5"></span>
+      <span class="smh-head__bloom" style="--x:81.5%;--y:48.7%;--w:11.5%;--a:1.6"></span>
+      <span class="smh-head__bloom" style="--x:77.68%;--y:49.27%;--w:6%;--a:1.3"></span>
+      <span class="smh-head__flare" style="--x:35.77%;--y:52.09%;--w:17%;--a:16"></span>
+      <span class="smh-head__flare" style="--x:53.72%;--y:51.75%;--w:20%;--a:16"></span>
+      <span class="smh-head__flare" style="--x:81.5%;--y:48.7%;--w:15%;--a:16"></span>
+      <span class="smh-head__flare" style="--x:77.68%;--y:49.27%;--w:7%;--a:16"></span>
+      <span class="smh-head__lens" style="--x:35.77%;--y:52.09%;--w:4.74%;--a:1.85;--r:-40deg"></span>
+      <span class="smh-head__lens" style="--x:53.72%;--y:51.75%;--w:6.3%;--a:1.9;--r:-33deg"></span>
+      <span class="smh-head__lens" style="--x:81.5%;--y:48.7%;--w:3.95%;--a:3;--r:-21deg"></span>
+      <span class="smh-head__lens" style="--x:77.68%;--y:49.27%;--w:1.1%;--a:.55"></span>
+      <span class="smh-head__ring" style="--x:35.77%;--y:52.09%;--w:5.3%;--a:1.85;--r:-40deg"></span>
+      <span class="smh-head__ring" style="--x:53.72%;--y:51.75%;--w:6.95%;--a:1.9;--r:-33deg"></span>
+      <span class="smh-head__core" style="--x:35.8%;--y:52.05%;--w:1.4%"></span>
+      <span class="smh-head__core" style="--x:53.8%;--y:51.45%;--w:1.7%"></span>
+      <span class="smh-head__core" style="--x:82%;--y:48.5%;--w:1.2%"></span>
+      <span class="smh-head__core" style="--x:77.7%;--y:49.2%;--w:.7%"></span>
+      <!-- foto mobile: fari della Porsche, occhio LED e faro sinistro della BMW -->
+      <span class="smh-head__refl is-m" style="--x:75.8%;--y:68.5%;--w:3.6%;--h:12%"></span>
+      <span class="smh-head__bloom is-m" style="--x:11.85%;--y:53.1%;--w:19%;--a:1.5"></span>
+      <span class="smh-head__bloom is-m" style="--x:37.85%;--y:52.65%;--w:20%;--a:1.5"></span>
+      <span class="smh-head__bloom is-m" style="--x:76.98%;--y:51.3%;--w:16%;--a:1.6"></span>
+      <span class="smh-head__bloom is-m" style="--x:70.24%;--y:51.14%;--w:8.5%;--a:1.3"></span>
+      <span class="smh-head__flare is-m" style="--x:11.85%;--y:53.1%;--w:27%;--a:16"></span>
+      <span class="smh-head__flare is-m" style="--x:37.85%;--y:52.65%;--w:28%;--a:16"></span>
+      <span class="smh-head__flare is-m" style="--x:76.98%;--y:51.3%;--w:18%;--a:16"></span>
+      <span class="smh-head__lens is-m" style="--x:11.85%;--y:53.1%;--w:8%;--a:1.6;--r:-44deg"></span>
+      <span class="smh-head__lens is-m" style="--x:37.85%;--y:52.65%;--w:8.6%;--a:1.6;--r:-40deg"></span>
+      <span class="smh-head__lens is-m" style="--x:76.98%;--y:51.3%;--w:5.4%;--a:3;--r:-20deg"></span>
+      <span class="smh-head__lens is-m" style="--x:70.24%;--y:51.14%;--w:1.8%;--a:.6"></span>
+      <span class="smh-head__ring is-m" style="--x:11.85%;--y:53.1%;--w:8.8%;--a:1.6;--r:-44deg"></span>
+      <span class="smh-head__ring is-m" style="--x:37.85%;--y:52.65%;--w:9.4%;--a:1.6;--r:-40deg"></span>
+      <span class="smh-head__core is-m" style="--x:12.12%;--y:52.88%;--w:2.2%"></span>
+      <span class="smh-head__core is-m" style="--x:37.83%;--y:52.6%;--w:2.4%"></span>
+      <span class="smh-head__core is-m" style="--x:76.4%;--y:51.4%;--w:1.8%"></span>
+      <span class="smh-head__core is-m" style="--x:70.22%;--y:51.13%;--w:1%"></span>
     </span>
     <span class="smh-bg__glow"></span>
     <span class="smh-bg__fade"></span>
@@ -825,10 +860,10 @@
   <div class="smh-content">
     <p class="smh-eyebrow smh-rise" style="--d:.25s">Cerchi, Assetti &amp; Scarichi</p>
     <h1 class="smh-title" id="smh-title">
-      <span class="smh-rise" style="--d:.32s">La tua auto</span>
-      <span class="smh-rise" style="--d:.39s">merita il <em>massimo.</em></span>
+      <span class="smh-rise" style="--d:.32s">I tuoi veicoli</span>
+      <span class="smh-rise" style="--d:.39s">meritano il <em>massimo.</em></span>
     </h1>
-    <p class="smh-lead smh-rise" style="--d:.46s">Scopri il nostro catalogo di ricambi, cerchi in lega, assetti sportivi e scarichi selezionati. Qualità, affidabilità e assistenza su misura per ogni esigenza.</p>
+    <p class="smh-lead smh-rise" style="--d:.46s">Scopri il nostro catalogo per auto e moto: ricambi, cerchi in lega, assetti sportivi e scarichi selezionati. Qualità, affidabilità e assistenza su misura per ogni esigenza.</p>
     <div class="smh-cta">
       <a class="smh-btn smh-btn--primary smh-in" style="--d:.58s" href="#afs-catalog">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l1.6-4.6A2.5 2.5 0 0 1 9 6.7h6a2.5 2.5 0 0 1 2.4 1.7L19 13"/><path d="M3.5 13h17v4.5h-2.2V16H5.7v1.5H3.5Z"/><circle cx="7.5" cy="14.8" r=".6" fill="currentColor"/><circle cx="16.5" cy="14.8" r=".6" fill="currentColor"/></svg>
@@ -899,9 +934,9 @@
     });
   });
 
-  /* frecce e fari: l'auto arriva per prima (1,1 s); 0,65 s dopo la fine
-     del suo ingresso, quando anche l'ultima entrata della barra in alto
-     è atterrata, la Porsche lampeggia tre volte, frecce e abbaglianti
+  /* frecce e fari: auto e moto arrivano per prime (1,1 s); 0,65 s dopo la fine
+     del loro ingresso, quando anche l'ultima entrata della barra in alto
+     è atterrata, Porsche e BMW lampeggiano tre volte, frecce e abbaglianti
      insieme (le due classi si aggiungono nello stesso istante). Si parte
      dalla fine vera dell'animazione dello sfondo, non da un tempo fisso:
      con il preloader le entrate restano in pausa finché non si alza il
@@ -923,7 +958,7 @@
     if(head) head.addEventListener("animationend", function(e){ if(e.target === head) head.classList.remove("is-on"); });
   }
 
-  /* parallax: scorrendo, l'auto resta indietro (scende più lenta della
+  /* parallax: scorrendo, la foto resta indietro (scende più lenta della
      pagina) e si avvicina appena, la sigla IP sta a metà, testo e punti
      di forza salgono un filo più svelti e il testo sfuma. Solo transform
      e opacity, al massimo un aggiornamento per frame, nessun lavoro
@@ -3007,7 +3042,7 @@ if(!window.__afGsapReady){
       </h1>
 
       <p class="afs-hero__sub" data-rise>
-        Cerchi in lega, assetti sportivi e scarichi selezionati dai migliori marchi.
+        Cerchi in lega, assetti sportivi e scarichi per auto e moto, selezionati dai migliori marchi.
         Prezzi trasparenti e montaggio incluso: scegli il prodotto e inviaci una richiesta.
       </p>
 
@@ -3104,7 +3139,7 @@ if(!window.__afGsapReady){
         <span class="afs-mask"><span class="afs-lineIn">Ogni componente,</span></span>
         <span class="afs-mask"><span class="afs-lineIn">un <span class="afs-grad">reparto dedicato.</span></span></span>
       </h2>
-      <p class="afs-sec__sub" data-rise>Dai cerchi agli scarichi: naviga per reparto e trova solo ciò che è compatibile con il tuo veicolo.</p>
+      <p class="afs-sec__sub" data-rise>Dai cerchi agli scarichi, per auto e moto: naviga per reparto e trova solo ciò che è compatibile con il tuo veicolo.</p>
     </div>
 
     <div class="afs-catgrid" id="afs-catgrid">
@@ -3128,7 +3163,7 @@ if(!window.__afGsapReady){
         <div class="afs-cat__body">
           <span class="afs-cat__idx">Reparto 02</span>
           <h3 class="afs-cat__name">Marmitte Sportive</h3>
-          <p class="afs-cat__desc">Cat-back, downpipe e valvolari. Sound e prestazioni, con mappatura dedicata.</p>
+          <p class="afs-cat__desc">Cat-back, downpipe e valvolari per auto, slip-on e impianti completi per moto. Sound e prestazioni, con mappatura dedicata.</p>
           <span class="afs-cat__cta">Esplora<svg width="15" height="12" viewBox="0 0 17 14" fill="none"><path d="M1 7h14M10 1.5 15.5 7 10 12.5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
         </div>
       </a>
@@ -3260,7 +3295,7 @@ if(!window.__afGsapReady){
           <span class="afs-mask"><span class="afs-lineIn"><span class="afs-grad">premium.</span></span></span>
         </h2>
       </div>
-      <p class="afs-sec__sub" data-rise style="margin-bottom:8px">Filtra per reparto, marca e misura. Scegli il prodotto e invia una richiesta: ti rispondiamo con disponibilità e preventivo, senza pagamenti online.</p>
+      <p class="afs-sec__sub" data-rise style="margin-bottom:8px">Auto o moto: filtra per reparto, marca e misura. Scegli il prodotto e invia una richiesta: ti rispondiamo con disponibilità e preventivo, senza pagamenti online.</p>
     </div>
 
     <div class="afs-catalog">
@@ -5022,7 +5057,7 @@ if(!window.__afLenisReady && !window.__afLenisOff
 
     <p class="afc__sub" data-afc-rise>
       Non trovi un codice, ti serve la misura giusta o vuoi un preventivo con
-      montaggio incluso? Scrivici modello e anno dell&rsquo;auto: ti diciamo cosa
+      montaggio incluso? Scrivici modello e anno della tua auto o moto: ti diciamo cosa
       monta, quanto costa e in quanto tempo arriva.
     </p>
 
@@ -5122,7 +5157,7 @@ if(!window.__afLenisReady && !window.__afLenisOff
           <div class="afc-field">
             <label for="afc-auto">Veicolo</label>
             <input class="afc-input" id="afc-auto" name="veicolo" type="text"
-                   placeholder="Es. Golf 7 GTI 2017">
+                   placeholder="Es. Golf 7 GTI 2017 o S 1000 RR">
           </div>
         </div>
 
